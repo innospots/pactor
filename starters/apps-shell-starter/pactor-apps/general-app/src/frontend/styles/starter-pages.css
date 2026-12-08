@@ -589,15 +589,6 @@
   overflow-wrap: anywhere;
 }
 
-.dictionary-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: flex;
-  justify-content: flex-end;
-  background: #0006;
-}
-
 .role-search-right,
 .member-search-right,
 .data-list-search-right {
