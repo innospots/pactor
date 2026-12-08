@@ -138,4 +138,41 @@ describe('PactorShellHost', () => {
     expect(container.textContent).toBe('自定义加载');
     expect(container.querySelector('.pactor-shell-loading')).toBeNull();
   });
+
+  it('模块文案按 locale 合并后交给 SitemapApp，宿主 messages 覆盖模块文案', () => {
+    const extensions = {
+      m1: {
+        messages: {
+          'zh-CN': { 'common.enabled': '启用', 'm1.title': '模块一' },
+          'en-US': { 'common.enabled': 'Enabled', 'm1.title': 'Module one' },
+        },
+      },
+      m2: { messages: { 'zh-CN': { 'm2.title': '模块二' } } },
+    };
+
+    render(
+      <PactorShellHost
+        extensions={extensions}
+        locale="en-US"
+        defaultLocale="zh-CN"
+      />,
+    );
+    expect(captured.props!.locale).toBe('en-US');
+    expect(captured.props!.messages).toEqual({
+      'common.enabled': 'Enabled',
+      'm1.title': 'Module one',
+      'm2.title': '模块二',
+    });
+
+    render(
+      <PactorShellHost
+        extensions={extensions}
+        locale="zh-CN"
+        messages={{ 'm1.title': '宿主覆盖' }}
+      />,
+    );
+    const messages = captured.props!.messages as Record<string, string>;
+    expect(messages['m1.title']).toBe('宿主覆盖');
+    expect(messages['m2.title']).toBe('模块二');
+  });
 });

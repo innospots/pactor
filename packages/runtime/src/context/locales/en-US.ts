@@ -194,6 +194,26 @@ export const enUS = {
   'pactor.expressionEditor.invalidFormat': 'Invalid input format',
   'pactor.searchableSelect.search': 'Search…',
   'pactor.searchableSelect.noOptions': 'No options',
+  'pactor.catalogTree.empty':
+    'No catalog resources. If you just installed a plugin, try syncing the catalog.',
+  'pactor.permissionGrant.currentPage': 'Current page',
+  'pactor.permissionGrant.browseGroups': 'Browse groups',
+  'pactor.permissionGrant.selectHint':
+    'Select a page or module on the left to view and configure access and operation permissions.',
+  'pactor.permissionGrant.noModule': 'The selected node has no configurable permission modules.',
+  'pactor.permissionGrant.locatedFromMenu': 'Located the parent module from menu "{{name}}"',
+  'pactor.permissionGrant.currentModule': 'Current module permissions',
+  'pactor.permissionGrant.selected': 'Selected',
+  'pactor.permissionGrant.selectedCount': '{{selected}} / {{total}} selected',
+  'pactor.permissionGrant.viewHint':
+    'View permissions control whether navigation menus and pages are visible.',
+  'pactor.permissionGrant.viewPermissions': 'View permissions',
+  'pactor.permissionGrant.itemCount': '{{count}} items',
+  'pactor.permissionGrant.noViewItems': 'This module has no configurable page access permissions.',
+  'pactor.permissionGrant.operationPermissions': 'Operation permissions',
+  'pactor.permissionGrant.noOperationItems':
+    'This module has no standalone operation permissions.',
+  'pactor.permissionGrant.actions': 'Actions',
   'pactor.recording.listTitle': 'Recording list',
   'pactor.recording.newRecording': 'Start new recording',
   'pactor.recording.empty': 'No recordings',

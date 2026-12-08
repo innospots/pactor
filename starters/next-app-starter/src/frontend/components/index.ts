@@ -3,14 +3,24 @@
 /**
  * 页面 DSL 的自定义组件注册表。
  * 这里只登记 starter 保留的通用管理、数据运营、工作台和系统管理组件。
+ *
+ * 归属约定：
+ * - 与业务无关的原语（FilterSelect / I18nText 等）来自 `@pactor-app/ui`；
+ * - Nexus 领域区块（资源目录、权限授权看板）来自 `@pactor-app/blocks`；
+ * - 仅本应用使用的业务视图（DictionaryEditor / ThemeSettings / 工作台）留在本地。
  */
+import { CatalogTree, PermissionGrantPanel } from "@pactor-app/blocks";
+import { FilterSelect } from "@pactor-app/ui/components";
+
 import { NavigationShell } from "./layout/navigation-shell";
-import { CatalogTree } from "./settings/catalog-tree";
 import { DictionaryEditor } from "./settings/dictionary-editor";
-import { PermissionGrantPanel } from "./settings/permission-grant-panel";
 import { ThemeGallery, ThemeSettings } from "./settings/theme-settings";
-import { FilterSelect } from "./shared/filter-select";
-import { WorkbenchHome, WorkbenchHero, WorkbenchEntry, WorkbenchAssistant } from "./workbench/workbench-home";
+import {
+  WorkbenchAssistant,
+  WorkbenchEntry,
+  WorkbenchHero,
+  WorkbenchHome,
+} from "./workbench/workbench-home";
 
 export const pactorComponents: Record<string, unknown> = {
   NavigationShell,

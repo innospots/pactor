@@ -21,6 +21,8 @@ import { ExpressionEditor } from './components/ExpressionEditor/index.js';
 import { RuleConfig } from './components/RuleConfig/index.js';
 import { RuleExpression } from './components/RuleExpression/index.js';
 import { ScriptEditor } from './components/ScriptEditor/index.js';
+import { CatalogTree } from './components/CatalogTree/index.js';
+import { PermissionGrantPanel } from './components/PermissionGrantPanel/index.js';
 
 export { HeroSection } from './components/HeroSection/index.js';
 export type {
@@ -133,6 +135,26 @@ export type {
   ScriptFunctionParameter,
   ScriptVariableDef,
 } from './components/ScriptEditor/index.js';
+export {
+  CatalogTree,
+  filterCatalogTree,
+  mapCatalogNodes,
+} from './components/CatalogTree/index.js';
+export type {
+  CatalogTreeProps,
+  CatalogTreeNode,
+} from './components/CatalogTree/index.js';
+export {
+  PermissionGrantPanel,
+  updateGrantSelection,
+} from './components/PermissionGrantPanel/index.js';
+export type {
+  CatalogGrantGroup,
+  CatalogGrantItem,
+  CatalogNode,
+  PermissionGrant,
+  PermissionGrantPanelProps,
+} from './components/PermissionGrantPanel/index.js';
 
 /**
  * DSL 类型名 → 区块组件映射。
@@ -157,6 +179,9 @@ export const blockComponents = {
   RuleConfig,
   RuleExpression,
   ScriptEditor,
+  // Nexus 资源目录：catalog/tree → Tree 映射 + 权限授权看板（纯 props，无 I/O）
+  CatalogTree,
+  PermissionGrantPanel,
 } as const;
 
 /** 把区块组件集按 DSL 类型名注册到给定 ComponentRegistry（可与 ui 主注册表合并） */
