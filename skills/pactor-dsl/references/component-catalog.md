@@ -41,7 +41,11 @@
 | `Header` | 布局头部区域 | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/Header/index.tsx) |
 | `Layout` | 组织页面级头部、侧栏和内容区 | [在线文档](https://pactor.innospots.com/components/layout/layout/) |
 | `Page` | 页面内容容器；页面标题、内边距和纵向内容节奏 | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/Page/index.tsx) |
+<<<<<<< HEAD
+| `Panel` | header（左 title + 右 extra，底部分隔线）+ 内容区的区块容器 | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/Panel/index.tsx) |
+=======
 | `PageHeader` | 页面标准头部：标题 + 可选说明 + 右侧操作区（全站统一，替代自绘顶栏 / Breadcrumb） | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/PageHeader/index.tsx) |
+>>>>>>> main
 | `Resizable` | 调整单个区域或对象尺寸 | [在线文档](https://pactor.innospots.com/components/layout/resizable/) |
 | `Row` | 栅格行容器（gutter / 对齐 / 换行） | [在线文档](https://pactor.innospots.com/components/layout/row/) |
 | `ScrollArea` | 建立受控滚动区域 | [在线文档](https://pactor.innospots.com/components/layout/scroll-area/) |
@@ -94,7 +98,11 @@
 | `Tooltip` | 补充短说明或不可见标签 | [在线文档](https://pactor.innospots.com/components/general/tooltip/) |
 | `Typography` | 组织标题、正文和辅助文本 | [在线文档](https://pactor.innospots.com/components/general/typography/) |
 
+<<<<<<< HEAD
+### 数据录入与表单（30）
+=======
 ### 数据录入与表单（29）
+>>>>>>> main
 
 | DSL type | 用途 | 文档 / 源码 |
 | --- | --- | --- |
@@ -103,6 +111,7 @@
 | `Checkbox` | 独立确认或多项选择 | [在线文档](https://pactor.innospots.com/components/data-entry/checkbox/) |
 | `ChipFilter` | 单选/多选 chip 快筛控件 | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/ChipFilter/index.tsx) |
 | `ChipNode` | 可组合 chip 节点 | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/ChipNode/index.tsx) |
+| `ChipSelect` | 维度筛选：点选后以可关闭 Chip 展示，x 删除 | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/ChipSelect/index.tsx) |
 | `ColorPicker` | 选择或输入颜色 | [在线文档](https://pactor.innospots.com/components/data-entry/color-picker/) |
 | `Combobox` | 输入并匹配建议值 | [在线文档](https://pactor.innospots.com/components/data-entry/combobox/) |
 | `DatePicker` | 选择日期、区间或周期 | [在线文档](https://pactor.innospots.com/components/data-entry/date-picker/) |
@@ -113,6 +122,7 @@
 | `InputOTP` | 一次性验证码输入 | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/InputOTP/index.tsx) |
 | `Label` | 独立标签节点 | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/Label/index.tsx) |
 | `Mentions` | 输入并引用用户或对象 | [在线文档](https://pactor.innospots.com/components/data-entry/mentions/) |
+| `MultiSelect` | 多选下拉：触发器内以标签展示已选项，可限制最多可选数量 | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/MultiSelect/index.tsx) |
 | `NumberInput` | 输入受约束的数值 | [在线文档](https://pactor.innospots.com/components/data-entry/number-input/) |
 | `RadioGroup` | 从互斥选项中选择一项 | [在线文档](https://pactor.innospots.com/components/data-entry/radio-group/) |
 | `Rate` | 输入评分 | [在线文档](https://pactor.innospots.com/components/data-entry/rate/) |
