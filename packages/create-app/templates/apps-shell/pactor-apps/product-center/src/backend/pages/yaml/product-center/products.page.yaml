@@ -25,33 +25,22 @@ state:
     - { id: p8, name: 智能触达组件, code: GR-2003, category: 增长产品, owner: 周敏, status: 在售, tone: success, updatedAt: "11-08 15:12" }
 body:
   type: Page
-  props: { className: p-0 app-page }
   children:
-    - type: Header
-      props: { className: app-topbar }
-      children:
-        - type: Flex
-          props: { direction: vertical, gap: 2, className: app-topbar-heading }
-          children:
-            - type: Text
-              props: { text: 产品中心 / 产品管理, className: app-topbar-breadcrumb }
-            - type: Typography
-              props: { variant: h2, text: 产品管理, className: app-topbar-title }
-        - type: Flex
-          props: { className: app-topbar-actions, align: center, gap: 8 }
-          children:
-            - type: Button
-              props: { text: 新建产品, icon: plus, size: small, variant: primary }
-              events:
-                onClick:
-                  - action: setState
-                    params: { dialogOpen: true }
-
-    - type: Text
+    - type: PageHeader
       props:
-        text: 维护产品目录、责任人与上下架状态，按产品线查看整体经营情况
-        className: app-page-subtitle
-
+        title: 产品管理
+        description: 维护产品目录、责任人与上下架状态，按产品线查看整体经营情况
+      children:
+        - type: Button
+          props:
+            text: 新建产品
+            icon: plus
+            variant: primary
+          events:
+            onClick:
+              - action: setState
+                params:
+                  dialogOpen: true
     - type: For
       props:
         className: pc-metrics
