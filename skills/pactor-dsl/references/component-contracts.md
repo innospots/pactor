@@ -1,6 +1,6 @@
 # Pactor 常用组件 DSL 契约
 
-> 基线：2026-10-27。本文是随技能分发的离线组件说明书，覆盖建页时最常用的布局、导航、表单、表格、反馈、浮层、业务区块、图表和聊天组件。完整 178 个 DSL 类型及逐项在线链接见 [`component-catalog.md`](component-catalog.md)。
+> 基线：2026-10-27。本文是随技能分发的离线组件说明书，覆盖建页时最常用的布局、导航、表单、表格、反馈、浮层、业务区块、图表和聊天组件。完整 181 个 DSL 类型及逐项在线链接见 [`component-catalog.md`](component-catalog.md)。
 
 ## 1. 共同规则
 
@@ -103,8 +103,8 @@ createPactorApplication({
 
 | 组件层 | 注册方式 | 未注册时 |
 | --- | --- | --- |
-| `@pactor-app/ui` 124 个内置组件 | 默认 `createComponentRegistry()` | 不应发生；使用应用默认注册表 |
-| `@pactor-app/blocks` 11 个区块 | `registerBlockComponents(registry)` | 页面显示 `Unsupported` |
+| `@pactor-app/ui` 127 个内置组件（含 `PageHeader` / `FilterSelect` / `I18nText`） | 默认 `createComponentRegistry()` | 不应发生；使用应用默认注册表 |
+| `@pactor-app/blocks` 14 个区块（含 `CatalogTree` / `PermissionGrantPanel` / `DictionaryEditor`） | `registerBlockComponents(registry)` 或在模块 client entry 清单中登记 | 页面显示 `Unsupported` |
 | `@pactor-app/chart` 17 个图表 | `registerChartComponents(registry)` | 页面显示 `Unsupported` |
 | `@pactor-app/chat` 19 个展示组件 | `registerChatComponents(registry)` 或 `createChatComponentRegistry()` | 展示组件不可用 |
 | `Chat` / `ChatShell` | `registerChatComponent(registry)` | 聊天入口不可用 |
@@ -115,6 +115,7 @@ createPactorApplication({
 | DSL type | 关键 props | 用法约束 |
 | --- | --- | --- |
 | `Page` | `title?`、`className?`、`style?` | `body` 根容器；页面标题只出现一次，不要和页头 `Typography` 重复表达同一标题 |
+| `PageHeader` | `title?`、`description?`、`children`（右侧操作区） | 全站唯一页头；不要再用 `Header`/自绘顶栏/`Breadcrumb`/`Typography h3 + muted`。标题与说明会由服务端本地化 `$i18n`，字段已在默认可翻译注册表登记 |
 | `Container` | `size`、`centered`、`id` | 限宽内容区；后台内容通常由全局 layout 提供留白，不要层层嵌套 Container |
 | `Flex` | `direction`、`gap`、`wrap`、`justify`、`align` | 一维排列首选；两端布局写 `justify: space-between` |
 | `Grid` | `columns`、`gap` | 等宽网格；卡片或表单项数量固定、无需断点精细控制时使用 |
@@ -128,6 +129,8 @@ createPactorApplication({
 | `Sidebar` | `brand`、`items`、`content`、`sidebarFooter`、`collapsible`、`children` | 完整应用侧栏外壳；新项目优先用全局 layout + `PageOutlet` |
 
 布局选型：
+
+0. **页面头部固定用 `PageHeader`**：标题 + 可选说明在左、操作区在右；新建类按钮统一 `icon: plus`，控件密度跟随全局设置（不要写 `size: small`）。详情页返回链接放 `PageHeader` 上方。
 
 1. 页面区块之间：`Page > Flex(direction: vertical, gap: 16)`。
 2. 指标卡、卡片墙：`Row + Col`（需要断点）或 `Grid`（严格等宽）。

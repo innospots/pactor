@@ -15,6 +15,11 @@ import { YamlMessageProvider } from "@pactor-app/i18n/node";
 import { getRuntimePage } from "@pactor-app/shell/server";
 
 import { findUserBySession, SESSION_COOKIE } from "@/backend/session";
+import {
+  DEFAULT_LOCALE,
+  INVALID_LOCALE_CODES,
+  LOCALE_CONFIG,
+} from "@/backend/locale";
 
 /**
  * 懒加载页面端点。
@@ -34,18 +39,6 @@ const STATUS_BY_KIND = {
 
 const MODULES_DIR = join(process.cwd(), "public/modules");
 const NAMESPACE = "app";
-const DEFAULT_LOCALE = "zh-CN";
-const LOCALE_CONFIG = {
-  supportedLocales: ["zh-CN", "en-US"],
-  defaultLocale: DEFAULT_LOCALE,
-  aliases: { zh: "zh-CN", en: "en-US" },
-};
-const INVALID_LOCALE_CODES = [
-  "INVALID_LOCALE",
-  "UNSUPPORTED_LOCALE",
-  "DUPLICATE_LOCALE_PARAM",
-  "LOCALE_CONFLICT",
-];
 
 interface ModuleAssets {
   moduleId: string;

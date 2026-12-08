@@ -7,7 +7,6 @@ import "./globals.css";
 import "./theme.css";
 // 独立运行时的模块二级侧栏（kn-* 样式来自 shell 样式包）
 import "@pactor-app/shell/styles.css";
-import "@/frontend/components/app-shell.css";
 import "@/frontend/components/data-analysis.css";
 
 export const metadata: Metadata = {

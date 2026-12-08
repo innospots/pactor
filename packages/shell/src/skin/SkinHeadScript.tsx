@@ -7,7 +7,7 @@ export interface SkinHeadScriptProps {
   defaultSkin?: string;
   /** light/dark 模式持久化键，缺省 pactor.mode */
   modeStorageKey?: string;
-  /** 皮肤 CSS 的 public 目录，缺省 /themes（pactor-shell theme sync 的输出） */
+  /** 皮肤 CSS 的 URL 前缀，缺省 /themes（宿主 `/themes/[skin]` 路由，或 theme sync 的 public 产物） */
   themesPath?: string;
   /** 允许的皮肤名单，缺省主题包全部预置 */
   allowedSkins?: string[];

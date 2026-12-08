@@ -56,6 +56,7 @@ ln -s node_modules/@pactor-app/skills/pactor-prd ~/.claude/skills/pactor-prd
 - **入口**：`pactor-dsl/SKILL.md`，深参考 `pactor-dsl/references/dsl-authoring.md`
 - **权限与导航**：`pactor-dsl/references/authorization-and-sitemap.md` 说明通用 Pactor 与 Nexus/Console 的差异、`access-mode`、`domain`/`module`/`pageKey`/`grantGroup`、endpoint `@EndpointGrant`、请求 method/url 批量鉴权、组件可见性/禁用规则、后端导航与 hidden route
 - **能力**：DSL 语法；**按清单批量加页**（目录 A/B、通用 `sitemap`/menus、host-owned navigation、`StaticDslLoader`）— `pactor-dsl/references/page-catalog-and-layout.md`；组件、dataSources、权限、Chat、`pactor validate`
+- **统一页面规范**：`Page` + `PageHeader`（标题 / 说明 / 右侧操作），不自绘顶栏或页面级面包屑；`$i18n{}` 服务端本地化，DSL 表达式 `t('key')` 需模块上送 `extensions.messages`
 
 ---
 
@@ -63,7 +64,7 @@ ln -s node_modules/@pactor-app/skills/pactor-prd ~/.claude/skills/pactor-prd
 
 - **入口**：`pactor-module/SKILL.md`
 - **references**：`module-pack-contract.md`（Manifest / CLI / 配置）、`dual-mode-next-app.md`、`apps-shell-integration.md`、`module-scaffold-checklist.md`
-- **能力**：`pactor module init|build|validate|pack`、双 sitemap、module client/server、Shell `assemble:modules` 与菜单 `globalPageId`
+- **能力**：`pactor module init|build|validate|pack`、双 sitemap、module client/server、`extensions.messages`、`/themes/[skin]` 主题路由、Shell `assemble:modules` 与菜单 `globalPageId`
 - **样板**：`packages/module-pack/README.md`、`starters/next-app-starter`、`starters/apps-shell-starter`
 
 ---

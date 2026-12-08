@@ -27,7 +27,7 @@ src/
       yaml/             # sitemap.yaml + <module>/*.yaml
   shared/               # 同构类型 / 纯函数（可选）
 module/
-  client.ts             # extensions（components / actions）+ 样式 import
+  client.ts             # extensions（components / actions / messages）+ 样式 import
   server.ts             # 可选，handlers + apiPrefixes
 public/
   i18n/<locale>/app.yaml + fields.json   # 模块页面语言包（可选）
@@ -44,7 +44,7 @@ public/
 | `basePath` | 路由前缀，如 `/data-analysis`；**禁止 `/`** |
 | `yamlRoot` | 页面 DSL 根；默认 `src/backend/pages/yaml`；next-app-starter 为 `src/backend/pages/yaml` |
 | `sitemap` | yamlRoot 内站点地图文件名；默认 `sitemap.yaml`；双模式用 `sitemap.module.yaml` |
-| `clientEntry` | 默认 `module/client.ts`；须 `export const extensions = { components, actions }` |
+| `clientEntry` | 默认 `module/client.ts`；须 `export const extensions = { components, actions, messages? }`；`messages` 供 DSL 客户端 `t()` 使用 |
 | `serverEntry` | 如 `module/server.ts`；与 `apiPrefixes` **成对** |
 | `apiPrefixes` | 逻辑 API 前缀数组，如 `["/api/d"]`；DSL 中命中前缀的 URL 改写为 `/api/modules/<id>/...` |
 | `target` | 底座 profile，默认 `innospots-web-shell@3` |

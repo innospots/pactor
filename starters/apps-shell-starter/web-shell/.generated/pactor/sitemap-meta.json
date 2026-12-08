@@ -19,6 +19,7 @@
           {
             "type": "NavigationShell",
             "props": {
+              "breadcrumb": false,
               "menus": "${data.session.menus}",
               "railFooter": {
                 "type": "UserMenu",

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   mergeModuleActions,
   mergeModuleComponents,
+  mergeModuleMessages,
 } from '../src/client/register-extensions.js';
 
 const A: ComponentType<unknown> = () => null;
@@ -36,5 +37,64 @@ describe('mergeModuleActions', () => {
     const merged = mergeModuleActions({ m1: { actions: { refresh: act } } });
     expect(merged.refresh).toBe(act);
     expect(merged['m1/refresh']).toBe(act);
+  });
+});
+
+describe('mergeModuleMessages', () => {
+  const extensions = {
+    m1: {
+      messages: {
+        'zh-CN': { 'common.enabled': '启用', 'm1.title': '模块一' },
+        'en-US': { 'common.enabled': 'Enabled', 'm1.title': 'Module one' },
+      },
+    },
+    m2: {
+      messages: {
+        'zh-CN': { 'm2.title': '模块二' },
+        'en-US': { 'm2.title': 'Module two' },
+      },
+    },
+  };
+
+  it('先铺缺省语言，再用当前语言覆盖', () => {
+    expect(mergeModuleMessages(extensions, 'zh-CN')).toEqual({
+      'common.enabled': '启用',
+      'm1.title': '模块一',
+      'm2.title': '模块二',
+    });
+    expect(mergeModuleMessages(extensions, 'en-US')).toEqual({
+      'common.enabled': 'Enabled',
+      'm1.title': 'Module one',
+      'm2.title': 'Module two',
+    });
+  });
+
+  it('缺省语言缺失的 key 由当前语言补齐（反之亦然）', () => {
+    const merged = mergeModuleMessages(
+      { m1: { messages: { 'en-US': { 'only.en': 'EN' } } } },
+      'en-US',
+    );
+    expect(merged['only.en']).toBe('EN');
+  });
+
+  it('无文案的模块与未知语言返回空表', () => {
+    expect(mergeModuleMessages({ m1: {} }, 'zh-CN')).toEqual({});
+    expect(mergeModuleMessages(extensions, 'ja-JP')).toMatchObject({
+      'common.enabled': '启用',
+    });
+  });
+
+  it('同名 key 值不同时告警并以后装配模块为准', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const merged = mergeModuleMessages(
+      {
+        m1: { messages: { 'zh-CN': { 'common.enabled': '启用' } } },
+        m2: { messages: { 'zh-CN': { 'common.enabled': '可用' } } },
+      },
+      'zh-CN',
+    );
+    expect(merged['common.enabled']).toBe('可用');
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
   });
 });

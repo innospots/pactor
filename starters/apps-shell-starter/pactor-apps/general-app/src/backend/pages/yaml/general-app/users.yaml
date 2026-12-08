@@ -29,16 +29,14 @@ i18n:
 
 body:
   type: Page
-  props: { className: system-page }
-  # 标题与系统管理其他页面保持一致
   children:
-    - type: Flex
-      props: { justify: space-between, align: center, wrap: true, gap: 12 }
+    - type: PageHeader
+      props:
+        title: "$i18n{page.users.text2:用户列表}"
+        description: "$i18n{page.users.subtitle:管理平台用户、角色与启用状态}"
       children:
-        - type: Typography
-          props: { variant: h3, className: system-page-title, text: "$i18n{page.users.text2:用户列表}" }
         - type: Button
-          props: { text: "$i18n{page.users.create:+ 添加用户}", icon: plus, variant: primary }
+          props: { text: "$i18n{page.users.create:添加用户}", icon: plus, variant: primary }
           events:
             onClick:
               - action: setState

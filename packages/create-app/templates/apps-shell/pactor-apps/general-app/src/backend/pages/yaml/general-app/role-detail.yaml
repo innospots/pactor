@@ -87,10 +87,9 @@ body:
           - action: navigate
             params:
               to: /settings/roles
-    - type: Typography
+    - type: PageHeader
       props:
-        variant: h3
-        text: "${data.role != null && data.role.roleName != null ? data.role.roleName : t('roleDetail.title')}"
+        title: "${data.role != null && data.role.roleName != null ? data.role.roleName : t('roleDetail.title')}"
     - type: Tabs
       props:
         className: mt-3

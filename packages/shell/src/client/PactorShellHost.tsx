@@ -9,6 +9,7 @@ import type { ActionHandler } from '@pactor-app/runtime';
 import {
   mergeModuleActions,
   mergeModuleComponents,
+  mergeModuleMessages,
   type ModuleExtensionBundle,
 } from './register-extensions.js';
 import { NavigationShell } from './NavigationShell.js';
@@ -34,6 +35,18 @@ export interface PactorShellHostProps {
   components?: Record<string, unknown>;
   /** 追加宿主自定义动作（在模块动作之后合并，同名宿主优先） */
   actions?: Record<string, ActionHandler>;
+  /**
+   * 当前语言（透传 SitemapApp 的页面 / 布局运行时；缺省 `zh-CN`）。
+   * 与 `messages` 配合，使模块 DSL 中的 `t('key')` 能命中模块语言包。
+   */
+  locale?: string;
+  /** 回退语言（缺省 `zh-CN`） */
+  defaultLocale?: string;
+  /**
+   * 追加 / 覆盖文案表（宿主自定义，优先级高于模块 `extensions.messages`）。
+   * 模块文案由 Shell 自动按 `locale` 从 extensions 合并，通常无需传本 prop。
+   */
+  messages?: Record<string, string>;
   /** 是否向 DSL 注册 SkinSwitcher 组件（布局 YAML 可以 type: SkinSwitcher 引用），缺省 true */
   skinSwitcher?: boolean;
   /** 外壳内 DSL UserMenu 的默认配置（在线状态 / 主题 / 密度 / 语言缺省全开）；
@@ -124,6 +137,16 @@ function PactorShellHostInner(props: PactorShellHostProps) {
     [props.extensions, props.actions],
   );
 
+  const locale = props.locale ?? props.defaultLocale ?? 'zh-CN';
+  const messages = useMemo(() => {
+    const merged = mergeModuleMessages(
+      props.extensions,
+      locale,
+      props.defaultLocale ?? 'zh-CN',
+    );
+    return props.messages ? { ...merged, ...props.messages } : merged;
+  }, [props.extensions, locale, props.defaultLocale, props.messages]);
+
   const toFallbackNode = (value: ReactNode): ReactNode =>
     isDslNode(value) ? (
       <FallbackNode node={value as DslNodeShape} components={components} />
@@ -144,6 +167,9 @@ function PactorShellHostInner(props: PactorShellHostProps) {
         }}
         components={components}
         actions={actions}
+        locale={props.locale}
+        defaultLocale={props.defaultLocale}
+        messages={messages}
         httpAdapter={props.httpAdapter ?? defaultHttpAdapter}
         pageEndpoint={props.pageEndpoint ?? defaultPageEndpoint}
         loading={

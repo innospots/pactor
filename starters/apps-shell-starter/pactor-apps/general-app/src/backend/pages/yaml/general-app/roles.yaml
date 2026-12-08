@@ -24,31 +24,16 @@ dataSources:
         pageSize: ${state.pageSize}
 body:
   type: Page
-  props: { className: system-page }
   children:
-    - type: Flex
+    - type: PageHeader
       props:
-        justify: space-between
-        align: center
+        title: "$i18n{page.roles.title:角色管理}"
+        description: "$i18n{page.roles.subtitle:创建角色、配置其资源权限，并绑定用户或组织单元。}"
       children:
-        - type: Flex
-          props:
-            direction: vertical
-            gap: 2
-          children:
-            - type: Typography
-              props:
-                variant: h3
-                className: system-page-title
-                text: "$i18n{page.roles.title:角色管理}"
-            - type: Typography
-              props:
-                variant: muted
-                className: system-page-description
-                text: "$i18n{page.roles.subtitle:创建角色、配置其资源权限，并绑定用户或组织单元。}"
         - type: Button
           props:
-            text: "$i18n{page.roles.create:+ 新建角色}"
+            text: "$i18n{page.roles.create:新建角色}"
+            icon: plus
             variant: primary
           events:
             onClick:

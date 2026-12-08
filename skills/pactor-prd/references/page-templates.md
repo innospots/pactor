@@ -40,33 +40,16 @@ dataSources:
 body:
   type: Page
   children:
-    - type: Breadcrumb
+    # 页头：标题 + 说明 + 新建（统一 PageHeader）
+    - type: PageHeader
       props:
-        items:
-          - label: {{模块名}}
-          - label: {{页面标题}}
-    # 标题行：左标题 + 副标题，右新建按钮
-    - type: Flex
-      props:
-        justify: space-between
-        align: center
+        title: {{页面标题}}
+        description: {{页面副标题（取自线框图说明文字）}}
       children:
-        - type: Flex
-          props:
-            direction: vertical
-            gap: 2
-          children:
-            - type: Typography
-              props:
-                variant: h3
-                text: {{页面标题}}
-            - type: Typography
-              props:
-                variant: muted
-                text: {{页面副标题（取自线框图说明文字）}}
         - type: Button
           props:
-            text: + 新建{{实体名}}
+            text: 新建{{实体名}}
+            icon: plus
             variant: primary
           events:
             onClick:
@@ -425,18 +408,10 @@ dataSources:
 body:
   type: Page
   children:
-    - type: Breadcrumb
+    - type: PageHeader
       props:
-        items:
-          - label: {{模块名}}
-          - label: {{页面标题}}
-    - type: Flex
-      props: { align: baseline, gap: middle }
-      children:
-        - type: Typography
-          props: { variant: h3, text: {{页面标题}} }
-        - type: Typography
-          props: { variant: muted, text: 页面副标题（取自线框图说明文字） }
+        title: {{页面标题}}
+        description: 页面副标题（取自线框图说明文字）
     # 搜索栏：Form(layout: inline) + Field；查询 submit: true，重置 form.setValues
     - type: Card
       children:
@@ -519,7 +494,7 @@ body:
 - 「新建」→ `navigate` 到表单页（或弹窗表单）；操作列「编辑」与「新建」指向**同一个表单**（同一路由页或同一弹窗），唯一区别是编辑以行数据预填：路由页通常用 `initialValues: ${data.detail}`，route 等预整形接口按 `data-api.md` 使用 `${data.detail.form}`，弹窗/内嵌面板用 `form.setValues` 写入行数据
 - empty / loading 优先使用组件内建能力并按 UI 计划显式接线；读取失败按 `ui-quality.md` 使用 Alert + retry，不把 error 当成 empty
 
-## 详情页（面包屑 + 描述列表 + Tab/分区）
+## 详情页（返回链接 + 描述列表 + Tab/分区）
 
 ```yaml
 dsl: "1.0"
@@ -539,12 +514,15 @@ dataSources:
 body:
   type: Page
   children:
-    - type: Breadcrumb
+    - type: Button
+      props: { text: 返回{{列表页标题}}, icon: arrow-left, variant: link }
+      events:
+        onClick:
+          - action: navigate
+            params: { to: /{{resource}} }
+    - type: PageHeader
       props:
-        items:
-          - label: {{模块名}}
-          - { label: {{列表页标题}}, href: /{{resource}} }
-          - label: ${data.detail.name}
+        title: ${data.detail.name}
     - type: Descriptions
       props:
         title: 基本信息
@@ -601,12 +579,15 @@ dataSources:
 body:
   type: Page
   children:
-    - type: Breadcrumb
+    - type: Button
+      props: { text: 返回{{列表页标题}}, icon: arrow-left, variant: link }
+      events:
+        onClick:
+          - action: navigate
+            params: { to: /{{resource}} }
+    - type: PageHeader
       props:
-        items:
-          - label: {{模块名}}
-          - { label: {{列表页标题}}, href: /{{resource}} }
-          - label: {{页面标题}}
+        title: {{页面标题}}
     - type: Form
       props:
         name: entityForm
@@ -742,5 +723,7 @@ body:
 ## 通用约定
 
 - 页面 id kebab-case，与 sitemap.yaml 注册一致；文件按模块分目录存放 `src/backend/pages/yaml/<模块>/{{kebab-id}}.page.yaml`（见 project-structure.md）
+- 页头统一 `PageHeader`（`title` + `description` + `children` 操作区）：不要自绘 `Header`/标题行，也不要再叠加页面级 `Breadcrumb`；详情/表单页返回链接放 `PageHeader` 上方（`Button variant: link` + `arrow-left`）
+- 页面内边距交给 `Page`（`p-6` + `space-y-5`）；设置类页面只对内容列限宽居中，页头仍左对齐
 - 表达式：`${state.x}` / `${data.x}` / `${route.params.x}` / `${event}`；支持 `.length`、比较、`&&`/`||`、三元
 - 任何「点击后请求并刷新」的交互都是同一闭环：`setState`（可选）→ `request` / http 数据源 → `reload dataSource` / `navigate`

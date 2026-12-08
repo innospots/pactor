@@ -73,15 +73,8 @@
 }
 
 .theme-page,
-.system-page,
-.audit-page,
-.dictionary-page,
-.system-settings-page {
-  padding: 28px 32px;
-}
-
-/* 系统设置：固定内容宽度并居中，避免在宽屏下被拉伸 */
-.system-settings-page {
+/* 系统设置：标题与其它页面一致左对齐；内容列限制阅读宽度并居中 */
+.system-settings-page > [data-slot="page-content"] > :not([data-slot="page-header"]) {
   width: 100%;
   max-width: 960px;
   margin-inline: auto;
@@ -239,15 +232,7 @@
 }
 
 .kb-heading h1,
-.system-page-title {
-  margin: 0;
-  font-size: 26px;
-  line-height: 1.3;
-  font-weight: 700;
-}
-
-.kb-heading p,
-.system-page-description {
+.kb-heading p {
   margin: 8px 0 0;
   color: var(--muted-foreground);
   font-size: 13px;
@@ -589,87 +574,10 @@
   overflow-wrap: anywhere;
 }
 
-.dictionary-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: flex;
-  justify-content: flex-end;
-  background: #0006;
-}
-
-.dictionary-drawer {
-  width: min(840px, 100%);
-  height: 100%;
-  padding: 24px;
-  overflow: auto;
-  background: var(--background);
-  box-shadow: -8px 0 30px #0002;
-}
-
-.dictionary-drawer form,
-.dictionary-editor {
-  display: grid;
-  gap: 16px;
-}
-
-.dictionary-drawer h3,
-.dictionary-editor h3 {
-  margin: 20px 0 0;
-  font-size: 15px;
-}
-
-.dictionary-drawer label,
-.dictionary-editor label {
-  display: grid;
-  gap: 7px;
-  font-size: 13px;
-}
-
-.dictionary-drawer input,
-.dictionary-drawer select,
-.dictionary-editor input,
-.dictionary-editor select {
-  min-height: 38px;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card);
-  color: var(--foreground);
-  font: inherit;
-}
-
-.dictionary-items-head {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.dictionary-item {
-  display: flex;
-  gap: 8px;
-}
-
-.dictionary-item input {
-  min-width: 0;
-  flex: 1;
-}
-
-.dictionary-empty {
-  color: var(--muted-foreground);
-  font-size: 13px;
-}
-
 .role-search-right,
 .member-search-right,
 .data-list-search-right {
   justify-content: flex-end;
-}
-
-.system-settings-content {
-  max-width: 960px;
-  margin: 0 auto;
 }
 
 .system-settings-note {
@@ -756,9 +664,7 @@
 }
 
 /* Native selects in custom settings forms need their own inset arrow. */
-.system-setting-dialog select,
-.dictionary-drawer select,
-.dictionary-editor select {
+.system-setting-dialog select {
   appearance: none;
   padding-right: 36px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23748291' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -1763,13 +1669,6 @@
 
 @media (max-width: 700px) {
   .theme-page,
-  .system-page,
-  .audit-page,
-  .dictionary-page,
-  .system-settings-page {
-    padding: 20px 16px;
-  }
-
   .audit-search,
   .dictionary-search,
   .user-search {

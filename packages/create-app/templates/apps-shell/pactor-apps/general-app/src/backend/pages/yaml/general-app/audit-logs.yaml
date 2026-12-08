@@ -14,12 +14,11 @@ dataSources:
       params: { keyword: "${state.keyword}", result: "${state.result}", page: "${state.page}" }
 body:
   type: Page
-  props: { className: system-page }
   children:
-    - type: Typography
-      props: { variant: h3, text: "$i18n{page.audit-logs.title:审计日志}" }
-    - type: Typography
-      props: { variant: muted, text: "$i18n{auditPage.subtitle:查看系统操作记录与执行结果}" }
+    - type: PageHeader
+      props:
+        title: "$i18n{page.audit-logs.title:审计日志}"
+        description: "$i18n{auditPage.subtitle:查看系统操作记录与执行结果}"
     - type: Alert
       when: ${dataStatus.logs.error != null}
       props: { variant: error, message: "$i18n{auditPage.error:加载审计日志失败，请重试。}" }

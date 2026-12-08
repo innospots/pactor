@@ -14,6 +14,9 @@ body:
   children:
     - type: NavigationShell
       props:
+        # 页面自带头部（标题 / 描述 / 返回路径），主内容区不再重复推导面包屑；
+        # 需要层级面包屑的站点在自己的 admin 布局覆盖里传 breadcrumb: true。
+        breadcrumb: false
         menus: ${data.session.menus}
         railFooter:
           type: UserMenu

@@ -12,10 +12,10 @@ body:
   type: Page
   props: { className: system-settings-page }
   children:
-    - type: Typography
-      props: { variant: h3, className: system-page-title, text: "$i18n{page.system-settings.title:系统设置}" }
-    - type: Typography
-      props: { variant: muted, className: system-page-description, text: "$i18n{systemSettings.subtitle:管理系统的常用配置}" }
+    - type: PageHeader
+      props:
+        title: "$i18n{page.system-settings.title:系统设置}"
+        description: "$i18n{systemSettings.subtitle:管理系统的常用配置}"
     - type: Alert
       props: { variant: info, message: "$i18n{systemSettings.note:示例设置仅保存在当前服务进程中。}", style: { marginTop: 20 } }
     - type: Alert

@@ -25,7 +25,7 @@ apps-shell-starter/
 │   ├── scripts/                     # smoke-module-api 冒烟脚本
 │   ├── .generated/pactor/           # 装配产物（pactor-shell assemble 生成，已 gitignore）
 │   ├── public/modules/              # 模块静态资源 <moduleId>/<version>/（含 i18n/）
-│   └── public/themes/               # 预置皮肤 CSS（pactor-shell theme sync 生成）
+│   └── src/app/themes/[skin]/       # 预置皮肤 CSS 路由（直接从 @pactor-app/theme 读取，不落 public）
 └── pactor-apps/
     ├── general-app/                 # 通用业务应用（8030：工作台/数据概览/系统管理，含 server entry 与 i18n）
     ├── data-analysis/               # 数据分析（8021，纯 DSL：看板/报表/用户分析/详情）
@@ -62,7 +62,7 @@ pactor-apps/<app>/
 | 导航 | `web-shell/src/shell/sitemap.yaml` | 品牌 + 全量菜单（全局 `pageId` + 显式 `path`） |
 | 国际化（页面） | 模块 `public/i18n/<locale>/app.yaml` + `fields.json` | DSL 文案与自定义组件可翻译字段 |
 | 国际化（组件） | 模块 `src/frontend/i18n/messages.ts` + `locale.tsx` | React 组件内的文案与语言切换 |
-| 基础皮肤 | `web-shell/src/modules/styles/theme.css` | 皮肤系统默认基底；预置皮肤由 theme sync 生成 |
+| 基础皮肤 | `web-shell/src/modules/styles/theme.css` | 皮肤系统默认基底；预置皮肤经 `/themes/[skin]` 路由从 `@pactor-app/theme` 读取 |
 | 会话 | `web-shell/src/backend/session.ts` | 演示会话占位，接真实登录时替换 |
 | 路由重定向 | `web-shell/next.config.ts` | `/`、`/workspace` 指向 general-app 工作台 |
 
@@ -98,7 +98,7 @@ pnpm dev                 # http://localhost:9020
 生产构建与启动：
 
 ```bash
-pnpm build   # pactor-shell assemble → validate → theme sync → next build
+pnpm build   # pactor-shell assemble → validate → next build
 pnpm start   # http://localhost:9020
 ```
 
@@ -347,9 +347,13 @@ src/frontend/i18n/
 
 ## 其他宿主配置
 
-- **皮肤**：基础皮肤在 `web-shell/src/modules/styles/theme.css`；预置皮肤由
-  `pactor-shell theme sync` 复制到 `public/themes/`，首屏由 `SkinHeadScript` 恢复，
-  切换器在「主题设置」页。CI 可用 `pactor-shell theme check` 防漂移。
+- **皮肤**：基础皮肤在 `web-shell/src/modules/styles/theme.css`；预置皮肤的 CSS 由
+  `web-shell/src/app/themes/[skin]/route.ts` 直接从已安装的 `@pactor-app/theme`
+  读取（`createThemeAssetHandler`），不再复制到 `public/themes/`。
+  首屏由 `SkinHeadScript` 插入 `/themes/<skin>.css`（`generateStaticParams`
+  在构建期把 14 套皮肤预渲染为静态响应），水合后切换由主题包的懒加载 chunk 接管，
+  切换器在「主题设置」页。若需要纯静态托管，仍可使用 `pactor-shell theme sync`
+  生成 `public/themes`。
 - **会话**：`web-shell/src/backend/session.ts` 是演示占位（`admin / admin123`，cookie
   `pactor_demo_session`）；接真实登录时替换 `findAccount` / `findUserBySession`，
   `bootstrap` 路由通过 `createRuntimeHandlers({ cookies, resolveUser })` 注入。

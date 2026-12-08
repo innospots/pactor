@@ -45,6 +45,7 @@ import { Empty } from './components/Empty/index.js';
 import { ExpandingButtonGroup } from './components/ExpandingButtonGroup/index.js';
 import { Field } from './components/Field/index.js';
 import { FilePreview } from './components/FilePreview/index.js';
+import { FilterSelect } from './components/FilterSelect/index.js';
 import { Flex } from './components/Flex/index.js';
 import { FloatingButtonGroup } from './components/FloatingButtonGroup/index.js';
 import { Footer } from './components/Footer/index.js';
@@ -57,6 +58,7 @@ import { Col } from './components/Col/index.js';
 import { Header } from './components/Header/index.js';
 import { HoverCard } from './components/HoverCard/index.js';
 import { Icon } from './components/Icon/index.js';
+import { I18nText } from './components/I18nText/index.js';
 import { IconMorph } from './components/IconMorph/index.js';
 import { Image } from './components/Image/index.js';
 import { ImageViewer } from './components/ImageViewer/index.js';
@@ -83,6 +85,7 @@ import { NavigationMenu } from './components/NavigationMenu/index.js';
 import { Notification } from './components/Notification/index.js';
 import { NumberInput } from './components/NumberInput/index.js';
 import { Page } from './components/Page/index.js';
+import { PageHeader } from './components/PageHeader/index.js';
 import { Panel } from './components/Panel/index.js';
 import { Pagination } from './components/Pagination/index.js';
 import { Popconfirm } from './components/Popconfirm/index.js';
@@ -139,6 +142,8 @@ import { Watermark } from './components/Watermark/index.js';
  */
 export const builtinComponents = {
   Page,
+  // 页面标准头部：标题 + 说明 + 右侧操作区（全站统一样式）
+  PageHeader,
   Grid,
   Row,
   Col,
@@ -185,6 +190,8 @@ export const builtinComponents = {
   ChipNode,
   // 维度筛选：点选后以可关闭 Chip 展示，x 删除
   ChipSelect,
+  // 列表筛选：把空值选项映射为「全部」哨兵值，回调还原为空串
+  FilterSelect,
   RadioGroup,
   Switch,
   Slider,
@@ -239,6 +246,8 @@ export const builtinComponents = {
   Sidebar,
   // 图标（lucide 白名单）
   Icon,
+  // 线协议文案（I18nObject / 纯字符串）只读渲染
+  I18nText,
   // 业务刚需类扩展组件（第五批：数据录入 / 数据展示 / 反馈）
   Rate,
   TimePicker,

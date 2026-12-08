@@ -2,7 +2,7 @@
 name: pactor-module
 description: |
   Use when building Shell-deliverable Pactor modules — pactor.module.json, pactor module init/build/pack/validate, dist-module/Manifest V1, module/client.ts, module/server.ts, apiPrefixes, apps-shell assemble:modules, dual-mode next-app (standalone + tgz). Triggers: module-pack, pack:module, build:module, Shell 模块, 模块化打包, 依赖应用, innospots-web-shell, npm tgz 装配. NOT for generic YAML page authoring (pactor-dsl) or empty scaffold only (pactor-project — pair with this skill when apps-shell or dual-mode).
-version: 1.0.0
+version: 1.0.1
 ---
 
 # Pactor 模块建设与 Shell 打包
@@ -81,6 +81,26 @@ pnpm pack:module     # 默认含 build；apps-shell 示例常用 --no-bump
 5. `pnpm pack:module` + `pactor module validate`；在 Shell PoC 跑 `assemble:modules` 验收。
 
 检查清单：**`references/module-scaffold-checklist.md`**。
+
+## 模块运行时契约（client entry）
+
+`module/client.ts` 导出 `extensions`，Shell 装配器按模块 id 合并：
+
+```ts
+export const extensions = {
+  components: pactorComponents,   // 页面自定义组件注册表（与独立运行共用）
+  actions: {},                    // 可选
+  messages,                       // locale → 扁平 key → 文案（必需，若存在 DSL t('key')）
+};
+```
+
+- **`messages` 不能省**：页面 DSL 表达式里的 `t('key')` 在客户端求值，Shell 只按当前 locale 合并 `extensions.messages`；缺失时页面显示原始 key。静态文案仍优先服务端 `$i18n{key:默认}`。
+- **组件归属**：`@pactor-app/ui` 内置（含 `PageHeader` / `FilterSelect` / `I18nText`）由默认注册表提供，无需登记；`@pactor-app/blocks` 区块（`CatalogTree` / `PermissionGrantPanel` / `DictionaryEditor` …）与模块本地组件才登记到 `components`。
+- **页面接口地址**：客户端组件不要把 `/api/general-app/...` 写死；通过 DSL props 传入（如 `endpoint`），打包期按 `apiPrefixes` 改写为 `/api/modules/<id>/...`，独立运行则保持原路径。
+- **样式随组件走**：组件用到的工具类应在 `ui` / `blocks` 源码中（编译进包 `styles.css`），模块 CSS 只留页面专属类；模块 `tailwind.enabled: false` 时不要在模块里写未编译的 Tailwind 类。
+- **主题不复制**：Shell 宿主用 `/themes/[skin]` 路由从 `@pactor-app/theme` 直读预置皮肤（`createThemeAssetHandler` + `generateStaticParams`），不要往 `public/themes` 同步副本；仅纯静态托管时才用 `pactor-shell theme sync`。
+
+页面结构与头部规范见 `pactor-dsl/references/page-blueprints.md`。
 
 ## 红线
 

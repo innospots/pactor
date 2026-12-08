@@ -89,6 +89,28 @@ body:
 }
 ```
 
+### DSL 表达式 `t('key')` 的客户端文案（apps-shell / 双模式模块）
+
+`$i18n{}` 由服务端本地化；而表达式里的 `t('key')`（如 `${state.dirty ? t('role.dirty') : t('role.clean')}`）在**客户端**求值，走 Runtime 的 i18n 上下文。模块必须把文案表随 client entry 上送，否则 Shell 内只会显示原始 key：
+
+```ts
+// module/client.ts
+import { pactorComponents } from "../src/frontend/components";
+import { messages } from "../src/frontend/i18n/messages";
+
+export const extensions = {
+  components: pactorComponents,
+  actions: {},
+  messages,            // locale → 扁平 key → 文案
+};
+```
+
+- Shell 按当前 locale 合并各模块 `extensions.messages`（先默认语言、再当前语言）后注入 `PactorShellHost` → `SitemapApp`；不需要在宿主重复加载模块语言包。
+- 跨模块同名 key 会告警并以后装配模块为准；`common.*` 这类通用 key 保持全仓一致。
+- 独立运行（`src/frontend/App.tsx`）把同一份 `messages[locale]` 传给 `SitemapApp`，两种运行方式行为一致。
+- `messages.ts` 同时服务 `useHostI18n()`（组件文案）与 DSL `t()`（表达式文案）；纯静态页面文案仍优先 `$i18n{}`。
+- `PageHeader` 的 `props.title` / `props.description`、`FilterSelect` 的 `label` / `placeholder` / `options[*].label` 等字段已在默认 `createDefaultTranslatableFieldRegistry()` 注册，可直接写 `$i18n{key:默认}`；其他自定义组件字段仍需在 `public/i18n/fields.json` 声明。
+
 ## 语言切换与验收
 
 Next starter 已提供 `src/frontend/locale.tsx` 的 `useLocale` / `LocaleSelector` 和 `src/frontend/App.tsx` 接线。切换需更新有效 locale、Cookie、URL 的 `locale` 参数与文档 `lang`，并以新语言重新获取 sitemap、布局及页面；starter 使用 `key={locale}` 重挂载 `SitemapApp`。保持路由、查询参数和登录会话；重挂载会重置页面、未提交表单及布局临时状态，涉及未保存编辑时应先处理。其他宿主自行接好等效流程，不要只调用 `setLocale` 就声称服务端内容已切换。

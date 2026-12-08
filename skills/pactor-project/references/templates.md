@@ -62,9 +62,9 @@ vite.config.ts               # 通常无 pactor vite-plugin（页面由 API 下�
 
 ```text
 web-shell/                     # 统一宿主（9020）
-  src/app/                     # Next 路由 + /api/runtime/*、/api/modules/<id>/*
+  src/app/                     # Next 路由 + /api/runtime/*、/api/modules/<id>/*、/themes/[skin]
   src/frontend/                # WorkspaceShell（AppShell + PactorShellHost）
-  src/backend/                 # 演示会话 / CORS
+  src/backend/                 # 演示会话 / CORS / locale 解析（resolveShellLocale）
   src/shared/                  # 宿主同构类型（可选）
   src/shell/sitemap.yaml       # 全量导航（pageId 为 <moduleId>:<pageId>）
   src/modules/module-list.json # 模块启停与菜单接入模式（menuMode/access）
@@ -75,6 +75,8 @@ pactor-apps/
 ```
 
 当前样板中三个模块的 `menuMode` 都是 `"hidden"`：模块自带菜单只保留隐藏路由，导航完全由 `src/shell/sitemap.yaml` 定义（跨模块页面必须显式写完整 `path`）。
+
+样板已内置统一约定：`/themes/[skin]` 路由从 `@pactor-app/theme` 直读预置皮肤（`public/themes` 无副本）；layout 解析 locale 后交给 `PactorShellHost`；模块 `client.ts` 导出 `messages`；页面统一 `Page` + `PageHeader`（见 `pactor-dsl` 蓝图）。
 
 生成后顺序（Shell 以 `file:` 引用模块 tgz）：三个模块各自 `pnpm install && pnpm pack:module`（`--no-bump`，tgz 文件名固定）→ `web-shell` `pnpm install && pnpm assemble:modules && pnpm dev`。改模块后重跑 `pack:module`，Shell 侧 `pnpm install --force && pnpm assemble:modules`。
 

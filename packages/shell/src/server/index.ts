@@ -8,3 +8,4 @@ export * from './pages.js';
 export * from './fragments.js';
 export * from './route-resolver.js';
 export * from './module-dispatch.js';
+export * from './theme-assets.js';

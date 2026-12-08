@@ -5,11 +5,17 @@
  *
  * 独立运行（src/frontend/App.tsx）与模块打包（module/client.ts）共用同一份，
  * 避免两处清单漂移；接入 Shell 后由 client-registry 静态注册。
+ *
+ * 归属约定：
+ * - ui 内置组件（FilterSelect / I18nText 等）由 ui 默认注册表提供，无需在此登记；
+ * - Nexus 领域区块（资源目录、权限授权看板）来自 `@pactor-app/blocks`；
+ * - 通用业务表单（DictionaryEditor）来自 `@pactor-app/blocks`。
  */
-import { CatalogTree } from "./settings/catalog-tree";
-import { DictionaryEditor } from "./settings/dictionary-editor";
-import { PermissionGrantPanel } from "./settings/permission-grant-panel";
-import { FilterSelect } from "./shared/filter-select";
+import {
+  CatalogTree,
+  DictionaryEditor,
+  PermissionGrantPanel,
+} from "@pactor-app/blocks";
 import {
   WorkbenchAssistant,
   WorkbenchEntry,
@@ -20,7 +26,6 @@ export const pactorComponents: Record<string, unknown> = {
   CatalogTree,
   DictionaryEditor,
   PermissionGrantPanel,
-  FilterSelect,
   WorkbenchHero,
   WorkbenchEntry,
   WorkbenchAssistant,

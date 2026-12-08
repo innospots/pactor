@@ -30,54 +30,36 @@ body:
         direction: vertical
         gap: 20
       children:
-        - type: Flex
+        - type: PageHeader
           props:
-            justify: space-between
-            align: center
+            title: $i18n{dashboard.title:仪表盘}
+            description: $i18n{dashboard.subtitle:运营概览}
           children:
-            - type: Flex
+            - type: Text
+              when: ${data.dashboard.realtime}
               props:
-                align: baseline
-                gap: middle
-              children:
-                - type: Typography
-                  props:
-                    variant: h3
-                    text: $i18n{dashboard.title:仪表盘}
-                - type: Typography
-                  props:
-                    variant: muted
-                    text: $i18n{dashboard.subtitle:运营概览}
-            - type: Flex
+                text:
+                  $i18n:
+                    key: dashboard.realtime
+                    params:
+                      rpm: ${data.dashboard.realtime.rpm}
+                      tpm: ${data.dashboard.realtime.tpm}
+                    fallback: 实时 {{rpm}} RPM · {{tpm}} TPM
+                type: secondary
+                className: tabular-nums
+            - type: Button
               props:
-                align: center
-                gap: middle
-              children:
-                - type: Text
-                  when: ${data.dashboard.realtime}
-                  props:
-                    text:
-                      $i18n:
-                        key: dashboard.realtime
-                        params:
-                          rpm: ${data.dashboard.realtime.rpm}
-                          tpm: ${data.dashboard.realtime.tpm}
-                        fallback: 实时 {{rpm}} RPM · {{tpm}} TPM
-                    type: secondary
-                    className: tabular-nums
-                - type: Button
-                  props:
-                    text: $i18n{dashboard.refresh:↻ 刷新}
-                    size: small
-                  events:
-                    onClick:
-                      - action: reload
-                        params:
-                          dataSource: dashboard
-                      - action: message
-                        params:
-                          messageType: success
-                          text: $i18n{dashboard.refreshed:看板数据已刷新}
+                text: $i18n{dashboard.refresh:↻ 刷新}
+                size: small
+              events:
+                onClick:
+                  - action: reload
+                    params:
+                      dataSource: dashboard
+                  - action: message
+                    params:
+                      messageType: success
+                      text: $i18n{dashboard.refreshed:看板数据已刷新}
         - type: Card
           children:
             - type: Flex

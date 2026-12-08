@@ -28,6 +28,8 @@ export type { GlobalSize, GlobalSizeValues } from '../lib/global-size.js';
 // 展示与布局组件
 export { Page } from './components/Page/index.js';
 export type { PageProps } from './components/Page/index.js';
+export { PageHeader } from './components/PageHeader/index.js';
+export type { PageHeaderProps } from './components/PageHeader/index.js';
 export { Grid } from './components/Grid/index.js';
 export type { GridProps } from './components/Grid/index.js';
 export { Row } from './components/Row/index.js';
@@ -145,6 +147,12 @@ export { HoverCard } from './components/HoverCard/index.js';
 export type { HoverCardProps } from './components/HoverCard/index.js';
 export { Icon, ICONS, normalizeIconName } from './components/Icon/index.js';
 export type { IconProps, IconSize } from './components/Icon/index.js';
+export { I18nText, resolveI18nText } from './components/I18nText/index.js';
+export type {
+  I18nTextProps,
+  I18nValue,
+  ResolveI18nTextOptions,
+} from './components/I18nText/index.js';
 
 // 复合类扩展组件（第三批）
 export { Calendar } from './components/Calendar/index.js';
@@ -267,6 +275,8 @@ export type {
   SelectOptionGroup,
   SelectProps,
 } from './components/Select/index.js';
+export { FilterSelect, FILTER_ALL_VALUE } from './components/FilterSelect/index.js';
+export type { FilterSelectProps } from './components/FilterSelect/index.js';
 export { MultiSelect } from './components/MultiSelect/index.js';
 export type {
   MultiSelectOption,

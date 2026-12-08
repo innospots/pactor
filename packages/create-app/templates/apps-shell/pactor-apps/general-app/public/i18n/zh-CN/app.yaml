@@ -71,13 +71,14 @@ page.monthly-detail.text5: 返回报表中心
 
 page.users.text1: 用户管理
 page.users.text2: 用户管理
+page.users.subtitle: 管理平台用户、角色与启用状态
 page.users.text12: 用户数据
 page.users.text13: 姓名
 page.users.text14: 用户名
 page.users.text15: 角色
 page.users.text16: 邮箱
 page.users.text17: 创建时间
-page.users.create: "+ 添加用户"
+page.users.create: "添加用户"
 page.users.createTitle: 添加用户
 page.users.searchPlaceholder: 姓名 / 用户名
 page.users.rolePlaceholder: 选择角色
@@ -148,7 +149,7 @@ page.data-list.edit: 编辑
 page.data-list.total: "共 {{total}} 条"
 
 page.roles.subtitle: 创建角色、配置其资源权限，并绑定用户或组织单元。
-page.roles.create: "+ 新建角色"
+page.roles.create: "新建角色"
 page.roles.createTitle: 新建角色
 page.roles.created: 角色已创建
 page.roles.roleName: 角色名称
