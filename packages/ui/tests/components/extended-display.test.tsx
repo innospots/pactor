@@ -330,6 +330,17 @@ describe('Icon', () => {
     expect(icon!.getAttribute('data-unknown')).toBeNull();
   });
 
+  it.each(['coffee', 'pause'] as const)(
+    '演示控制条图标名 %s 直通命中（Presentation 播放 / 休息）',
+    (name) => {
+      const { container } = renderDsl({ type: 'Icon', props: { name } });
+
+      const icon = container.querySelector('[data-slot=icon]');
+      expect(icon).not.toBeNull();
+      expect(icon!.getAttribute('data-unknown')).toBeNull();
+    },
+  );
+
   it.each([
     ['sm', '16'],
     ['default', '20'],

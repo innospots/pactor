@@ -30,6 +30,7 @@ import {
   Clock,
   Cloud,
   Code,
+  Coffee,
   Copy,
   CreditCard,
   Database,
@@ -85,6 +86,7 @@ import {
   PanelRightClose,
   PanelRightOpen,
   Paperclip,
+  Pause,
   Pencil,
   PenLine,
   Phone,
@@ -158,6 +160,7 @@ export const ICONS: Record<string, LucideIcon> = {
   bell: Bell,
   calendar: Calendar,
   clock: Clock,
+  coffee: Coffee,
   download: Download,
   upload: Upload,
   pencil: Pencil,
@@ -285,6 +288,7 @@ export const ICONS: Record<string, LucideIcon> = {
   'audio-lines': AudioLines,
   mic: Mic,
   play: Play,
+  pause: Pause,
   'rotate-cw': RotateCw,
 };
 
