@@ -27,33 +27,22 @@ state:
     - { id: t10, title: 报表导出能力发布, product: 经营分析套件, priority: 低, tone: info, owner: 李娜, due: 11-14 }
 body:
   type: Page
-  props: { className: p-0 app-page }
   children:
-    - type: Header
-      props: { className: app-topbar }
-      children:
-        - type: Flex
-          props: { direction: vertical, gap: 2, className: app-topbar-heading }
-          children:
-            - type: Text
-              props: { text: 产品中心 / 产品状态任务看板, className: app-topbar-breadcrumb }
-            - type: Typography
-              props: { variant: h2, text: 产品状态任务看板, className: app-topbar-title }
-        - type: Flex
-          props: { className: app-topbar-actions, align: center, gap: 8 }
-          children:
-            - type: Button
-              props: { text: 新建任务, icon: plus, size: small, variant: primary }
-              events:
-                onClick:
-                  - action: setState
-                    params: { createOpen: true }
-
-    - type: Text
+    - type: PageHeader
       props:
-        text: 按状态查看产品任务进度，卡片展示优先级、负责人与截止时间
-        className: app-page-subtitle
-
+        title: 产品状态任务看板
+        description: 按状态查看产品任务进度，卡片展示优先级、负责人与截止时间
+      children:
+        - type: Button
+          props:
+            text: 新建任务
+            icon: plus
+            variant: primary
+          events:
+            onClick:
+              - action: setState
+                params:
+                  createOpen: true
     - type: Grid
       props: { className: pc-board, columns: 4, gap: 14 }
       children:

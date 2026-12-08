@@ -25,46 +25,35 @@ state:
     - { id: r8, name: 数据质量巡检, type: 日报, period: "2026-11-17", owner: 系统, updatedAt: "11-17 07:00", status: 已生成, tone: success }
 body:
   type: Page
-  props: { className: p-0 app-page }
   children:
-    - type: Header
-      props: { className: app-topbar }
-      children:
-        - type: Flex
-          props: { direction: vertical, gap: 2, className: app-topbar-heading }
-          children:
-            - type: Text
-              props: { text: 数据分析 / 数据报表, className: app-topbar-breadcrumb }
-            - type: Typography
-              props: { variant: h2, text: 数据报表, className: app-topbar-title }
-        - type: Flex
-          props: { className: app-topbar-actions, align: center, gap: 8 }
-          children:
-            - type: DatePicker
-              props:
-                mode: range
-                size: small
-                value:
-                  start: ${state.rangeStart}
-                  end: ${state.rangeEnd}
-              events:
-                onChange:
-                  - action: setState
-                    params:
-                      rangeStart: "${event.start}"
-                      rangeEnd: "${event.end}"
-            - type: Button
-              props: { text: 导出报表, icon: download, size: small, variant: default }
-              events:
-                onClick:
-                  - action: message
-                    params: { messageType: info, text: 报表导出任务已创建（演示） }
-
-    - type: Text
+    - type: PageHeader
       props:
-        text: 按周期查看经营、渠道、用户与内容报表，支持下载与详情追踪
-        className: app-page-subtitle
-
+        title: 数据报表
+        description: 按周期查看经营、渠道、用户与内容报表，支持下载与详情追踪
+      children:
+        - type: DatePicker
+          props:
+            mode: range
+            value:
+              start: ${state.rangeStart}
+              end: ${state.rangeEnd}
+          events:
+            onChange:
+              - action: setState
+                params:
+                  rangeStart: ${event.start}
+                  rangeEnd: ${event.end}
+        - type: Button
+          props:
+            text: 导出报表
+            icon: download
+            variant: default
+          events:
+            onClick:
+              - action: message
+                params:
+                  messageType: info
+                  text: 报表导出任务已创建（演示）
     - type: For
       props:
         className: da-metrics
