@@ -2,7 +2,7 @@
 name: pactor-project
 description: |
   Use when initializing or scaffolding a new Pactor application — empty repo, greenfield project, or "how do I start" (skill id pactor-project). Triggers: pactor-project, create-pactor-app, pnpm create pactor-app, pactor create, 初始化项目, 创建脚手架, 新建 Pactor 工程, next-app/spa/apps-shell starter, copy starters/. Guides template choice (next-app vs spa vs apps-shell vs minimal Vite), exact CLI commands, post-scaffold verification, and when to use pactor-prd or manual StaticDslLoader instead.
-version: 1.1.0
+version: 1.1.1
 ---
 
 # Pactor 工程初始化与脚手架

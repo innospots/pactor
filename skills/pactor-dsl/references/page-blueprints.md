@@ -18,7 +18,7 @@
 
 ## 2. 通用页面骨架
 
-管理端页面运行在已有 `admin` 外壳内，通常**不要**在页面里重复 `Layout / Sidebar / Header`。使用 `Page` 组织内容区：
+管理端页面运行在已有 `admin` 外壳内，**不要**在页面里重复 `Layout / Sidebar / Header`，也不要自绘顶栏。页面统一使用 `Page` 容器 + `PageHeader`：
 
 ```yaml
 dsl: '1.0'
@@ -42,16 +42,11 @@ dataSources:
 body:
   type: Page
   children:
-    - type: Breadcrumb
+    - type: PageHeader
       props:
-        items:
-          - { label: 首页, href: / }
-          - { label: 示例管理 }
-    - type: Flex
-      props: { justify: space-between, align: center }
-      children:
-        - type: Typography
-          props: { text: 示例管理, variant: h3 }
+        title: 示例管理
+        description: 维护示例数据
+      children:                 # 右侧操作区（DSL 子树）
         - type: Button
           props: { text: 新建, variant: primary, icon: plus }
           events:
@@ -68,10 +63,12 @@ body:
 
 约定：
 
-- `Typography h3 + Text muted` 或 `Page props.title` 二选一，不能同时重复同一标题。
-- 页头主操作放在标题行右端；不要把它塞进卡片标题或表格底部。
-- 全局布局已经提供导航、账户和页面出口时，页面只负责 `PageOutlet` 以下的内容。
-- `blank` / `landing` 页面可以在 `body` 中自行组合 `Layout`、`NavigationMenu`、`HeroSection`、`SiteFooter`。
+- **页头只用一个 `PageHeader`**：`title` + 可选 `description` + `children`（右侧操作区）。不要再写 `Header`/自绘顶栏、`Typography h3 + muted` 组合，也不要再叠加页面级 `Breadcrumb`——Shell 已移除固定头部面包屑，页面标题即上下文。
+- `Page` 自带 `p-6` 内边距与 `space-y-5` 纵向节奏；除非做全幅页面，不要覆盖为 `p-0` 或自定义 padding。
+- 页头主操作放 `PageHeader.children`；新建类按钮统一 `icon: plus`，控件尺寸跟随全局密度（不要写 `size: small`）。
+- 详情页返回入口放 `PageHeader` 上方：`Button variant: link` + `icon: arrow-left` + `navigate`。
+- 设置类页面若需要限制阅读宽度，只对内容列限宽居中（如 `max-width: 960px; margin-inline: auto`），`PageHeader` 仍与全站左对齐。
+- 全局布局已提供导航与页面出口时，页面只负责 `PageOutlet` 以下内容；`blank` / `landing` 页可自行组合 `Layout`、`HeroSection`、`SiteFooter`。
 
 ## 3. 页面类型蓝图
 
@@ -79,10 +76,10 @@ body:
 
 | page type | 默认结构 | 技能内完整基线 | 在线蓝本 |
 | --- | --- | --- | --- |
-| `list` | Breadcrumb → 标题/新建 → 搜索 Card + inline Form → Table → 分页/批量操作 | [search-list](examples/search-list.page.yaml) · [customer-list](examples/customer-list.page.yaml) | [搜索列表页](https://pactor.innospots.com/templates/search-list/) |
-| `card-list` | Breadcrumb → 标题/新建 → 筛选区 → CardList / EntityCard 网格 → 计数与空态 | [card-list](examples/card-list.page.yaml) | [卡片列表页](https://pactor.innospots.com/templates/card-list/) |
-| `detail` | Breadcrumb → 标题/状态/操作 → 概览 Card → Descriptions / Tabs / 纵向区块 | [record-detail](examples/record-detail.page.yaml) | [Tab 详情](https://pactor.innospots.com/templates/detail-tabs/) · [纵向详情](https://pactor.innospots.com/templates/detail-sections/) |
-| `form` | Breadcrumb → 标题 → Form 分区 → 取消/保存 → 成功/失败反馈 | [record-edit](examples/record-edit.page.yaml) | [独立表单页](https://pactor.innospots.com/templates/form-page/) |
+| `list` | PageHeader（标题 + 说明 + 新建）→ 搜索 Card + inline Form → Table → 分页/批量操作 | [search-list](examples/search-list.page.yaml) · [customer-list](examples/customer-list.page.yaml) | [搜索列表页](https://pactor.innospots.com/templates/search-list/) |
+| `card-list` | PageHeader（标题 + 说明 + 新建）→ 筛选区 → CardList / EntityCard 网格 → 计数与空态 | [card-list](examples/card-list.page.yaml) | [卡片列表页](https://pactor.innospots.com/templates/card-list/) |
+| `detail` | 返回链接（PageHeader 上方）→ PageHeader（标题/状态/操作）→ 概览 Card → Descriptions / Tabs / 纵向区块 | [record-detail](examples/record-detail.page.yaml) | [Tab 详情](https://pactor.innospots.com/templates/detail-tabs/) · [纵向详情](https://pactor.innospots.com/templates/detail-sections/) |
+| `form` | 返回链接（PageHeader 上方）→ PageHeader（标题/说明）→ Form 分区 → 取消/保存 → 成功/失败反馈 | [record-edit](examples/record-edit.page.yaml) | [独立表单页](https://pactor.innospots.com/templates/form-page/) |
 | `dialog-form` | 列表上下文不变 → Dialog → Form → 取消/保存 | [dialog-form](examples/dialog-form.page.yaml) | [弹窗与确认框](https://pactor.innospots.com/templates/modal-confirm/) |
 | `drawer-form` | 列表上下文不变 → Drawer → Form → footer 触发校验提交 | [drawer-form](examples/drawer-form.page.yaml) | [侧滑层表单](https://pactor.innospots.com/templates/drawer-form/) |
 | `dashboard` | 页头/刷新 → 时间范围 → 指标卡 → 趋势 → 构成/排行 | [dashboard](examples/dashboard.page.yaml) | [仪表盘页](https://pactor.innospots.com/templates/dashboard/) |
@@ -91,7 +88,7 @@ body:
 | `login` | 全局 `login` 布局 → `Login` 业务组件 → 提交闭环 | [login](examples/login.page.yaml) · [register](examples/register.page.yaml) | [登录页布局](https://pactor.innospots.com/templates/login-layouts/) |
 | `chat` | 全局 `chat` 布局或独立 `ChatPage` → 菜单/会话/消息/输入/产物 | [chat](examples/chat.page.yaml) | [聊天交互页](https://pactor.innospots.com/templates/chat-page/) |
 | `navigation` | `blank` / `landing` 内的 Header / NavigationMenu / Menu / Content / SiteFooter | [navigation](examples/navigation.page.yaml) | [NavigationMenu](https://pactor.innospots.com/components/navigation/navigation-menu/) |
-| `settings` | Breadcrumb → 分区 Card → 多个 Form → 分区保存 | — | [独立表单页](https://pactor.innospots.com/templates/form-page/) |
+| `settings` | PageHeader（标题 + 说明）→ 分区 Card → 多个 Form → 分区保存 | — | [独立表单页](https://pactor.innospots.com/templates/form-page/) |
 | `overlay` | 列表/详情保持上下文 → Dialog / AlertDialog / Drawer | [dialog-form](examples/dialog-form.page.yaml) · [drawer-form](examples/drawer-form.page.yaml) | [弹窗与确认框](https://pactor.innospots.com/templates/modal-confirm/) |
 | `info` | Card → Alert / Typography / Markdown / RichText | — | [信息与文本卡片](https://pactor.innospots.com/templates/info-text-cards/) |
 | shell | 全局布局中 `PageOutlet`；不要作为普通业务页面文件 | — | [控制台外壳](https://pactor.innospots.com/templates/admin-shell/) |
@@ -100,7 +97,7 @@ body:
 
 必须包含：
 
-1. `Breadcrumb`；末项是当前页且不给 `href`。
+1. `PageHeader` 统一承载标题与说明；不要再叠加页面级 `Breadcrumb`（Shell 头部面包屑已移除）。
 2. 标题、说明、主操作（新建/导入/导出）和权限。
 3. `Card` 内的 `Form layout: inline`；控件使用自身 `name`、`label`、`rules`，查询/重置按钮作为 Form 直接子节点即可。只有需要 `description`、`labelHint`、声明式错误或按钮组时才手写 `Field`。
 4. `Table` 的列、行操作、空态文案、`rowKey` 和分页策略。
@@ -135,7 +132,7 @@ dataSources:
 
 必须包含：
 
-1. 返回路径：`Breadcrumb` 的上级项带 `href`，或用返回 `Button` + `navigate`。
+1. 返回路径：`PageHeader` 上方放返回 `Button variant: link`（`icon: arrow-left`）+ `navigate`。
 2. 实体标题、状态、关键元数据和操作（编辑/停用/删除）。
 3. 只读字段优先 `Descriptions`；多个同层视图才使用 `Tabs`；单页签不要只为了右端 `extra` 使用 Tabs。
 4. 详情加载：`Card.loading` 或 `Skeleton`；错误 `Alert + reload`；不存在时使用 `Empty` 或 `Result`，不要显示空白页。
@@ -234,7 +231,7 @@ dataSources:
 - [ ] **R3 菜单**：可见页有菜单项；详情/编辑/新建等 hidden 页有 `activeMenu` 和真实入口。
 - [ ] **R4 外壳**：layout 存在且包含 `PageOutlet`；页面没有重复全局导航/账户区。
 - [ ] **R5 DSL 根结构**：`dsl: '1.0'`、`page`、`body` 正确；node 级 `children/events/permission/when` 不在 `props` 内。
-- [ ] **R6 区域完整**：Breadcrumb（适用时）、标题/说明、主操作、主体、分页/尾部操作、反馈位置齐全。
+- [ ] **R6 区域完整**：PageHeader（标题/说明/主操作）、主体、分页/尾部操作、反馈位置齐全；详情页返回链接在标题上方。
 - [ ] **R7 组件真实**：所有 `type` 出现在 `component-catalog.md`，所需包已注册，props 与当前源码一致。
 - [ ] **R8 表单**：控件有 `name`、`label`、`rules`；显式 `Field` 与内层控件不重复 label；有提交按钮和失败保留；编辑/新建复用同一 Form。
 - [ ] **R9 数据**：`Table.dataSource` 等使用 `${data.x}` 表达式；请求参数来自 state/route；无虚构接口字段。

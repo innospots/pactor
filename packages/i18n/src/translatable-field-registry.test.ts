@@ -14,6 +14,13 @@ describe('TranslatableFieldRegistry 注册与匹配', () => {
     expect(registry.isTranslatable('PageHeader', 'props.className')).toBe(false);
   });
 
+  it('内置注册表覆盖列表筛选 Select（FilterSelect）的文案字段', () => {
+    const registry = createDefaultTranslatableFieldRegistry();
+    expect(registry.isTranslatable('FilterSelect', 'props.placeholder')).toBe(true);
+    expect(registry.isTranslatable('FilterSelect', 'props.options[*].label')).toBe(true);
+    expect(registry.isTranslatable('FilterSelect', 'props.options[*].value')).toBe(false);
+  });
+
   it('注册普通字段与数组通配字段', () => {
     const registry = new TranslatableFieldRegistry();
     registry.register('Card', ['props.title', 'props.items[*].label']);

@@ -68,6 +68,6 @@ body:
 
 ## 语言切换与验收
 
-Next starter 已提供 `src/frontend/locale.tsx` 的 `useLocale`、账户菜单语言选择器和 `src/frontend/App.tsx` 接线。切换需更新有效 locale、Cookie、URL 的 `locale` 参数与文档 `lang`，并以新语言重新获取 sitemap、布局及页面；starter 使用 `key={locale}` 重挂载 `SitemapApp`。保持路由、查询参数和登录会话；重挂载会重置页面、未提交表单及布局临时状态，涉及未保存编辑时应先处理。自定义 React 组件文案放 `src/frontend/i18n/messages.ts`；页面 DSL 文案仍走服务端 YAML 语言包。其他宿主自行接好等效流程，不要只调用 `setLocale` 就声称服务端内容已切换。
+Next starter 已提供 `src/frontend/locale.tsx` 的 `useLocale`、账户菜单语言选择器和 `src/frontend/App.tsx` 接线。切换需更新有效 locale、Cookie、URL 的 `locale` 参数与文档 `lang`，并以新语言重新获取 sitemap、布局及页面；starter 使用 `key={locale}` 重挂载 `SitemapApp`。保持路由、查询参数和登录会话；重挂载会重置页面、未提交表单及布局临时状态，涉及未保存编辑时应先处理。自定义 React 组件文案放 `src/frontend/i18n/messages.ts`；页面 DSL 文案仍走服务端 YAML 语言包。next-app starter 的 `App.tsx` 已把 `messages[locale]` 传给 `SitemapApp`，新增宿主若使用 DSL 表达式 `t('key')`，必须做同等接线。其他宿主自行接好等效流程，不要只调用 `setLocale` 就声称服务端内容已切换。
 
 新增语言时同步扩展服务端 supported locales、manifest、语言包及客户端选择器；按项目实际实现检查请求、缓存和失败反馈。验收至少覆盖两种语言：页面标题、按钮、菜单、布局、懒加载页和提示；检查语言包、缺词 fallback、切换后 URL / Cookie / 刷新保持、请求使用目标 locale，确认无原始 `$i18n` 或本地化错误。根据实际情况测试动态参数及未保存状态。

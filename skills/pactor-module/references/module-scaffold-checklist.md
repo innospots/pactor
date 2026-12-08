@@ -11,6 +11,7 @@ Agent 在 **新建模块** 或 **改造为可 pack** 时，按序勾选。
 - [ ] `pactor.module.json`：`id`（URL 安全）、`basePath`（非 `/`）、`yamlRoot` 指向真实 YAML 根
 - [ ] 双模式时配置 **`sitemap`** 指向模块专用站点地图文件
 - [ ] `module/client.ts` 导出 `extensions`；样式策略正确（无 globals tailwind 直 import）
+- [ ] `extensions.messages` 已导出（页面 DSL 使用 `t('key')` 时必需；与 `src/frontend/i18n/messages.ts` 同源）
 - [ ] 有业务 API 时：`serverEntry`、`apiPrefixes`、`target: innospots-web-shell@3`
 
 ## 内容与契约
@@ -20,6 +21,8 @@ Agent 在 **新建模块** 或 **改造为可 pack** 时，按序勾选。
 - [ ] DSL 内 `/api/...` 命中已声明 `apiPrefixes`，或走 Shell 宿主 BFF
 - [ ] `module/server.ts` 的 `handlers` 覆盖 mock/真实逻辑路径（含多段路径策略）
 - [ ] 页面 i18n（如需要）：`public/i18n/<locale>/app.yaml` + `fields.json`；组件文案在 `src/frontend/i18n`
+- [ ] 组件只用 `@pactor-app/ui` 内置 + `@pactor-app/blocks` + 模块本地；客户端组件里的接口地址经 props / DSL 传入，不写死绝对路径
+- [ ] 页面统一 `Page` + `PageHeader`，不自绘顶栏 / 页面级 Breadcrumb（见 `pactor-dsl` 蓝图）
 
 ## 构建与打包
 
@@ -35,6 +38,7 @@ Agent 在 **新建模块** 或 **改造为可 pack** 时，按序勾选。
 - [ ] `src/shell/sitemap.yaml` 增加菜单，`pageId: "<moduleId>:<pageId>"`
 - [ ] `pnpm assemble:modules` 无报错
 - [ ] `pnpm dev`（:9020）目标页可渲染；涉及 `/api/d` 的页数据正常
+- [ ] 预置皮肤走 `/themes/[skin]` 路由（`createThemeAssetHandler`），`public/themes` 无副本；若为纯静态托管才允许 theme sync
 
 ## 与 pactor-project / pactor-prd 协作
 

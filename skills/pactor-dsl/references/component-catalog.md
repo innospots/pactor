@@ -6,13 +6,13 @@
 
 | 来源 | 数量 | 注册方式 |
 | --- | ---: | --- |
-| `@pactor-app/ui` 内置组件 | 124 | 默认 `createComponentRegistry()` 已注册 |
+| `@pactor-app/ui` 内置组件 | 127 | 默认 `createComponentRegistry()` 已注册 |
 | `@pactor-app/chart` | 17 | `registerChartComponents(registry)` |
-| `@pactor-app/blocks` | 11 | `registerBlockComponents(registry)` |
+| `@pactor-app/blocks` | 14 | `registerBlockComponents(registry)` |
 | `@pactor-app/chat` 展示组件 | 19 | `registerChatComponents(registry)` 或 `createChatComponentRegistry()` |
 | `Chat` / `ChatShell` | 2 | `registerChatComponent(registry)` |
 | Sitemap 布局保留类型 | 2 | `SitemapApp` 内置注入，仅用于布局 DSL |
-| **当前运行时类型合计** | **175** | 下方逐项列出 |
+| **当前运行时类型合计** | **181** | 下方逐项列出 |
 
 在线组件文档共 141 条，对应 140 个 DSL 类型：文档中的 `Splitter` 是 `Resizable` 的用法页，不存在 `type: Splitter`。文档总览：<https://pactor.innospots.com/components/overview/>。
 
@@ -24,9 +24,9 @@
 4. 文档未单列但源码已注册的类型也在这里列出，不能因为文档缺页而漏用或猜名。
 5. 在线文档不可访问时，本文和 [`component-contracts.md`](component-contracts.md) 是首要离线依据；需要版本复核时使用每行的 GitHub 源码链接。
 
-## `@pactor-app/ui` 内置组件（124）
+## `@pactor-app/ui` 内置组件（127）
 
-### 页面、布局与循环（17）
+### 页面、布局与循环（18）
 
 | DSL type | 用途 | 文档 / 源码 |
 | --- | --- | --- |
@@ -41,6 +41,7 @@
 | `Header` | 布局头部区域 | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/Header/index.tsx) |
 | `Layout` | 组织页面级头部、侧栏和内容区 | [在线文档](https://pactor.innospots.com/components/layout/layout/) |
 | `Page` | 页面内容容器；页面标题、内边距和纵向内容节奏 | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/Page/index.tsx) |
+| `PageHeader` | 页面标准头部：标题 + 可选说明 + 右侧操作区（全站统一，替代自绘顶栏 / Breadcrumb） | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/PageHeader/index.tsx) |
 | `Resizable` | 调整单个区域或对象尺寸 | [在线文档](https://pactor.innospots.com/components/layout/resizable/) |
 | `Row` | 栅格行容器（gutter / 对齐 / 换行） | [在线文档](https://pactor.innospots.com/components/layout/row/) |
 | `ScrollArea` | 建立受控滚动区域 | [在线文档](https://pactor.innospots.com/components/layout/scroll-area/) |
@@ -89,10 +90,11 @@
 | `Status` | 表达运行、审核或业务状态 | [在线文档](https://pactor.innospots.com/components/general/status/) |
 | `Tag` | 标记分类、属性或可移除条件 | [在线文档](https://pactor.innospots.com/components/general/tag/) |
 | `Text` | 轻量文本节点；适合行内说明和表达式文本 | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/Text/index.tsx) |
+| `I18nText` | 渲染 API / 服务端下发的 I18nObject（纯字符串或 locale → 文案映射），可按 locale 回退 | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/I18nText/index.tsx) |
 | `Tooltip` | 补充短说明或不可见标签 | [在线文档](https://pactor.innospots.com/components/general/tooltip/) |
 | `Typography` | 组织标题、正文和辅助文本 | [在线文档](https://pactor.innospots.com/components/general/typography/) |
 
-### 数据录入与表单（28）
+### 数据录入与表单（29）
 
 | DSL type | 用途 | 文档 / 源码 |
 | --- | --- | --- |
@@ -116,6 +118,7 @@
 | `Rate` | 输入评分 | [在线文档](https://pactor.innospots.com/components/data-entry/rate/) |
 | `SearchInput` | 左输入框 + 右搜索按钮的一体化搜索框 | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/SearchInput/index.tsx) |
 | `Select` | 从候选项中选择一个或多个值 | [在线文档](https://pactor.innospots.com/components/data-entry/select/) |
+| `FilterSelect` | 列表筛选用 Select：空值选项映射为「全部」哨兵值，回调还原空串 | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/FilterSelect/index.tsx) |
 | `Slider` | 在连续或分段范围内选值 | [在线文档](https://pactor.innospots.com/components/data-entry/slider/) |
 | `Switch` | 即时切换二元状态 | [在线文档](https://pactor.innospots.com/components/data-entry/switch/) |
 | `Textarea` | 输入多行长文本 | [在线文档](https://pactor.innospots.com/components/data-entry/textarea/) |
@@ -126,7 +129,7 @@
 | `TreeSelect` | 从层级候选项中选择 | [在线文档](https://pactor.innospots.com/components/data-entry/tree-select/) |
 | `Upload` | 选择并上传文件 | [在线文档](https://pactor.innospots.com/components/data-entry/upload/) |
 
-### 数据展示（16）
+### 数据展示（17）
 
 | DSL type | 用途 | 文档 / 源码 |
 | --- | --- | --- |
@@ -218,7 +221,7 @@ registerChartComponents(registry);
 
 图表交互统一通过 `events.onSelect` 接收 ECharts 点击数据；图表颜色应使用项目主题令牌。
 
-## `@pactor-app/blocks`（11）
+## `@pactor-app/blocks`（14）
 
 ```tsx
 import { registerBlockComponents } from '@pactor-app/blocks';
@@ -239,6 +242,9 @@ registerBlockComponents(registry);
 | `RuleExpression` | 自由文本与特征字段 chip 混排的规则表达式输入 | [RuleExpression](https://pactor.innospots.com/components/blocks/rule-expression/) |
 | `ScriptEditor` | Ace 脚本编辑器：语法高亮与自定义函数/变量联想 | [ScriptEditor](https://pactor.innospots.com/components/blocks/script-editor/) |
 | `SiteFooter` | 站点页脚：品牌区 + 多列链接组 + 底部版权栏 | [SiteFooter](https://pactor.innospots.com/components/blocks/site-footer/) |
+| `CatalogTree` | Nexus `catalog/tree` → Tree 映射（resourceKey / displayName），带搜索过滤与默认展开 | [源码](https://github.com/innospots/pactor/blob/main/packages/blocks/src/components/CatalogTree/index.tsx) |
+| `PermissionGrantPanel` | 角色权限看板：MENU 自动定位 MODULE，展示页面访问与操作权限分组 | [源码](https://github.com/innospots/pactor/blob/main/packages/blocks/src/components/PermissionGrantPanel/index.tsx) |
+| `DictionaryEditor` | 字典类型编辑表单：端点 / 保存适配器 / 状态枚举 / 校验 / 文案全部可配置 | [源码](https://github.com/innospots/pactor/blob/main/packages/blocks/src/components/DictionaryEditor/index.tsx) |
 
 ## `@pactor-app/chat`（21）
 

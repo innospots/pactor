@@ -3,7 +3,7 @@ name: pactor-prd
 description: |
   Use when PRD or markdown wireframes drive Pactor YAML pages (skill id pactor-prd). Greenfield: scaffold a new repo via create-pactor-app (next-app template). Incremental: in an existing Pactor project, add or update pages from new/changed wireframe files, including access-mode/domain/module/grant metadata, endpoint filtering, sitemap/navigation, data API, and styles. Triggers: pactor-prd, prd-to-app, 线框图增量, 已有项目加页面, PRD 更新页面, 权限页面, sitemap.
 metadata:
-  version: 1.8.0
+  version: 1.8.1
 ---
 
 # PRD → YAML 页面应用生成

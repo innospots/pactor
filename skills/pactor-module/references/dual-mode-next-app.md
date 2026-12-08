@@ -16,7 +16,7 @@
 ```text
 pactor.module.json
 module/
-  client.ts          # extensions.components ← pactorComponents
+  client.ts          # extensions.components ← pactorComponents；messages ← i18n 文案表
   module.css
   server.ts          # handlers ← mock / BFF
 src/backend/pages/yaml/
@@ -53,8 +53,12 @@ src/backend/pages/yaml/
 ```ts
 import "./module.css";
 import { pactorComponents } from "../src/frontend/components";
-export const extensions = { components: pactorComponents, actions: {} };
+import { messages } from "../src/frontend/i18n/messages";
+
+export const extensions = { components: pactorComponents, actions: {}, messages };
 ```
+
+- `messages` 让页面 DSL 表达式 `t('key')` 在 Shell 内命中模块文案；独立运行由 `App.tsx` 传给 `SitemapApp`，两种模式共用同一份表。
 
 - **不要**在 client 入口 `import` 含 `@import "tailwindcss"` 的 `globals.css`（esbuild 打包会失败）。
 - 全局样式：在 `pactor.module.json` 设 **`tailwind.enabled: true`** + **`tailwind.input": "src/app/globals.css"`**（走 CLI 预编译追加到 `client/index.css`）。

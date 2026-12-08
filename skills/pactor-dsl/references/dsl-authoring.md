@@ -59,6 +59,25 @@ body:                         # UI tree root — a single DslNode (conventionall
                               # (describes a page fragment without a Page wrapper)
 ```
 
+**Standard page shell (管理端页面)**: use `Page` + `PageHeader` and let the container own spacing. Do not hand-roll top bars.
+
+```yaml
+body:
+  type: Page                       # p-6 padding + space-y-5 content rhythm
+  children:
+    - type: PageHeader
+      props: { title: 客户列表, description: 维护客户档案与状态 }
+      children:                    # right-aligned action area
+        - type: Button
+          props: { text: 新建客户, variant: primary, icon: plus }
+    - type: Card
+      children: [...]
+```
+
+- `PageHeader` 是唯一页头（标题 / 可选说明 / 右侧操作）。不要再用 `Header`、自绘顶栏、`Breadcrumb` 或 `Typography h3 + muted` 组合。
+- 页面返回链接放在 `PageHeader` 上方（`Button variant: link` + `arrow-left`），不要塞进操作区。
+- 操作按钮跟随全局密度，不要写 `size: small`；新建类统一 `icon: plus`。
+
 Rules:
 
 - `body` wins over root-level `children` when both exist.
@@ -623,6 +642,10 @@ body:
 | Inventing component `type` names or props | Use registry names (SKILL.md list) and documented props |
 | `type: Chart` | Use a concrete registered chart, e.g. `LineChart`, `ColumnChart`, `PieChart` |
 | `type: Splitter` | Use `Resizable`; `Splitter` is only the documentation label |
+| Hand-rolled page header (`Header` + `Breadcrumb` + `Typography h3`) | Use one `PageHeader` with `title` / `description` / `children` actions |
+| Overriding page padding (`p-0`, custom `padding`) | Let `Page` own `p-6` + `space-y-5`; only full-bleed pages opt out |
+| Header action buttons with `size: small` | Follow the global density token; omit `size` |
+| DSL expression `t('key')` showing the raw key in Shell | Export the module message table via `extensions.messages` (or use `$i18n{key:default}` for static text) |
 
 ## 10. Validate before delivering
 

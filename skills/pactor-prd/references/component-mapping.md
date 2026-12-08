@@ -4,9 +4,9 @@
 
 | 线框图区域 | pactor 组件 | 常用模式 |
 | --- | --- | --- |
-| 面包屑（模块 / 页面） | `Breadcrumb` | `items: [{label, href?}]`，列表项带 href，末项纯文本 |
-| 页头标题 + 副标题 | `Typography` | `variant: h3` + `variant: muted` 并排（`Flex align: baseline`） |
-| 页头右侧操作（新建/导入） | `Button` | `text` + `icon`，点击 `navigate` 或 `overlay.open`；variant 只能取下文五个枚举 |
+| 页面头部（标题 / 说明 / 操作） | `PageHeader` | `title` + `description` + `children`（右侧操作区）；唯一页头，不再叠加 `Breadcrumb` |
+| 仅页内层级导航（非页头） | `Breadcrumb` | `items: [{label, href?}]`，列表项带 href，末项纯文本 |
+| 页头右侧操作（新建/导入） | `Button` | 放 `PageHeader.children`；`text` + `icon`（新建统一 `plus`），点击 `navigate` 或 `overlay.open`；variant 只能取下文五个枚举 |
 | 展开式图标操作（hover/focus 展开文字） | `ExpandingButtonGroup` | `options: [{value, label, icon, confirm?, confirmLabel?, disabled?}]`；label/icon 每项必填；`events.onSelect` 接收 value；没有受控 `value` prop |
 | 托盘式高亮按钮组 | `FloatingButtonGroup` | `options: [{value, label?, icon?, disabled?}]`；`props.value: ${state.x}` 控制高亮，`events.onSelect` 接收新 value；无 confirm/confirmLabel |
 | 搜索栏（关键词 + 下拉筛选 + 查询/重置） | `Form layout: inline` + `Input`/`Select` | 字段 `name` 绑定；查询按钮 `submit: true`，onSubmit 中 setState + reload；重置用 `form.setValues`。即点即生效的 ChipFilter 快筛除外 |

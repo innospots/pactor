@@ -3,7 +3,7 @@ name: pactor-dsl
 description: |
   Use for Pactor DSL and runtime wiring inside an existing app (skill id pactor-dsl). Triggers: write/edit *.page.yaml, add N pages with module folders and sitemap/navigation, state, dataSources, events, actions, expressions, custom components/actions/services, themes, page permission, access-mode/domain/module/grantGroup, request-level action filtering, sitemap/menu visibility, Chat/ChatShell, vite-plugin, pactor validate. NOT for empty-repo scaffold (use pactor-project), Shell module pack/assemble (use pactor-module), or full PRD-to-repo generation (use pactor-prd).
 metadata:
-  version: 2.4.0
+  version: 2.4.1
 ---
 
 # Pactor DSL
@@ -28,8 +28,8 @@ Activate when the user works with **Pactor DSL or runtime APIs** in a project th
 
 - Explain Pactor architecture, package boundaries, and dependency rules
 - **Batch-create pages** from a page inventory: file paths (`yaml/<module>/<id>.yaml` vs `yaml/<area>/*.page.yaml`), generic `sitemap.yaml` `pages`/`menus`, a host-owned navigation source, or `StaticDslLoader.pages` — see `references/page-catalog-and-layout.md`
-- **Build complete page structures** for list, detail, form, dashboard, card-list, tree master-detail, login, register, chat, navigation, and overlay workflows — see `references/page-blueprints.md`
-- **Choose components without omissions** from the source-audited catalog of 175 DSL types, with per-component online documentation links — see `references/component-catalog.md`
+- **Build complete page structures** for list, detail, form, dashboard, card-list, tree master-detail, login, register, chat, navigation, and overlay workflows — see `references/page-blueprints.md`. 管理端页面统一 `Page` + `PageHeader`（标题/说明/右侧操作），不自绘顶栏或页面级 Breadcrumb
+- **Choose components without omissions** from the source-audited catalog of 181 DSL types, with per-component online documentation links — see `references/component-catalog.md`
 - **Copy complete, schema-valid page baselines** for search/list, detail, edit, login, register, chat, dialog, drawer, navigation, dashboard, card list, and tree master-detail — see `references/examples/index.md`
 - **Check exact high-frequency component props, events, slots, and interaction rules without source access or scripts** — see `references/component-contracts.md`
 - Register custom components, actions, services, and capabilities
@@ -40,7 +40,7 @@ Activate when the user works with **Pactor DSL or runtime APIs** in a project th
 
 ## Internationalization
 
-When adding multilingual YAML or a language selector, read [references/internationalization.md](references/internationalization.md). Prefer the field shorthand `'$i18n{key:default}'`; establish the locale bundles, server localization and switching flow described there. Verify the target host supports author-time localization.
+When adding multilingual YAML or a language selector, read [references/internationalization.md](references/internationalization.md). Prefer the field shorthand `'$i18n{key:default}'`; establish the locale bundles, server localization and switching flow described there. 表达式里的客户端 `t('key')` 需要模块在 `module/client.ts` 的 `extensions.messages` 上送文案表（apps-shell / 双模式），否则 Shell 内会显示原始 key；`PageHeader.title/description` 已在默认可翻译字段注册表登记。Verify the target host supports author-time localization.
 
 ## Framework in one sentence
 
@@ -136,11 +136,11 @@ For YAML imports add `@pactor-app/vite-plugin` to `vite.config.ts` and declare `
 
 ## Component catalog and registration
 
-**Before choosing a component, read `references/component-catalog.md`.** It is audited against the current package registries and the Pactor docs navigation: 141 online component detail entries map to 140 documented DSL types, and the current runtime registers **175 types**. Each catalog row states the exact DSL `type`, its purpose, and an online documentation or source link.
+**Before choosing a component, read `references/component-catalog.md`.** It is audited against the current package registries and the Pactor docs navigation: 141 online component detail entries map to 140 documented DSL types, and the current runtime registers **181 types**. Each catalog row states the exact DSL `type`, its purpose, and an online documentation or source link.
 
 | Source | Count | Availability |
 | --- | ---: | --- |
-| `@pactor-app/ui` builtins | 124 | Available by default from `createComponentRegistry()` in `createPactorApplication` |
+| `@pactor-app/ui` builtins | 127 | Available by default from `createComponentRegistry()` in `createPactorApplication` |
 | `@pactor-app/chart` | 17 | Call `registerChartComponents(registry)`; import `@pactor-app/chart/styles.css` |
 | `@pactor-app/blocks` | 11 | Call `registerBlockComponents(registry)`; import `@pactor-app/blocks/styles.css` |
 | `@pactor-app/chat` display components | 19 | Call `registerChatComponents(registry)` or use `createChatComponentRegistry()` |
@@ -232,16 +232,15 @@ dataSources:                    # optional, named data sources
     params:
       keyword: ${state.keyword} # expressions, evaluated at load time
 body:                           # UI tree root (DslNode)
-  type: Page
+  type: Page                    # owns p-6 padding + space-y-5 rhythm
   children:
-    - type: Breadcrumb          # page context; last item has no href
+    - type: PageHeader          # the only page header: title + description + actions
       props:
-        items:
-          - { label: 首页, href: / }
-          - { label: 客户管理 }
-    - type: Flex                # title + primary action row
-      props: { justify: space-between, align: center }
-      children: [...]
+        title: 客户管理
+        description: 维护客户档案与状态
+      children:                 # right-aligned action area
+        - type: Button
+          props: { text: 新建客户, variant: primary, icon: plus }
     - type: Card                # main content region
       props: { title: 客户列表 }
       children: [...]
