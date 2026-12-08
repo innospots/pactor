@@ -7,6 +7,13 @@ import {
 } from './translatable-field-registry.js';
 
 describe('TranslatableFieldRegistry 注册与匹配', () => {
+  it('内置注册表覆盖页面标准头部（PageHeader）标题与说明', () => {
+    const registry = createDefaultTranslatableFieldRegistry();
+    expect(registry.isTranslatable('PageHeader', 'props.title')).toBe(true);
+    expect(registry.isTranslatable('PageHeader', 'props.description')).toBe(true);
+    expect(registry.isTranslatable('PageHeader', 'props.className')).toBe(false);
+  });
+
   it('注册普通字段与数组通配字段', () => {
     const registry = new TranslatableFieldRegistry();
     registry.register('Card', ['props.title', 'props.items[*].label']);

@@ -47,50 +47,41 @@ state:
     - { name: 帮助中心, views: "6,480", users: "3,760", duration: "06:12", trend: "+0.6%", tone: up }
 body:
   type: Page
-  props: { className: p-0 app-page }
   children:
-    - type: Header
-      props: { className: app-topbar }
-      children:
-        - type: Flex
-          props: { direction: vertical, gap: 2, className: app-topbar-heading }
-          children:
-            - type: Text
-              props: { text: 数据分析 / 数据看板, className: app-topbar-breadcrumb }
-            - type: Typography
-              props: { variant: h2, text: 数据看板, className: app-topbar-title }
-        - type: Flex
-          props: { className: app-topbar-actions, align: center, gap: 8 }
-          children:
-            - type: DatePicker
-              props:
-                mode: range
-                size: small
-                className: da-date-range
-                value:
-                  start: ${state.rangeStart}
-                  end: ${state.rangeEnd}
-                presets:
-                  - { label: 近 7 天, days: 7 }
-                  - { label: 近 30 天, days: 30 }
-              events:
-                onChange:
-                  - action: setState
-                    params:
-                      rangeStart: "${event.start}"
-                      rangeEnd: "${event.end}"
-            - type: Button
-              props: { text: 刷新, icon: refresh-cw, size: small, variant: default }
-              events:
-                onClick:
-                  - action: message
-                    params: { messageType: success, text: 看板数据已刷新（演示） }
-
-    - type: Text
+    - type: PageHeader
       props:
-        text: 汇总访问、用户、渠道与数据质量，快速定位当日经营变化
-        className: app-page-subtitle
-
+        title: 数据看板
+        description: 汇总访问、用户、渠道与数据质量，快速定位当日经营变化
+      children:
+        - type: DatePicker
+          props:
+            mode: range
+            className: da-date-range
+            value:
+              start: ${state.rangeStart}
+              end: ${state.rangeEnd}
+            presets:
+              - label: 近 7 天
+                days: 7
+              - label: 近 30 天
+                days: 30
+          events:
+            onChange:
+              - action: setState
+                params:
+                  rangeStart: ${event.start}
+                  rangeEnd: ${event.end}
+        - type: Button
+          props:
+            text: 刷新
+            icon: refresh-cw
+            variant: default
+          events:
+            onClick:
+              - action: message
+                params:
+                  messageType: success
+                  text: 看板数据已刷新（演示）
     - type: For
       props:
         className: da-metrics

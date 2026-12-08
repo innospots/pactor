@@ -71,13 +71,14 @@ page.monthly-detail.text5: Back to reports
 
 page.users.text1: Users
 page.users.text2: Users
+page.users.subtitle: Manage platform users, roles and status
 page.users.text12: User data
 page.users.text13: Name
 page.users.text14: Username
 page.users.text15: Role
 page.users.text16: Email
 page.users.text17: Created at
-page.users.create: "+ Add user"
+page.users.create: "Add user"
 page.users.createTitle: Add user
 page.users.searchPlaceholder: Name / username
 page.users.rolePlaceholder: Select a role
@@ -148,7 +149,7 @@ page.data-list.edit: Edit
 page.data-list.total: "{{total}} total"
 
 page.roles.subtitle: Create roles, configure resource permissions and bind users or organization units.
-page.roles.create: "+ New role"
+page.roles.create: "New role"
 page.roles.createTitle: New role
 page.roles.created: Role created
 page.roles.roleName: Role name

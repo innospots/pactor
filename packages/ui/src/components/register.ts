@@ -85,6 +85,7 @@ import { NavigationMenu } from './components/NavigationMenu/index.js';
 import { Notification } from './components/Notification/index.js';
 import { NumberInput } from './components/NumberInput/index.js';
 import { Page } from './components/Page/index.js';
+import { PageHeader } from './components/PageHeader/index.js';
 import { Panel } from './components/Panel/index.js';
 import { Pagination } from './components/Pagination/index.js';
 import { Popconfirm } from './components/Popconfirm/index.js';
@@ -141,6 +142,8 @@ import { Watermark } from './components/Watermark/index.js';
  */
 export const builtinComponents = {
   Page,
+  // 页面标准头部：标题 + 说明 + 右侧操作区（全站统一样式）
+  PageHeader,
   Grid,
   Row,
   Col,

@@ -940,7 +940,7 @@ packages:
     resolution: {integrity: sha512-sdQSFB7+llfUcQHUQO3+B8ERRj0Oa4w9POWMI/puGtuf7gFywGmkaLCElnudfTiKZV+NvHqL0ifzdrI8Ro7ESA==}
 
   data-analysis@file:../pactor-apps/data-analysis/data-analysis-0.1.0.tgz:
-    resolution: {integrity: sha512-Na4rRWeQwu2dQGSNaYS4t3FeDvmDxmwJ8kqRe0h+A/V8+phatn/gJXzln2p0UQQazSYFZssK+gElgREjI2tUVw==, tarball: file:../pactor-apps/data-analysis/data-analysis-0.1.0.tgz}
+    resolution: {integrity: sha512-yMfuzzRUIyIcu5rRGVq4yM6c05Z76pQRGUN30kg2E+2lHKk8TFtMtUTlRRoqVerm6bOIpi+yS0P5L98SE4Nyzw==, tarball: file:../pactor-apps/data-analysis/data-analysis-0.1.0.tgz}
     version: 0.1.0
     peerDependencies:
       next: 16.3.5
@@ -1234,7 +1234,7 @@ packages:
     resolution: {integrity: sha512-xckBUXyTIqT97tq2x2AMb+g163b5JFysYk0x4qxNFwbfQkmNZoiRHb6sPzI9/QV33WeuvVYBUIiD4NzNIyqaRQ==}
 
   general-app@file:../pactor-apps/general-app/general-app-0.1.0.tgz:
-    resolution: {integrity: sha512-CQaHZRZ5F71ND3H5Oz5v2N/9aY/TYy8tyo/yjDoHDObV6LrNK3+uWQUeD0UPQFF1RgiUKfggtSiAh6C0E2D7gA==, tarball: file:../pactor-apps/general-app/general-app-0.1.0.tgz}
+    resolution: {integrity: sha512-WEc+ZHgtZzq0+sw0VVLM+pCR2RBQxSnXddQlwb9G2EoRukkPMkKKshvaZ3farkEevm9TVt/qV837pXJdMelsXw==, tarball: file:../pactor-apps/general-app/general-app-0.1.0.tgz}
     version: 0.1.0
     peerDependencies:
       '@pactor-app/blocks': '>=1.55.0'
@@ -1775,7 +1775,7 @@ packages:
     engines: {node: '>= 0.8.0'}
 
   product-center@file:../pactor-apps/product-center/product-center-0.1.0.tgz:
-    resolution: {integrity: sha512-RinDJHZI605F2lbBRvUkLzzyb6E6RMRtGVcov82jhc4I7mEW44FBsazP1HjP8q3sWkEiSCSqo5fp/Dr3auB9Pg==, tarball: file:../pactor-apps/product-center/product-center-0.1.0.tgz}
+    resolution: {integrity: sha512-dABdLWapeGA7j0rAImLFOTSgO1wbaN9YASUvdj+X7AJiDxzi2fB5LKg4RJvqt84JGd5dUsd0WpV+bQiH02JG1w==, tarball: file:../pactor-apps/product-center/product-center-0.1.0.tgz}
     version: 0.1.0
     peerDependencies:
       next: 16.3.5

@@ -28,6 +28,8 @@ export type { GlobalSize, GlobalSizeValues } from '../lib/global-size.js';
 // 展示与布局组件
 export { Page } from './components/Page/index.js';
 export type { PageProps } from './components/Page/index.js';
+export { PageHeader } from './components/PageHeader/index.js';
+export type { PageHeaderProps } from './components/PageHeader/index.js';
 export { Grid } from './components/Grid/index.js';
 export type { GridProps } from './components/Grid/index.js';
 export { Row } from './components/Row/index.js';

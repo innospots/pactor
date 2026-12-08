@@ -14,20 +14,14 @@ dataSources:
       params: { keyword: "${state.keyword}", status: "${state.status}", page: "${state.page}" }
 body:
   type: Page
-  props: { className: system-page }
   children:
-    - type: Flex
-      props: { justify: space-between, align: center, wrap: true, gap: 12 }
+    - type: PageHeader
+      props:
+        title: "$i18n{page.dictionaries.title:字典管理}"
+        description: "$i18n{dictionaryPage.subtitle:维护业务可复用的字典类型和对应的值}"
       children:
-        - type: Flex
-          props: { direction: vertical, gap: 2 }
-          children:
-            - type: Typography
-              props: { variant: h3, className: system-page-title, text: "$i18n{page.dictionaries.title:字典管理}" }
-            - type: Typography
-              props: { variant: muted, className: system-page-description, text: "$i18n{dictionaryPage.subtitle:维护业务可复用的字典类型和对应的值}" }
         - type: Button
-          props: { text: "$i18n{dictionaryPage.create:新建类型}", variant: primary }
+          props: { text: "$i18n{dictionaryPage.create:新建类型}", icon: plus, variant: primary }
           events:
             onClick:
               - action: overlay.open

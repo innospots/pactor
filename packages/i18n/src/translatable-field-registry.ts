@@ -106,6 +106,7 @@ export class TranslatableFieldRegistry {
 export function createDefaultTranslatableFieldRegistry(): TranslatableFieldRegistry {
   return new TranslatableFieldRegistry()
     .register('Page', 'props.title')
+    .register('PageHeader', ['props.title', 'props.description'])
     .register('Card', 'props.title')
     .register('Panel', 'props.title')
     .register('FileManager', ['props.title', 'props.treeTitle'])
