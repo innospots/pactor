@@ -124,6 +124,7 @@ const zhCN = {
   "dictionary.form.itemValueAria": "字典项 {{index}} 编码",
   "dictionary.form.itemNameAria": "字典项 {{index}} 名称",
   "dictionary.form.emptyItems": "暂无字典项",
+  "dictionary.form.missingEndpoint": "未配置保存接口",
   "dictionary.form.saveAll": "保存全部",
 
   "audit.title": "审计日志",
@@ -363,6 +364,7 @@ const enUS: Record<MessageKey, string> = {
   "dictionary.form.itemValueAria": "Dictionary item {{index}} code",
   "dictionary.form.itemNameAria": "Dictionary item {{index}} name",
   "dictionary.form.emptyItems": "No dictionary items",
+  "dictionary.form.missingEndpoint": "Save endpoint is not configured",
   "dictionary.form.saveAll": "Save all",
 
   "audit.title": "Audit logs",

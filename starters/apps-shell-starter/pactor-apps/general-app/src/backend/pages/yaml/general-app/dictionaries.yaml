@@ -38,7 +38,7 @@ body:
                     title: "$i18n{dictionaryPage.create:新建类型}"
                     content:
                       type: DictionaryEditor
-                      props: { mode: create }
+                      props: { mode: create, endpoint: /api/general-app/dictionaries }
                       events:
                         onSaved:
                           - action: overlay.close
@@ -115,7 +115,7 @@ body:
                               title: "$i18n{dictionaryPage.viewTitle:查看字典}"
                               content:
                                 type: DictionaryEditor
-                                props: { mode: view, value: "${state.selected}" }
+                                props: { mode: view, value: "${state.selected}", endpoint: /api/general-app/dictionaries }
                   - type: Button
                     props: { text: "$i18n{dictionaryPage.edit:编辑}", variant: link, size: small }
                     events:
@@ -130,7 +130,7 @@ body:
                               title: "$i18n{dictionaryPage.editTitle:编辑字典}"
                               content:
                                 type: DictionaryEditor
-                                props: { mode: edit, value: "${state.selected}" }
+                                props: { mode: edit, value: "${state.selected}", endpoint: /api/general-app/dictionaries }
                                 events:
                                   onSaved:
                                     - action: overlay.close
