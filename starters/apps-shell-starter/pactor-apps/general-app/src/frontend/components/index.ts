@@ -9,12 +9,15 @@
  * 归属约定：
  * - 与业务无关的原语（FilterSelect / I18nText 等）来自 `@pactor-app/ui`；
  * - Nexus 领域区块（资源目录、权限授权看板）来自 `@pactor-app/blocks`；
- * - 仅本模块使用的业务表单（DictionaryEditor）留在模块内。
+ * - 通用业务表单（DictionaryEditor）来自 `@pactor-app/blocks`。
  */
-import { CatalogTree, PermissionGrantPanel } from "@pactor-app/blocks";
+import {
+  CatalogTree,
+  DictionaryEditor,
+  PermissionGrantPanel,
+} from "@pactor-app/blocks";
 import { FilterSelect } from "@pactor-app/ui/components";
 
-import { DictionaryEditor } from "./settings/dictionary-editor";
 import {
   WorkbenchAssistant,
   WorkbenchEntry,

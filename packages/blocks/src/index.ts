@@ -23,6 +23,7 @@ import { RuleExpression } from './components/RuleExpression/index.js';
 import { ScriptEditor } from './components/ScriptEditor/index.js';
 import { CatalogTree } from './components/CatalogTree/index.js';
 import { PermissionGrantPanel } from './components/PermissionGrantPanel/index.js';
+import { DictionaryEditor } from './components/DictionaryEditor/index.js';
 
 export { HeroSection } from './components/HeroSection/index.js';
 export type {
@@ -155,6 +156,18 @@ export type {
   PermissionGrant,
   PermissionGrantPanelProps,
 } from './components/PermissionGrantPanel/index.js';
+export {
+  DictionaryEditor,
+  DICTIONARY_EDITOR_DEFAULTS,
+} from './components/DictionaryEditor/index.js';
+export type {
+  DictionaryEditorLabels,
+  DictionaryEditorMode,
+  DictionaryEditorProps,
+  DictionaryItem,
+  DictionaryStatusOption,
+  DictionaryValue,
+} from './components/DictionaryEditor/index.js';
 
 /**
  * DSL 类型名 → 区块组件映射。
@@ -182,6 +195,8 @@ export const blockComponents = {
   // Nexus 资源目录：catalog/tree → Tree 映射 + 权限授权看板（纯 props，无 I/O）
   CatalogTree,
   PermissionGrantPanel,
+  // 字典类型编辑表单（端点 / 状态 / 校验 / 文案均可配置）
+  DictionaryEditor,
 } as const;
 
 /** 把区块组件集按 DSL 类型名注册到给定 ComponentRegistry（可与 ui 主注册表合并） */

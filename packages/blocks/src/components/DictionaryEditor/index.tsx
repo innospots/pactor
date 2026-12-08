@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useI18n } from '@pactor-app/runtime';
+import { useMemo, useState, type FormEvent } from 'react';
 
-import { useHostI18n } from "../../i18n/messages";
+import { cn } from '../../lib/utils.js';
 
 /** 字典项：编码 + 显示名称 */
 export interface DictionaryItem {
@@ -10,7 +11,7 @@ export interface DictionaryItem {
   itemName: string;
 }
 
-/** 字典类型（组件数据契约，与 general-app 后端保持一致） */
+/** 字典类型（组件数据契约；字段名与宿主字典接口保持一致） */
 export interface DictionaryValue {
   id: string;
   code: string;
@@ -19,14 +20,14 @@ export interface DictionaryValue {
   items: DictionaryItem[];
 }
 
-export type DictionaryEditorMode = "view" | "edit" | "create";
+export type DictionaryEditorMode = 'view' | 'edit' | 'create';
 
 export interface DictionaryStatusOption {
   value: string;
   label: string;
 }
 
-/** 文案覆盖：缺省取模块语言包（dictionary.* / common.*） */
+/** 文案覆盖：缺省取运行时内置文案（pactor.dictionaryEditor.*） */
 export interface DictionaryEditorLabels {
   basic: string;
   name: string;
@@ -47,15 +48,17 @@ export interface DictionaryEditorLabels {
   saveError: string;
   deleteItem: string;
   missingEndpoint: string;
+  statusEnabled: string;
+  statusDisabled: string;
 }
 
 export interface DictionaryEditorProps {
   mode?: DictionaryEditorMode;
   value?: DictionaryValue;
   /**
-   * 保存端点（模块逻辑路径，如 `/api/general-app/dictionaries`）。
-   * 打包为 Shell 模块时，装配会按 `apiPrefixes` 把它改写成
-   * `/api/modules/<moduleId>/general-app/...`；与 `onSave` 二选一，`onSave` 优先。
+   * 保存端点。打包为 Shell 模块时，装配会按模块 `apiPrefixes`
+   * 把 `/api/<module-prefix>/...` 改写成 `/api/modules/<id>/...`。
+   * 与 `onSave` 二选一，`onSave` 优先。
    */
   endpoint?: string;
   /** 自定义保存实现（React 复用场景）；reject 表示失败 */
@@ -87,13 +90,31 @@ export interface DictionaryEditorProps {
   className?: string;
 }
 
-/** 组件缺省值：调用方只需按需覆盖 */
+/** 组件缺省值：调用方按需覆盖 */
 export const DICTIONARY_EDITOR_DEFAULTS = {
-  codePattern: "[A-Za-z][A-Za-z0-9_]*",
+  codePattern: '[A-Za-z][A-Za-z0-9_]*',
   nameMaxLength: 80,
-  defaultStatus: "ENABLED",
-  method: "POST",
+  defaultStatus: 'ENABLED',
+  method: 'POST',
 } as const;
+
+const FIELD_CLASS = cn(
+  'h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm text-foreground',
+  'outline-none transition-colors placeholder:text-muted-foreground',
+  'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30',
+  'read-only:cursor-not-allowed read-only:bg-muted/40',
+  'disabled:cursor-not-allowed disabled:opacity-60',
+);
+
+const SECONDARY_BUTTON_CLASS = cn(
+  'h-8 shrink-0 rounded-md border border-border px-3 text-xs text-foreground',
+  'transition-colors hover:bg-muted/60',
+);
+
+const PRIMARY_BUTTON_CLASS = cn(
+  'h-9 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground',
+  'transition-opacity hover:opacity-90 disabled:opacity-60',
+);
 
 /** 新建草稿：`value` 存在时深拷贝，否则按初始值 + 缺省状态构造 */
 function createDraft(
@@ -105,9 +126,9 @@ function createDraft(
     return { ...value, items: (value.items ?? []).map((item) => ({ ...item })) };
   }
   return {
-    id: "",
-    code: "",
-    name: "",
+    id: '',
+    code: '',
+    name: '',
     status: defaultStatus,
     ...initialValue,
     items: (initialValue?.items ?? []).map((item) => ({ ...item })),
@@ -127,15 +148,15 @@ async function readPayload(response: Response): Promise<unknown> {
 
 /** 从响应体提取错误文案：支持 { error } / { message } / 纯文本 */
 function extractError(payload: unknown): string | undefined {
-  if (typeof payload === "string") {
+  if (typeof payload === 'string') {
     const text = payload.trim();
     return text.length > 0 ? text : undefined;
   }
-  if (payload && typeof payload === "object") {
+  if (payload && typeof payload === 'object') {
     const record = payload as Record<string, unknown>;
-    for (const key of ["error", "message"]) {
+    for (const key of ['error', 'message']) {
       const value = record[key];
-      if (typeof value === "string" && value.trim().length > 0) {
+      if (typeof value === 'string' && value.trim().length > 0) {
         return value.trim();
       }
     }
@@ -144,24 +165,44 @@ function extractError(payload: unknown): string | undefined {
 }
 
 function formatIndex(template: string, index: number): string {
-  return template.replaceAll("{{index}}", String(index));
+  return template.split('{{index}}').join(String(index));
+}
+
+function buildDefaultLabels(t: ReturnType<typeof useI18n>['t']): DictionaryEditorLabels {
+  return {
+    basic: t('pactor.dictionaryEditor.basic'),
+    name: t('pactor.dictionaryEditor.name'),
+    code: t('pactor.dictionaryEditor.code'),
+    codeTitle: t('pactor.dictionaryEditor.codeTitle'),
+    status: t('pactor.dictionaryEditor.status'),
+    items: t('pactor.dictionaryEditor.items'),
+    addItem: t('pactor.dictionaryEditor.addItem'),
+    itemValue: t('pactor.dictionaryEditor.itemValue'),
+    itemName: t('pactor.dictionaryEditor.itemName'),
+    itemValueAria: t('pactor.dictionaryEditor.itemValueAria', { index: '{{index}}' }),
+    itemNameAria: t('pactor.dictionaryEditor.itemNameAria', { index: '{{index}}' }),
+    emptyItems: t('pactor.dictionaryEditor.emptyItems'),
+    save: t('pactor.dictionaryEditor.save'),
+    saving: t('pactor.dictionaryEditor.saving'),
+    saveError: t('pactor.dictionaryEditor.saveError'),
+    deleteItem: t('pactor.dictionaryEditor.deleteItem'),
+    missingEndpoint: t('pactor.dictionaryEditor.missingEndpoint'),
+    statusEnabled: t('pactor.dictionaryEditor.statusEnabled'),
+    statusDisabled: t('pactor.dictionaryEditor.statusDisabled'),
+  };
 }
 
 /**
- * 字典编辑表单（模块内沉淀组件）。
+ * 字典类型编辑表单（通用区块组件）。
  *
- * 只负责「表单交互 + 保存编排」，所有业务差异经 props 注入：
+ * 只负责「表单交互 + 保存编排」，业务差异全部经 props 注入：
  * - 保存端点 / 方法 / 请求头，或自定义 `onSave`；
- * - 状态枚举与文案、编码校验正则、名称长度、缺省状态；
- * - 只读与编辑权限（`mode` + `codeEditable`）；
- * - 文案表（缺省使用模块语言包，可整体或局部覆盖）。
- *
- * 用法：
- * - DSL：`type: DictionaryEditor`，`props: { mode, value, endpoint }`；
- * - React：直接传 `value` + `onSave` / `onSaved`。
+ * - 状态枚举与文案、编码正则、名称长度、缺省状态；
+ * - 只读与编码编辑权限（`mode` + `codeEditable`）；
+ * - 文案表（缺省 pactor.dictionaryEditor.*，可整体或局部覆盖）。
  */
 export function DictionaryEditor({
-  mode = "create",
+  mode = 'create',
   value,
   endpoint,
   onSave,
@@ -178,47 +219,31 @@ export function DictionaryEditor({
   labels: labelsProp,
   className,
 }: DictionaryEditorProps) {
-  const { t } = useHostI18n();
-  const labels: DictionaryEditorLabels = {
-    basic: t("dictionary.form.basic"),
-    name: t("dictionary.form.name"),
-    code: t("dictionary.form.code"),
-    codeTitle: t("dictionary.form.codeTitle"),
-    status: t("dictionary.form.status"),
-    items: t("dictionary.form.items"),
-    addItem: t("dictionary.form.addItem"),
-    itemValue: t("dictionary.form.itemValue"),
-    itemName: t("dictionary.form.itemName"),
-    itemValueAria: t("dictionary.form.itemValueAria", { index: "{{index}}" }),
-    itemNameAria: t("dictionary.form.itemNameAria", { index: "{{index}}" }),
-    emptyItems: t("dictionary.form.emptyItems"),
-    save: t("dictionary.form.saveAll"),
-    saving: t("common.saving"),
-    saveError: t("dictionary.saveError"),
-    deleteItem: t("common.delete"),
-    missingEndpoint: t("dictionary.form.missingEndpoint"),
-    ...labelsProp,
-  };
+  const { t } = useI18n();
+  const labels = useMemo<DictionaryEditorLabels>(
+    () => ({ ...buildDefaultLabels(t), ...labelsProp }),
+    [t, labelsProp],
+  );
 
   const [draft, setDraft] = useState<DictionaryValue>(() =>
     createDraft(value, initialValue, defaultStatus),
   );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const readOnly = mode === "view";
-  const canEditCode = codeEditable ?? mode === "create";
+  const readOnly = mode === 'view';
+  const canEditCode = codeEditable ?? mode === 'create';
   const canEditItems = !readOnly;
 
   const options = useMemo<DictionaryStatusOption[]>(() => {
     const base: DictionaryStatusOption[] = statusOptions ?? [
-      { value: "ENABLED", label: t("dictionary.enabled") },
-      { value: "DISABLED", label: t("dictionary.disabled") },
+      { value: 'ENABLED', label: labels.statusEnabled },
+      { value: 'DISABLED', label: labels.statusDisabled },
     ];
     if (draft.status && !base.some((option) => option.value === draft.status)) {
       return [...base, { value: draft.status, label: draft.status }];
     }
     return base;
-  }, [statusOptions, draft.status, t]);
+  }, [statusOptions, draft.status, labels.statusEnabled, labels.statusDisabled]);
 
   function patchDraft(patch: Partial<DictionaryValue>) {
     setDraft((current) => ({ ...current, ...patch }));
@@ -236,7 +261,7 @@ export function DictionaryEditor({
   function addItem() {
     setDraft((current) => ({
       ...current,
-      items: [...current.items, { itemValue: "", itemName: "" }],
+      items: [...current.items, { itemValue: '', itemName: '' }],
     }));
   }
 
@@ -262,12 +287,12 @@ export function DictionaryEditor({
       } else if (endpoint) {
         const response = await fetch(endpoint, {
           method,
-          headers: { "content-type": "application/json", ...headers },
+          headers: { 'content-type': 'application/json', ...headers },
           body: JSON.stringify(snapshot),
         });
         const payload = await readPayload(response);
         if (!response.ok) {
-          throw new Error(extractError(payload) ?? "");
+          throw new Error(extractError(payload) ?? '');
         }
       } else {
         throw new Error(labels.missingEndpoint);
@@ -286,14 +311,12 @@ export function DictionaryEditor({
   }
 
   return (
-    <form
-      className={["dictionary-editor", className].filter(Boolean).join(" ")}
-      onSubmit={submit}
-    >
-      <h3>{labels.basic}</h3>
-      <label>
+    <form className={cn('flex flex-col gap-4', className)} onSubmit={submit}>
+      <h3 className="text-sm font-semibold text-foreground">{labels.basic}</h3>
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
         {labels.name}
         <input
+          className={FIELD_CLASS}
           required
           maxLength={nameMaxLength}
           readOnly={readOnly}
@@ -301,9 +324,10 @@ export function DictionaryEditor({
           onChange={(event) => patchDraft({ name: event.target.value })}
         />
       </label>
-      <label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
         {labels.code}
         <input
+          className={FIELD_CLASS}
           required
           pattern={codePattern}
           title={labels.codeTitle}
@@ -312,9 +336,10 @@ export function DictionaryEditor({
           onChange={(event) => patchDraft({ code: event.target.value })}
         />
       </label>
-      <label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
         {labels.status}
         <select
+          className={FIELD_CLASS}
           disabled={readOnly}
           value={draft.status}
           onChange={(event) => patchDraft({ status: event.target.value })}
@@ -327,37 +352,42 @@ export function DictionaryEditor({
         </select>
       </label>
 
-      <div className="dictionary-items-head">
-        <h3>{labels.items}</h3>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-foreground">{labels.items}</h3>
         {canEditItems ? (
-          <button type="button" className="doc-button" onClick={addItem}>
+          <button type="button" className={SECONDARY_BUTTON_CLASS} onClick={addItem}>
             {labels.addItem}
           </button>
         ) : null}
       </div>
 
       {draft.items.map((item, index) => (
-        <div className="dictionary-item" key={index}>
+        <div
+          className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-center"
+          key={index}
+        >
           <input
+            className={FIELD_CLASS}
             required
             readOnly={readOnly}
             aria-label={formatIndex(labels.itemValueAria, index + 1)}
             placeholder={labels.itemValue}
             value={item.itemValue}
-            onChange={(event) => updateItem(index, "itemValue", event.target.value)}
+            onChange={(event) => updateItem(index, 'itemValue', event.target.value)}
           />
           <input
+            className={FIELD_CLASS}
             required
             readOnly={readOnly}
             aria-label={formatIndex(labels.itemNameAria, index + 1)}
             placeholder={labels.itemName}
             value={item.itemName}
-            onChange={(event) => updateItem(index, "itemName", event.target.value)}
+            onChange={(event) => updateItem(index, 'itemName', event.target.value)}
           />
           {canEditItems ? (
             <button
               type="button"
-              className="doc-button"
+              className={SECONDARY_BUTTON_CLASS}
               onClick={() => removeItem(index)}
             >
               {labels.deleteItem}
@@ -367,18 +397,18 @@ export function DictionaryEditor({
       ))}
 
       {!draft.items.length ? (
-        <p className="dictionary-empty">{labels.emptyItems}</p>
+        <p className="text-sm text-muted-foreground">{labels.emptyItems}</p>
       ) : null}
 
       {error ? (
-        <p className="kb-error" role="alert">
+        <p className="text-sm text-destructive" role="alert">
           {error}
         </p>
       ) : null}
 
       {!readOnly ? (
-        <div className="doc-dialog-actions">
-          <button className="doc-button primary" disabled={saving}>
+        <div className="flex justify-end gap-2">
+          <button className={PRIMARY_BUTTON_CLASS} disabled={saving}>
             {saving ? labels.saving : labels.save}
           </button>
         </div>
