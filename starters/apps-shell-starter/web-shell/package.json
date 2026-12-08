@@ -7,9 +7,8 @@
     "dev": "next dev -p 9020",
     "assemble:modules": "pactor-shell assemble",
     "validate:modules": "pactor-shell validate",
-    "theme:sync": "pactor-shell theme sync",
     "smoke:module-api": "node scripts/smoke-module-api.mjs",
-    "build": "npm run assemble:modules && npm run validate:modules && npm run theme:sync && next build",
+    "build": "npm run assemble:modules && npm run validate:modules && next build",
     "start": "next start -p 9020",
     "lint": "eslint",
     "typecheck": "tsc --noEmit"

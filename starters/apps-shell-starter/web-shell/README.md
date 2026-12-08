@@ -149,7 +149,7 @@
 | 项 | 现状 | 影响 |
 | --- | --- | --- |
 | 模块样式 | 三个 tgz 都在 `module/client.ts` 中 import 页面 CSS，构建后 manifest 声明 `styles`；装配器生成 `.generated/pactor/module-styles.ts`，layout 固定引入该文件 | 新模块需在 `module/client.ts` import 自己的 CSS，并在 `package.json` 声明 `exports["./styles.css"]`；Shell 不再手工补齐模块页面样式 |
-| 皮肤 / 主题 | 基础皮肤 `src/modules/styles/theme.css`（晨雾奶芙）；预置皮肤切换、light/dark 模式与持久化由 `@pactor-app/shell` 提供（SkinHeadScript 首屏恢复 + 侧栏底部 SkinSwitcher，DSL 组件名 `SkinSwitcher`） | 默认皮肤即宿主基础皮肤；`public/themes` 由 `pactor-shell theme sync` 生成 |
+| 皮肤 / 主题 | 基础皮肤 `src/modules/styles/theme.css`（晨雾奶芙）；预置皮肤切换、light/dark 模式与持久化由 `@pactor-app/shell` 提供（SkinHeadScript 首屏恢复 + 侧栏底部 SkinSwitcher，DSL 组件名 `SkinSwitcher`） | 预置皮肤由 `src/app/themes/[skin]/route.ts` 从 `@pactor-app/theme` 按需读取（构建期预渲染），无需同步副本 |
 | Pactor 版本 | Shell `package.json` 与模块 `peerDependencies` 需人工对齐 | 版本漂移可能导致运行时异常 |
 | 组件/动作重名 | 多模块同名时先注册者占用短名，后续模块只保留命名空间键并 `console.warn` | 缺少构建期硬失败与白名单策略 |
 
@@ -301,8 +301,8 @@ web-shell/
 │       └── styles/theme.css       # Shell 基础皮肤（晨雾奶芙，皮肤系统的默认基底）
 ├── .generated/pactor/             # pactor-shell assemble 生成（勿手改，已 gitignore）
 ├── public/
-│   ├── modules/                   # 模块静态资源：<moduleId>/<version>/（含 i18n/）
-│   └── themes/                    # pactor-shell theme sync 生成的预置皮肤 CSS
+│   └── modules/                   # 模块静态资源：<moduleId>/<version>/（含 i18n/）
+├── src/app/themes/[skin]/         # 预置皮肤 CSS 路由（直接读 @pactor-app/theme，不落 public）
 ├── scripts/
 │   └── smoke-module-api.mjs       # /api/modules/* 运行时冒烟
 ├── next.config.ts                 # withShell(...) + 根路径重定向到 general-app
@@ -522,9 +522,8 @@ pnpm start    # 默认端口 9020
 | --- | --- |
 | `pnpm assemble:modules` | `pactor-shell assemble`：装配，写入 `.generated` 与 `public/modules` |
 | `pnpm validate:modules` | `pactor-shell validate`：校验重复 URL / `globalPageId` / 菜单 `pageId` 引用 / 模块 API 前缀与 DSL 残留 |
-| `pnpm theme:sync` | `pactor-shell theme sync`：同步 `@pactor-app/theme` 预置皮肤到 `public/themes`（`pactor-shell theme check` 供 CI 校验漂移） |
 | `pnpm smoke:module-api` | 对已启动的 Shell 冒烟 `/api/modules/*`（GET/HEAD/OPTIONS/405/404） |
-| `pnpm build` | 完整发布构建（装配 → 校验 → theme sync → `next build`） |
+| `pnpm build` | 完整发布构建（装配 → 校验 → `next build`） |
 | `pnpm lint` | ESLint |
 
 ### 与 UI 模块联调（推荐流程）
