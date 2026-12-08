@@ -1234,7 +1234,7 @@ packages:
     resolution: {integrity: sha512-xckBUXyTIqT97tq2x2AMb+g163b5JFysYk0x4qxNFwbfQkmNZoiRHb6sPzI9/QV33WeuvVYBUIiD4NzNIyqaRQ==}
 
   general-app@file:../pactor-apps/general-app/general-app-0.1.0.tgz:
-    resolution: {integrity: sha512-WEc+ZHgtZzq0+sw0VVLM+pCR2RBQxSnXddQlwb9G2EoRukkPMkKKshvaZ3farkEevm9TVt/qV837pXJdMelsXw==, tarball: file:../pactor-apps/general-app/general-app-0.1.0.tgz}
+    resolution: {integrity: sha512-nQR3iTxv6p1FyuB58V/wqCUq4JTLrDYF76cE8DaMRBnoBdD8UXk/QF+2EH3BVRxX3X5+OX6zyW68Vj0k+CJElQ==, tarball: file:../pactor-apps/general-app/general-app-0.1.0.tgz}
     version: 0.1.0
     peerDependencies:
       '@pactor-app/blocks': '>=1.55.0'

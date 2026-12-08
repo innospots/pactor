@@ -73,10 +73,11 @@
 }
 
 .theme-page,
-/* 系统设置：限制表单阅读宽度，但保持与其它页面左对齐（页面内边距由 ui Page 统一提供） */
-.system-settings-page {
+/* 系统设置：标题与其它页面一致左对齐；内容列限制阅读宽度并居中 */
+.system-settings-page > [data-slot="page-content"] > :not([data-slot="page-header"]) {
   width: 100%;
   max-width: 960px;
+  margin-inline: auto;
 }
 
 .theme-eyebrow {
@@ -577,11 +578,6 @@
 .member-search-right,
 .data-list-search-right {
   justify-content: flex-end;
-}
-
-.system-settings-content {
-  max-width: 960px;
-  margin: 0 auto;
 }
 
 .system-settings-note {
