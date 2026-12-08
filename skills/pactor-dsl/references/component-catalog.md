@@ -6,13 +6,13 @@
 
 | 来源 | 数量 | 注册方式 |
 | --- | ---: | --- |
-| `@pactor-app/ui` 内置组件 | 127 | 默认 `createComponentRegistry()` 已注册 |
+| `@pactor-app/ui` 内置组件 | 131 | 默认 `createComponentRegistry()` 已注册 |
 | `@pactor-app/chart` | 17 | `registerChartComponents(registry)` |
 | `@pactor-app/blocks` | 14 | `registerBlockComponents(registry)` |
 | `@pactor-app/chat` 展示组件 | 19 | `registerChatComponents(registry)` 或 `createChatComponentRegistry()` |
 | `Chat` / `ChatShell` | 2 | `registerChatComponent(registry)` |
 | Sitemap 布局保留类型 | 2 | `SitemapApp` 内置注入，仅用于布局 DSL |
-| **当前运行时类型合计** | **181** | 下方逐项列出 |
+| **当前运行时类型合计** | **185** | 下方逐项列出 |
 
 在线组件文档共 141 条，对应 140 个 DSL 类型：文档中的 `Splitter` 是 `Resizable` 的用法页，不存在 `type: Splitter`。文档总览：<https://pactor.innospots.com/components/overview/>。
 
@@ -24,9 +24,9 @@
 4. 文档未单列但源码已注册的类型也在这里列出，不能因为文档缺页而漏用或猜名。
 5. 在线文档不可访问时，本文和 [`component-contracts.md`](component-contracts.md) 是首要离线依据；需要版本复核时使用每行的 GitHub 源码链接。
 
-## `@pactor-app/ui` 内置组件（127）
+## `@pactor-app/ui` 内置组件（131）
 
-### 页面、布局与循环（18）
+### 页面、布局与循环（19）
 
 | DSL type | 用途 | 文档 / 源码 |
 | --- | --- | --- |
@@ -41,11 +41,8 @@
 | `Header` | 布局头部区域 | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/Header/index.tsx) |
 | `Layout` | 组织页面级头部、侧栏和内容区 | [在线文档](https://pactor.innospots.com/components/layout/layout/) |
 | `Page` | 页面内容容器；页面标题、内边距和纵向内容节奏 | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/Page/index.tsx) |
-<<<<<<< HEAD
-| `Panel` | header（左 title + 右 extra，底部分隔线）+ 内容区的区块容器 | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/Panel/index.tsx) |
-=======
 | `PageHeader` | 页面标准头部：标题 + 可选说明 + 右侧操作区（全站统一，替代自绘顶栏 / Breadcrumb） | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/PageHeader/index.tsx) |
->>>>>>> main
+| `Panel` | header（左 title + 右 extra，底部分隔线）+ 内容区的区块容器 | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/Panel/index.tsx) |
 | `Resizable` | 调整单个区域或对象尺寸 | [在线文档](https://pactor.innospots.com/components/layout/resizable/) |
 | `Row` | 栅格行容器（gutter / 对齐 / 换行） | [在线文档](https://pactor.innospots.com/components/layout/row/) |
 | `ScrollArea` | 建立受控滚动区域 | [在线文档](https://pactor.innospots.com/components/layout/scroll-area/) |
@@ -72,7 +69,7 @@
 | `Tabs` | 在同层内容视图间切换 | [在线文档](https://pactor.innospots.com/components/navigation/tabs/) |
 | `UserMenu` | 集中承载账户身份、主题 / 在线状态切换与退出入口 | [在线文档](https://pactor.innospots.com/components/navigation/user-menu/) |
 
-### 通用与操作（20）
+### 通用与操作（21）
 
 | DSL type | 用途 | 文档 / 源码 |
 | --- | --- | --- |
@@ -98,11 +95,7 @@
 | `Tooltip` | 补充短说明或不可见标签 | [在线文档](https://pactor.innospots.com/components/general/tooltip/) |
 | `Typography` | 组织标题、正文和辅助文本 | [在线文档](https://pactor.innospots.com/components/general/typography/) |
 
-<<<<<<< HEAD
-### 数据录入与表单（30）
-=======
-### 数据录入与表单（29）
->>>>>>> main
+### 数据录入与表单（32）
 
 | DSL type | 用途 | 文档 / 源码 |
 | --- | --- | --- |
@@ -139,7 +132,7 @@
 | `TreeSelect` | 从层级候选项中选择 | [在线文档](https://pactor.innospots.com/components/data-entry/tree-select/) |
 | `Upload` | 选择并上传文件 | [在线文档](https://pactor.innospots.com/components/data-entry/upload/) |
 
-### 数据展示（17）
+### 数据展示（16）
 
 | DSL type | 用途 | 文档 / 源码 |
 | --- | --- | --- |

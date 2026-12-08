@@ -1,6 +1,6 @@
 # Pactor 常用组件 DSL 契约
 
-> 基线：2026-10-27。本文是随技能分发的离线组件说明书，覆盖建页时最常用的布局、导航、表单、表格、反馈、浮层、业务区块、图表和聊天组件。完整 181 个 DSL 类型及逐项在线链接见 [`component-catalog.md`](component-catalog.md)。
+> 基线：2026-10-27。本文是随技能分发的离线组件说明书，覆盖建页时最常用的布局、导航、表单、表格、反馈、浮层、业务区块、图表和聊天组件。完整 185 个 DSL 类型及逐项在线链接见 [`component-catalog.md`](component-catalog.md)。
 
 ## 1. 共同规则
 
@@ -103,7 +103,7 @@ createPactorApplication({
 
 | 组件层 | 注册方式 | 未注册时 |
 | --- | --- | --- |
-| `@pactor-app/ui` 127 个内置组件（含 `PageHeader` / `FilterSelect` / `I18nText`） | 默认 `createComponentRegistry()` | 不应发生；使用应用默认注册表 |
+| `@pactor-app/ui` 131 个内置组件（含 `PageHeader` / `FilterSelect` / `I18nText`） | 默认 `createComponentRegistry()` | 不应发生；使用应用默认注册表 |
 | `@pactor-app/blocks` 14 个区块（含 `CatalogTree` / `PermissionGrantPanel` / `DictionaryEditor`） | `registerBlockComponents(registry)` 或在模块 client entry 清单中登记 | 页面显示 `Unsupported` |
 | `@pactor-app/chart` 17 个图表 | `registerChartComponents(registry)` | 页面显示 `Unsupported` |
 | `@pactor-app/chat` 19 个展示组件 | `registerChatComponents(registry)` 或 `createChatComponentRegistry()` | 展示组件不可用 |
