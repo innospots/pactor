@@ -49,6 +49,8 @@ ln -s node_modules/@pactor-app/skills/pactor-prd ~/.claude/skills/pactor-prd
 
 关系：**`pactor-project`** 选型与脚手架；**`pactor-prd`** 新建模式经 `create-pactor-app` + 逐页铺页；**`pactor-dsl`** 日常改页；需 **Shell npm 模块交付** 时启用 **`pactor-module`**（可与 project 串联：`-t apps-shell` 或 next-app 双模式）。
 
+**仓内架构文档**：[`docs/frontend-modular-architecture.md`](../docs/frontend-modular-architecture.md)（模块化设计、打包、Shell 集成、资源隔离与资源消费链）。
+
 ---
 
 ## `pactor-dsl`
