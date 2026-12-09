@@ -26,14 +26,15 @@
     "build": "pnpm -r --if-present build",
     "link:global": "node scripts/npm-link-global.mjs",
     "local:install": "pnpm build && node scripts/npm-link-global.mjs",
-    "link:global": "node scripts/npm-link-global.mjs",
-    "local:install": "pnpm build && node scripts/npm-link-global.mjs",
     "test": "pnpm -r --if-present test && vitest run tests/",
     "typecheck": "pnpm -r --if-present typecheck",
     "docs:dev": "pnpm --filter pactor-docs dev",
     "docs:build": "pnpm --filter pactor-docs build",
     "docs:preview": "pnpm --filter pactor-docs preview",
-    "release": "pnpm -r --filter \"./packages/*\" --filter \"./skills\" --if-present build && pnpm -r --filter \"./packages/*\" --filter \"./skills\" --if-present test && vitest run tests/ && pnpm -r --filter \"./packages/*\" --filter \"./skills\" publish"
+    "check:publish-manifests": "node scripts/check-publish-manifests.mjs",
+    "verify:public-manifests": "node scripts/check-publish-manifests.mjs --registry https://registry.npmjs.org/",
+    "verify:aliyun-manifests": "node scripts/check-publish-manifests.mjs --registry https://packages.aliyun.com/693b57fbc9f33056ad3d893a/npm/npm-registry/",
+    "release": "pnpm -r --filter \"./packages/*\" --filter \"./skills\" --if-present build && pnpm -r --filter \"./packages/*\" --filter \"./skills\" --if-present test && vitest run tests/ && node scripts/check-publish-manifests.mjs && pnpm -r --filter \"./packages/*\" --filter \"./skills\" publish"
   },
   "devDependencies": {
     "@pactor-app/core": "workspace:*",

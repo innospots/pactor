@@ -31,7 +31,7 @@ web
 - pnpm workspace monorepo（tsup + vitest）：`packages/` 24 个包，`skills/`（`@pactor-app/skills` Agent 技能）、`starters/`（create-pactor-app 模板源码）、`examples/`（admin :5199、chat :5399、vite-starter :5499）、`tools/theme-studio`（:5710）。
 - 文档站：Astro，dev :4334，已部署 Cloudflare Workers（pactor-docs.xp-java.workers.dev），面向外部使用者。
 - 变更流程：OpenSpec（已归档 50 个变更，`openspec/specs/` 52 个能力为现状基准）。
-- 发布：npm 公共 registry，`@pactor-app/*` 与 `pactor-app` meta 包，当前 1.73.0，MIT。
+- 发布：npm 公共 registry，`@pactor-app/*` 与 `pactor-app` meta 包，当前 1.73.1，MIT。
 - 已规划（来自 2026-11-20 商业化讨论，**非仓库证据**）：私有仓 `innospots/pactor-pro` 承载商业 Pro 组件与 DSL 模板库，license key 门控；主仓核心保持 MIT 免费。
 
 ## Capabilities and Constraints

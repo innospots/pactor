@@ -1,6 +1,6 @@
 {
   "name": "@pactor-app/mcp",
-  "version": "1.73.0",
+  "version": "1.73.1",
   "description": "Pactor MCP server: DSL component catalog, validation, reference and action catalog for AI agents (stdio + library entry)",
   "keywords": [
     "pactor",
