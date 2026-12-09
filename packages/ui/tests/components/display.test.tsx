@@ -94,7 +94,7 @@ describe('Alert', () => {
     render(<Alert message="操作成功" variant="success" />);
 
     const alert = screen.getByRole('alert');
-    expect(alert.className).toContain('text-success');
+    expect(alert.className).toContain('text-(--alert-success-fg)');
     expect(screen.getByText('操作成功')).toBeTruthy();
   });
 
@@ -102,7 +102,7 @@ describe('Alert', () => {
     render(<Alert message="失败" description="请重试" variant="error" />);
 
     const alert = screen.getByRole('alert');
-    expect(alert.className).toContain('text-destructive');
+    expect(alert.className).toContain('text-(--alert-destructive-fg)');
     expect(screen.getByText('请重试')).toBeTruthy();
   });
 

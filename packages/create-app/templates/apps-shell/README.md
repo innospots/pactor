@@ -338,7 +338,29 @@ src/frontend/i18n/
 - 与页面 DSL 使用同一套 locale 来源，切换后服务端页面与客户端组件同时生效；
 - Shell 自带页面（登录 / 主题设置 / 个人中心 / 错误页）为直写中文，不经过模块语言包。
 
-### 3. 新增语言
+### 3. DSL 表达式里的 `t('key')`
+
+页面 DSL 的 `$i18n{key:默认值}` 由**服务端**本地化（上面的 `app.yaml`）；而表达式里的
+`t('key')`（如 `${state.dirty ? t('roleDetail.dirty') : t('roleDetail.clean')}`）是**客户端**
+求值，走 Runtime 的 i18n 上下文。要让这类文案在 Shell 内命中，模块需要把文案表随
+client entry 一起上送：
+
+```ts
+// module/client.ts
+import { messages } from "../src/frontend/i18n/messages";
+
+export const extensions = { components, actions: {}, messages };
+```
+
+Shell 按当前 locale（`<html lang>` 对应的 cookie / Accept-Language）把各模块
+`extensions.messages` 合并成一张扁平表注入 `PactorShellHost`，因此：
+
+- `messages.ts` 同时服务 `useHostI18n()`（组件）与 DSL `t('key')`，单一数据源；
+- 多个模块声明同名 key 时，Shell 会在控制台告警并以装配顺序靠后的模块为准，
+  通用 key（如 `common.enabled`）建议保持全仓一致；
+- 独立运行（`src/frontend/App.tsx`）直接把同一份 `messages` 传给 `SitemapApp`。
+
+### 4. 新增语言
 
 1. 模块 `public/i18n/<locale>/app.yaml` 增加对应语言文件；
 2. Shell 路由的 `LOCALE_CONFIG.supportedLocales` 增加该 locale（如 `ja-JP`）；

@@ -6,33 +6,23 @@ page:
   title: 产品配置设置
 body:
   type: Page
-  props: { className: p-0 app-page }
   children:
-    - type: Header
-      props: { className: app-topbar }
-      children:
-        - type: Flex
-          props: { direction: vertical, gap: 2, className: app-topbar-heading }
-          children:
-            - type: Text
-              props: { text: 产品中心 / 产品配置设置, className: app-topbar-breadcrumb }
-            - type: Typography
-              props: { variant: h2, text: 产品配置设置, className: app-topbar-title }
-        - type: Flex
-          props: { className: app-topbar-actions, align: center, gap: 8 }
-          children:
-            - type: Button
-              props: { text: 恢复默认, icon: rotate-ccw, size: small, variant: default }
-              events:
-                onClick:
-                  - action: message
-                    params: { messageType: info, text: 已恢复默认配置（演示） }
-
-    - type: Text
+    - type: PageHeader
       props:
-        text: 统一产品编码、审核流程、上架周期与通知策略
-        className: app-page-subtitle
-
+        title: 产品配置设置
+        description: 统一产品编码、审核流程、上架周期与通知策略
+      children:
+        - type: Button
+          props:
+            text: 恢复默认
+            icon: rotate-ccw
+            variant: default
+          events:
+            onClick:
+              - action: message
+                params:
+                  messageType: info
+                  text: 已恢复默认配置（演示）
     - type: Alert
       props:
         variant: info

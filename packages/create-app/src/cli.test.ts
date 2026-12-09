@@ -131,12 +131,12 @@ describe('create-pactor-app', () => {
     expect(shellDeps['product-center']).toBe(
       'file:../pactor-apps/product-center/product-center-0.1.0.tgz',
     );
-    // 外壳能力由 @pactor-app/shell 提供：依赖版本可安装，装配/校验/主题同步委托其 CLI
+    // 外壳能力由 @pactor-app/shell 提供：依赖版本可安装，装配/校验委托其 CLI
+    // （预置皮肤改由 @pactor-app/theme 直接提供，不再有 theme:sync 拷贝步骤）
     expect(shellDeps['@pactor-app/shell']).toMatch(/^\^\d+\.\d+\.\d+$/);
     const shellScripts = shell.scripts as Record<string, string>;
     expect(shellScripts['assemble:modules']).toBe('pactor-shell assemble');
     expect(shellScripts['validate:modules']).toBe('pactor-shell validate');
-    expect(shellScripts['theme:sync']).toBe('pactor-shell theme sync');
 
     const generalApp = readPkg(join(target, 'pactor-apps/general-app'));
     expect(generalApp.name).toBe('general-app');

@@ -35,39 +35,33 @@ state:
     - { date: 2026-11-17, gmv: "¥ 101.6 万", orders: "2,260", users: "1,668", conversion: "5.04%" }
 body:
   type: Page
-  props: { className: p-0 app-page }
   children:
-    - type: Header
-      props: { className: app-topbar }
-      children:
-        - type: Flex
-          props: { direction: vertical, gap: 2, className: app-topbar-heading }
-          children:
-            - type: Text
-              props: { text: 数据分析 / 数据报表 / 数据详情, className: app-topbar-breadcrumb }
-            - type: Typography
-              props: { variant: h2, text: 数据详情, className: app-topbar-title }
-        - type: Flex
-          props: { className: app-topbar-actions, align: center, gap: 8 }
-          children:
-            - type: Button
-              props: { text: 返回报表, icon: arrow-left, size: small, variant: default }
-              events:
-                onClick:
-                  - action: navigate
-                    params: { to: /reports }
-            - type: Button
-              props: { text: 导出明细, icon: download, size: small, variant: primary }
-              events:
-                onClick:
-                  - action: message
-                    params: { messageType: info, text: 明细导出任务已创建（演示） }
-
-    - type: Text
+    - type: Button
       props:
-        text: 查看单张报表的指标趋势、渠道构成与逐日明细
-        className: app-page-subtitle
-
+        text: 返回报表
+        icon: arrow-left
+        variant: link
+      events:
+        onClick:
+          - action: navigate
+            params:
+              to: /reports
+    - type: PageHeader
+      props:
+        title: 数据详情
+        description: 查看单张报表的指标趋势、渠道构成与逐日明细
+      children:
+        - type: Button
+          props:
+            text: 导出明细
+            icon: download
+            variant: primary
+          events:
+            onClick:
+              - action: message
+                params:
+                  messageType: info
+                  text: 明细导出任务已创建（演示）
     - type: Card
       props: { title: 报表信息, className: da-card }
       children:
