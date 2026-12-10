@@ -200,6 +200,51 @@
         ],
         "createdAt": "2026-11-22T00:28:46.302Z",
         "reason": "user-selectable accent preset swatches in skin settings demo (product feature, not drift)"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "docs/navigation-design/Navigation-Studio.html"
+        ],
+        "createdAt": "2026-12-09T10:07:22.582Z",
+        "reason": "design fixture: read-only interactive prototype (docs/navigation-design, untracked deliverable); muted micro-label chrome is intentional demo styling; findings predate this session"
+      },
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          "docs/navigation-design/Navigation-Studio.html"
+        ],
+        "createdAt": "2026-12-09T10:07:45.880Z",
+        "reason": "design fixture: read-only interactive prototype (docs/navigation-design, untracked deliverable); 10-11px micro-labels are intentional prototype chrome; findings predate this session"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "files": [
+          "docs/navigation-design/Navigation-Studio.html"
+        ],
+        "createdAt": "2026-12-09T10:07:45.894Z",
+        "reason": "design fixture: read-only interactive prototype (docs/navigation-design, untracked deliverable); Inter is the prototype's intentional standalone font stack; finding predates this session"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "docs/navigation-design/Navigation-Studio.html"
+        ],
+        "createdAt": "2026-12-09T10:07:45.905Z",
+        "reason": "design fixture: read-only interactive prototype (docs/navigation-design, untracked deliverable); 3px active-item stripe is the navigation indicator being demonstrated; finding predates this session"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "inter",
+        "files": [
+          "docs/navigation-design/Navigation-Studio.html"
+        ],
+        "createdAt": "2026-12-09T10:07:58.144Z",
+        "reason": "design fixture: read-only standalone interactive prototype outside the product design system; Inter stack is intentional and not governed by repo DESIGN.md; finding predates this session"
       }
     ]
   }

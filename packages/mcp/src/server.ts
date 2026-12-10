@@ -46,7 +46,7 @@ export function createPactorMcpServer(options: PactorMcpServerOptions = {}): Mcp
 
   const server = new McpServer({
     name: 'pactor',
-    version: '1.73.1',
+    version: '1.74.0',
   });
 
   server.registerTool(

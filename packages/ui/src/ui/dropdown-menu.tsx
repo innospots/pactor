@@ -38,6 +38,7 @@ function DropdownMenuContent({
   return (
     <MenuPrimitive.Portal>
       <MenuPrimitive.Positioner
+        data-slot="dropdown-menu-positioner"
         align={align}
         side={side}
         sideOffset={sideOffset}
@@ -153,7 +154,11 @@ function DropdownMenuSubContent({
   Pick<MenuPrimitive.Positioner.Props, 'sideOffset'>) {
   return (
     <MenuPrimitive.Portal>
-      <MenuPrimitive.Positioner sideOffset={sideOffset} className="isolate z-50">
+      <MenuPrimitive.Positioner
+        data-slot="dropdown-menu-sub-positioner"
+        sideOffset={sideOffset}
+        className="isolate z-50"
+      >
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-sub-content"
           className={cn(

@@ -299,6 +299,23 @@ export type {
   UserStatus,
 } from './user-menu/index.js';
 export {
+  NavigationProvider,
+  NavigationRoot,
+  NavigationShell,
+  useNavigation,
+} from './navigation/index.js';
+export type {
+  NavigationConfig,
+  NavigationDisplayState,
+  NavigationItem,
+  NavigationLabels,
+  NavigationLayout,
+  NavigationProviderProps,
+  NavigationRootProps,
+  NavigationShellProps,
+  NavigationSize,
+} from './navigation/index.js';
+export {
   applyGlobalSize,
   applyGlobalSizeValues,
   globalSizeStorageKey,

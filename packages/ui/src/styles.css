@@ -88,6 +88,38 @@
   --sidebar-width: 16rem;
   --sidebar-width-icon: 3rem;
 
+  /* 导航组件皮肤令牌（默认回退 sidebar / menu / 语义令牌——既有皮肤只覆盖
+     --sidebar-* / --menu-* 时导航自动跟随；皮肤也可单独覆盖任一 --navigation-*） */
+  --navigation-background: var(--sidebar);
+  --navigation-foreground: var(--sidebar-foreground);
+  --navigation-border: var(--sidebar-border);
+  --navigation-item-hover-background: var(--menu-hover-background);
+  --navigation-item-hover-foreground: var(--menu-hover-foreground);
+  --navigation-item-active-background: var(--menu-active-background);
+  --navigation-item-active-foreground: var(--menu-active-foreground);
+  --navigation-item-active-indicator: var(--sidebar-primary);
+  --navigation-item-active-indicator-foreground: var(--sidebar-primary-foreground);
+  --navigation-group-title: var(--muted-foreground);
+  --navigation-panel-background: var(--popover);
+  --navigation-panel-foreground: var(--popover-foreground);
+  --navigation-panel-border: var(--border);
+  --navigation-panel-shadow: var(--card-shadow);
+  /* 导航面板 / 轨道宽度：MD 对齐设计规范 240px / 64px；
+     SM / LG 对应规范 SM / LG 档（216 / 272、56 / 72）。
+     图文上下（vertical）固定条更宽，另取 vertical 令牌。 */
+  --navigation-width-sm: 13.5rem;
+  --navigation-width-md: 15rem;
+  --navigation-width-lg: 17rem;
+  --navigation-rail-width-sm: 3.5rem;
+  --navigation-rail-width-md: 4rem;
+  --navigation-rail-width-lg: 4.5rem;
+  --navigation-rail-width-vertical-sm: 4.5rem;
+  --navigation-rail-width-vertical-md: 5rem;
+  --navigation-rail-width-vertical-lg: 5.5rem;
+  /* 移动端抽屉触发按钮位置：宿主有自定义顶栏时按需覆盖 */
+  --navigation-mobile-trigger-top: 0.75rem;
+  --navigation-mobile-trigger-inline-start: 0.75rem;
+
   /* 皮肤扩展令牌：字体族 / 页面背景图 / 阴影 / 遮罩 */
   --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
     'Helvetica Neue', Arial, sans-serif;
@@ -219,8 +251,197 @@
   --pactor-menu-nav-padding-y: 0.625rem;
 }
 
-/* 暗色皮肤：全仓约定的属性开关（挂在根或任意容器上） */
-[data-pactor-theme='dark'] {
+/* 导航尺寸档位：data-size → 面板 / 轨道宽度（规范 SM / MD / LG）；
+   data-density → 行高 / 字号 / 内距 / 间距（规范 compact / normal / comfortable）。
+   两者独立，均可在导航节点覆盖；未设置时按 middle / normal。 */
+[data-slot='navigation'],
+[data-slot='navigation-panel'] {
+  --navigation-row-height: 2.5rem;
+  --navigation-vertical-min-height: 3.5rem;
+  --navigation-font-size: 0.875rem;
+  --navigation-icon-size: 1.125rem;
+  --navigation-padding-x: 0.75rem;
+  --navigation-item-padding-x: 0.75rem;
+  --navigation-item-gap: 0.25rem;
+  --navigation-group-gap: 1rem;
+  --navigation-rail-gap: 0.25rem;
+  --navigation-panel-width: var(--navigation-width-md);
+  --navigation-rail-width-value: var(--navigation-rail-width-md);
+}
+
+[data-slot='navigation'][data-density='compact'],
+[data-slot='navigation-panel'][data-density='compact'] {
+  --navigation-row-height: 2rem;
+  --navigation-vertical-min-height: 3rem;
+  --navigation-font-size: 0.8125rem;
+  --navigation-icon-size: 1rem;
+  --navigation-padding-x: 0.5rem;
+  --navigation-item-padding-x: 0.5rem;
+  --navigation-item-gap: 0.125rem;
+  --navigation-group-gap: 0.75rem;
+  --navigation-rail-gap: 0.125rem;
+}
+
+[data-slot='navigation'][data-density='comfortable'],
+[data-slot='navigation-panel'][data-density='comfortable'] {
+  --navigation-row-height: 3rem;
+  --navigation-vertical-min-height: 4rem;
+  --navigation-font-size: 0.9375rem;
+  --navigation-icon-size: 1.25rem;
+  --navigation-padding-x: 1rem;
+  --navigation-item-padding-x: 1rem;
+  --navigation-item-gap: 0.375rem;
+  --navigation-group-gap: 1.5rem;
+  --navigation-rail-gap: 0.375rem;
+}
+
+[data-slot='navigation'][data-size='small'],
+[data-slot='navigation-panel'][data-size='small'] {
+  --navigation-panel-width: var(--navigation-width-sm);
+  --navigation-rail-width-value: var(--navigation-rail-width-sm);
+}
+
+[data-slot='navigation'][data-size='large'],
+[data-slot='navigation-panel'][data-size='large'] {
+  --navigation-panel-width: var(--navigation-width-lg);
+  --navigation-rail-width-value: var(--navigation-rail-width-lg);
+}
+
+/* 固定条 / 收起态使用 8px 内距；Dock 可经 rail.dock.padding 覆盖 */
+[data-slot='navigation'][data-layout='rail'],
+[data-slot='navigation'][data-state='collapsed'] {
+  --navigation-padding-x: 0.5rem;
+}
+
+/* 图文上下 / 纯文字的固定条按规范加宽（MD 80px） */
+[data-slot='navigation'][data-layout='rail'][data-rail-display='icon-label'],
+[data-slot='navigation'][data-layout='rail'][data-rail-display='label'],
+[data-slot='navigation'][data-state='collapsed'][data-rail-display='icon-label'],
+[data-slot='navigation'][data-state='collapsed'][data-rail-display='label'] {
+  --navigation-rail-width-value: var(--navigation-rail-width-vertical-md);
+}
+
+[data-slot='navigation'][data-size='small'][data-rail-display='icon-label'],
+[data-slot='navigation'][data-size='small'][data-rail-display='label'] {
+  --navigation-rail-width-value: var(--navigation-rail-width-vertical-sm);
+}
+
+[data-slot='navigation'][data-size='large'][data-rail-display='icon-label'],
+[data-slot='navigation'][data-size='large'][data-rail-display='label'] {
+  --navigation-rail-width-value: var(--navigation-rail-width-vertical-lg);
+}
+
+/* 移动端抽屉：触屏行高至少 44px（2.75rem），不随全局密度档位缩小 */
+[data-navigation-drawer] [data-slot='navigation'] {
+  --navigation-row-height: 2.75rem;
+}
+
+/* 收起态 / Rail 品牌：只保留 logo 或首字标记，标题对视觉隐藏但仍可被
+   辅助技术读取（收起的是视觉，不是名称）。收起态 Header 纵向排列，
+   让品牌与折叠控制都能落在 64px 轨道内；Footer 收紧为单行省略。 */
+[data-slot='navigation'][data-state='collapsed'] [data-slot='navigation-header'],
+[data-slot='navigation'][data-layout='rail'] [data-slot='navigation-header'] {
+  flex-direction: column;
+  align-items: center;
+  padding-inline: 0.375rem;
+}
+
+[data-slot='navigation'][data-state='collapsed'] [data-slot='navigation-brand'],
+[data-slot='navigation'][data-layout='rail'] [data-slot='navigation-brand'] {
+  width: 100%;
+  justify-content: center;
+  padding-inline: 0;
+}
+
+[data-slot='navigation'][data-state='collapsed'] [data-slot='navigation-brand-title'],
+[data-slot='navigation'][data-layout='rail'] [data-slot='navigation-brand-title'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+[data-slot='navigation-brand-monogram'] {
+  display: none;
+}
+
+[data-slot='navigation'][data-state='collapsed'] [data-slot='navigation-brand-monogram'],
+[data-slot='navigation'][data-layout='rail'] [data-slot='navigation-brand-monogram'] {
+  display: inline-flex;
+}
+
+[data-slot='navigation'][data-state='collapsed']
+  [data-slot='navigation-collapse-control']:not([data-position='edge']) {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+[data-slot='navigation'][data-layout='rail'] [data-slot='navigation-footer'],
+[data-slot='navigation'][data-state='collapsed'] [data-slot='navigation-footer'] {
+  align-items: center;
+  overflow: hidden;
+  padding-inline: 0.375rem;
+}
+
+[data-slot='navigation'][data-layout='rail'] [data-slot='navigation-footer'] > *,
+[data-slot='navigation'][data-state='collapsed'] [data-slot='navigation-footer'] > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 展开 / 收起过渡（160–200ms）；减少动效下立即切换 */
+[data-slot='navigation'] {
+  transition:
+    width 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+[data-slot='navigation-panel'] {
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+/* Tree 层级引导：data-indent 提供缩进步长，line / nested 画层级线 */
+[data-slot='navigation-tree'][data-indent='12'] {
+  --navigation-indent: 12px;
+}
+[data-slot='navigation-tree'][data-indent='16'] {
+  --navigation-indent: 16px;
+}
+[data-slot='navigation-tree'][data-indent='20'] {
+  --navigation-indent: 20px;
+}
+[data-slot='navigation-tree'][data-indent='24'] {
+  --navigation-indent: 24px;
+}
+[data-slot='navigation-tree'][data-tree-style='line'] [data-slot='navigation-group-list'],
+[data-slot='navigation-tree'][data-tree-style='nested'] [data-slot='navigation-group-list'] {
+  margin-inline-start: calc(var(--navigation-indent, 16px) / 2);
+  border-inline-start: 1px solid var(--navigation-border);
+  padding-inline-start: calc(var(--navigation-indent, 16px) / 2);
+}
+[data-slot='navigation-tree'][data-tree-style='nested'] [data-slot='navigation-group-list'] {
+  border-inline-start-color: transparent;
+  border-radius: var(--radius-md);
+  padding-block: 2px;
+  background-color: color-mix(
+    in oklab,
+    var(--navigation-item-hover-background) 60%,
+    transparent
+  );
+}
+
+/* 暗色皮肤：全仓约定的属性开关（挂在根或任意容器上） */[data-pactor-theme='dark'] {
   color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
@@ -257,6 +478,11 @@
   /* sidebar 基座族经 :root 别名自动适配暗色；仅 primary 对刻意区别于暗色 --primary（浅灰），保留显式覆盖 */
   --sidebar-primary: oklch(0.488 0.243 264.376);
   --sidebar-primary-foreground: oklch(0.985 0 0);
+
+  /* 导航选中指示条：暗色下 --sidebar-primary 明度不足（对深色底 < 3:1），
+     指示条改用信息色原值；选中文字仍由 --navigation-item-active-foreground
+     保证正文对比度 */
+  --navigation-item-active-indicator: var(--info);
 
   /* 暗色下的组件级皮肤令牌覆盖；输入别名在当前作用域重绑，
      避免嵌套暗色容器继承 :root 已解析的亮色值 */
@@ -311,6 +537,9 @@
     /* sidebar 基座族经 :root 别名自动适配暗色；仅 primary 对与上方 dark 块保持一致 */
     --sidebar-primary: oklch(0.488 0.243 264.376);
     --sidebar-primary-foreground: oklch(0.985 0 0);
+
+    /* 与上方 dark 块一致：选中指示条改用信息色原值以满足 3:1 */
+    --navigation-item-active-indicator: var(--info);
 
     /* 与上方 [data-pactor-theme='dark'] 块保持一致的组件级令牌覆盖 */
     --input-background: var(--card);

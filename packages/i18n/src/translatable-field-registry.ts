@@ -132,6 +132,14 @@ export function createDefaultTranslatableFieldRegistry(): TranslatableFieldRegis
       'props.errorMessage',
     ])
     .register('Header', ['props.user.items[*].label'])
+    .register('Navigation', [
+      'props.brand.title',
+      'props.items[*].label',
+      'props.items[*].shortLabel',
+      'props.items[*].children[*].label',
+      'props.items[*].children[*].shortLabel',
+      'props.userMenu.items[*].label',
+    ])
     .register('DropdownMenu', ['props.items[*].label'])
     .register('Button', ['props.text', 'props.label', 'props.description', 'props.ariaLabel'])
     .register('Text', ['props.text', 'props.description', 'props.ariaLabel'])

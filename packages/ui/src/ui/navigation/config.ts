@@ -1,0 +1,609 @@
+/**
+ * 导航配置归一化：
+ * - 所有字段补默认值（Expanded / tree / middle / expand-secondary / card；
+ *   trigger / delay 为废弃兼容字段，不再影响交互）
+ * - 忽略未知字段（只读取已知键）
+ * - 非法枚举 / 非数值回退默认值，并合并为一次 console.warn
+ * - `visible: false` 的项连同子孙过滤，`order` 稳定排序
+ */
+import type {
+  NavigationConfig,
+  NavigationItem,
+  NavigationItemType,
+  NormalizedNavigationConfig,
+} from './types.js';
+
+/** 归一化后的菜单项：默认字段全部落值，children 递归归一化 */
+export interface NormalizedNavigationItem extends NavigationItem {
+  type: NavigationItemType;
+  order: number;
+  children?: NormalizedNavigationItem[];
+}
+
+const LAYOUTS = ['expanded', 'rail'] as const;
+const STRUCTURES = ['tree', 'accordion', 'group'] as const;
+const TREE_STYLES = ['line', 'indent', 'minimal', 'nested'] as const;
+const INDENTS = [12, 16, 20, 24] as const;
+const EXPAND_MODES = ['multiple', 'single-sibling'] as const;
+const ACCORDION_MODES = ['single', 'multiple'] as const;
+const PARENT_ACTIONS = ['expand', 'navigate', 'split'] as const;
+const EXPAND_ICONS = ['chevron', 'triangle', 'plus-minus'] as const;
+const DEFAULT_EXPANDED = ['none', 'first-level', 'active-path', 'all'] as const;
+const TRIGGERS = ['click', 'hover'] as const;
+const HOVER_BEHAVIORS = ['expand-primary', 'expand-secondary'] as const;
+const COLLAPSED_BEHAVIORS = [
+  'none',
+  'expand-primary',
+  'expand-navigation',
+  'expand-secondary',
+] as const;
+const MENU_SCOPES = ['module', 'leaf'] as const;
+const PANEL_VARIANTS = ['card', 'full-height'] as const;
+const RAIL_VARIANTS = ['full-height', 'dock'] as const;
+const DISPLAYS = ['icon', 'icon-label', 'label'] as const;
+const DIRECTIONS = ['horizontal', 'vertical'] as const;
+const ACTIVE_STYLES = [
+  'soft',
+  'indicator',
+  'solid',
+  'outline',
+  'plain',
+  'pill',
+  'fill',
+] as const;
+const DENSITIES = ['compact', 'normal', 'comfortable'] as const;
+const ICON_SCOPES = ['all', 'parent', 'root', 'none'] as const;
+const INDICATOR_SIDES = ['left', 'right'] as const;
+const ACCORDION_STYLES = ['plain', 'card', 'divider'] as const;
+const GROUP_STYLES = ['plain', 'divider', 'card', 'hidden'] as const;
+const CONTROL_POSITIONS = ['header', 'footer', 'edge'] as const;
+const MOBILE_MODES = ['drawer', 'inline'] as const;
+const SIZES = ['small', 'middle', 'large'] as const;
+const DOCK_ALIGNS = ['start', 'center', 'end'] as const;
+
+/** 默认配置（归一化基准；与设计文档默认一致） */
+export const defaultNavigationConfig: NormalizedNavigationConfig = {
+  layout: 'expanded',
+  expanded: {
+    presentation: {
+      type: 'tree',
+      tree: {
+        style: 'indent',
+        indent: 16,
+        expandMode: 'multiple',
+        parentAction: 'expand',
+        expandIcon: 'chevron',
+      },
+      accordion: { mode: 'multiple', style: 'plain' },
+      group: { collapsible: false, style: 'plain' },
+    },
+    defaultExpanded: 'active-path',
+    collapse: {
+      remember: false,
+      control: {
+        position: 'header',
+        expanded: {},
+        collapsed: {},
+      },
+    },
+    collapsed: {
+      behavior: 'expand-navigation',
+      menuScope: 'leaf',
+    },
+  },
+  rail: {
+    variant: 'full-height',
+    item: { display: 'icon', direction: 'vertical' },
+    dock: {
+      align: 'center',
+      offset: 12,
+      padding: 8,
+      gap: 6,
+      maxHeight: '90%',
+    },
+  },
+  interaction: {
+    trigger: 'hover',
+    behavior: 'expand-secondary',
+    openDelay: 150,
+    closeDelay: 250,
+    closeOnSelect: true,
+    overlay: {},
+  },
+  primaryPanel: {
+    item: { display: 'icon-label', direction: 'horizontal' },
+  },
+  secondaryPanel: {
+    variant: 'card',
+    item: { display: 'icon-label', direction: 'horizontal' },
+  },
+  appearance: {
+    display: 'icon-label',
+    direction: 'horizontal',
+    activeStyle: 'soft',
+    density: 'normal',
+    iconScope: 'all',
+    indicatorSide: 'left',
+  },
+  responsive: { mobile: 'drawer', tablet: false },
+};
+
+function pickEnum<T extends string | number>(
+  value: unknown,
+  allowed: readonly T[],
+  fallback: T,
+  path: string,
+  issues: string[],
+): T {
+  if (value === undefined) {
+    return fallback;
+  }
+  if (
+    (typeof value === 'string' || typeof value === 'number') &&
+    (allowed as readonly (string | number)[]).includes(value)
+  ) {
+    return value as T;
+  }
+  issues.push(`${path}=${JSON.stringify(value)}`);
+  return fallback;
+}
+
+function pickNumber(
+  value: unknown,
+  fallback: number,
+  path: string,
+  issues: string[],
+): number {
+  if (value === undefined) {
+    return fallback;
+  }
+  if (typeof value === 'number' && Number.isFinite(value) && value >= 0) {
+    return value;
+  }
+  issues.push(`${path}=${JSON.stringify(value)}`);
+  return fallback;
+}
+
+function pickBoolean(
+  value: unknown,
+  fallback: boolean,
+  path: string,
+  issues: string[],
+): boolean {
+  if (value === undefined) {
+    return fallback;
+  }
+  if (typeof value === 'boolean') {
+    return value;
+  }
+  issues.push(`${path}=${JSON.stringify(value)}`);
+  return fallback;
+}
+
+function pickString(
+  value: unknown,
+  fallback: string | undefined,
+  path: string,
+  issues: string[],
+): string | undefined {
+  if (value === undefined) {
+    return fallback;
+  }
+  if (typeof value === 'string' && value !== '') {
+    return value;
+  }
+  issues.push(`${path}=${JSON.stringify(value)}`);
+  return fallback;
+}
+
+/** 归一化配置：非法值回退默认并输出一次告警（不抛错） */
+export function normalizeNavigationConfig(
+  config: NavigationConfig | undefined,
+): NormalizedNavigationConfig {
+  const issues: string[] = [];
+  const c = config ?? {};
+  const expanded = c.expanded ?? {};
+  const presentation = expanded.presentation ?? {};
+  const tree = presentation.tree ?? {};
+  const accordion = presentation.accordion ?? {};
+  const group = presentation.group ?? {};
+  const collapse = expanded.collapse ?? {};
+  const control = collapse.control ?? {};
+  const collapsed = expanded.collapsed ?? {};
+  const interaction = c.interaction ?? {};
+  const appearance = c.appearance ?? {};
+  const responsive = c.responsive ?? {};
+
+  const normalized: NormalizedNavigationConfig = {
+    layout: pickEnum(c.layout, LAYOUTS, defaultNavigationConfig.layout, 'layout', issues),
+    expanded: {
+      presentation: {
+        type: pickEnum(
+          presentation.type,
+          STRUCTURES,
+          defaultNavigationConfig.expanded.presentation.type,
+          'expanded.presentation.type',
+          issues,
+        ),
+        tree: {
+          style: pickEnum(
+            tree.style,
+            TREE_STYLES,
+            defaultNavigationConfig.expanded.presentation.tree.style,
+            'expanded.presentation.tree.style',
+            issues,
+          ),
+          indent: pickEnum(
+            tree.indent,
+            INDENTS,
+            defaultNavigationConfig.expanded.presentation.tree.indent,
+            'expanded.presentation.tree.indent',
+            issues,
+          ),
+          expandMode: pickEnum(
+            tree.expandMode,
+            EXPAND_MODES,
+            defaultNavigationConfig.expanded.presentation.tree.expandMode,
+            'expanded.presentation.tree.expandMode',
+            issues,
+          ),
+          parentAction: pickEnum(
+            tree.parentAction,
+            PARENT_ACTIONS,
+            defaultNavigationConfig.expanded.presentation.tree.parentAction,
+            'expanded.presentation.tree.parentAction',
+            issues,
+          ),
+          expandIcon: pickEnum(
+            tree.expandIcon,
+            EXPAND_ICONS,
+            defaultNavigationConfig.expanded.presentation.tree.expandIcon,
+            'expanded.presentation.tree.expandIcon',
+            issues,
+          ),
+        },
+        accordion: {
+          mode: pickEnum(
+            accordion.mode,
+            ACCORDION_MODES,
+            defaultNavigationConfig.expanded.presentation.accordion.mode,
+            'expanded.presentation.accordion.mode',
+            issues,
+          ),
+          style: pickEnum(
+            accordion.style,
+            ACCORDION_STYLES,
+            defaultNavigationConfig.expanded.presentation.accordion.style,
+            'expanded.presentation.accordion.style',
+            issues,
+          ),
+        },
+        group: {
+          collapsible: pickBoolean(
+            group.collapsible,
+            defaultNavigationConfig.expanded.presentation.group.collapsible,
+            'expanded.presentation.group.collapsible',
+            issues,
+          ),
+          style: pickEnum(
+            group.style,
+            GROUP_STYLES,
+            defaultNavigationConfig.expanded.presentation.group.style,
+            'expanded.presentation.group.style',
+            issues,
+          ),
+        },
+      },
+      defaultExpanded: pickEnum(
+        expanded.defaultExpanded,
+        DEFAULT_EXPANDED,
+        defaultNavigationConfig.expanded.defaultExpanded,
+        'expanded.defaultExpanded',
+        issues,
+      ),
+      collapse: {
+        remember: pickBoolean(
+          collapse.remember,
+          defaultNavigationConfig.expanded.collapse.remember,
+          'expanded.collapse.remember',
+          issues,
+        ),
+        persistKey: pickString(collapse.persistKey, undefined, 'expanded.collapse.persistKey', issues),
+        control: {
+          position: pickEnum(
+            control.position,
+            CONTROL_POSITIONS,
+            defaultNavigationConfig.expanded.collapse.control.position,
+            'expanded.collapse.control.position',
+            issues,
+          ),
+          expanded: { ...defaultNavigationConfig.expanded.collapse.control.expanded, ...control.expanded },
+          collapsed: { ...defaultNavigationConfig.expanded.collapse.control.collapsed, ...control.collapsed },
+        },
+      },
+      collapsed: {
+        behavior: pickEnum(
+          collapsed.behavior,
+          COLLAPSED_BEHAVIORS,
+          defaultNavigationConfig.expanded.collapsed.behavior,
+          'expanded.collapsed.behavior',
+          issues,
+        ),
+        menuScope: pickEnum(
+          collapsed.menuScope,
+          MENU_SCOPES,
+          defaultNavigationConfig.expanded.collapsed.menuScope,
+          'expanded.collapsed.menuScope',
+          issues,
+        ),
+      },
+    },
+    rail: {
+      variant: pickEnum(
+        c.rail?.variant,
+        RAIL_VARIANTS,
+        defaultNavigationConfig.rail.variant,
+        'rail.variant',
+        issues,
+      ),
+      item: {
+        display: pickEnum(
+          c.rail?.item?.display,
+          DISPLAYS,
+          defaultNavigationConfig.rail.item.display,
+          'rail.item.display',
+          issues,
+        ),
+        direction: pickEnum(
+          c.rail?.item?.direction,
+          DIRECTIONS,
+          defaultNavigationConfig.rail.item.direction,
+          'rail.item.direction',
+          issues,
+        ),
+      },
+      dock: {
+        align: pickEnum(
+          c.rail?.dock?.align,
+          DOCK_ALIGNS,
+          defaultNavigationConfig.rail.dock.align,
+          'rail.dock.align',
+          issues,
+        ),
+        offset: pickNumber(
+          c.rail?.dock?.offset,
+          defaultNavigationConfig.rail.dock.offset,
+          'rail.dock.offset',
+          issues,
+        ),
+        padding: pickNumber(
+          c.rail?.dock?.padding,
+          defaultNavigationConfig.rail.dock.padding,
+          'rail.dock.padding',
+          issues,
+        ),
+        gap: pickNumber(
+          c.rail?.dock?.gap,
+          defaultNavigationConfig.rail.dock.gap,
+          'rail.dock.gap',
+          issues,
+        ),
+        maxHeight: pickString(
+          c.rail?.dock?.maxHeight,
+          defaultNavigationConfig.rail.dock.maxHeight,
+          'rail.dock.maxHeight',
+          issues,
+        ) as string,
+      },
+    },
+    interaction: {
+      trigger: pickEnum(
+        interaction.trigger,
+        TRIGGERS,
+        defaultNavigationConfig.interaction.trigger,
+        'interaction.trigger',
+        issues,
+      ),
+      behavior: pickEnum(
+        interaction.behavior,
+        HOVER_BEHAVIORS,
+        defaultNavigationConfig.interaction.behavior,
+        'interaction.behavior',
+        issues,
+      ),
+      openDelay: pickNumber(
+        interaction.openDelay,
+        defaultNavigationConfig.interaction.openDelay,
+        'interaction.openDelay',
+        issues,
+      ),
+      closeDelay: pickNumber(
+        interaction.closeDelay,
+        defaultNavigationConfig.interaction.closeDelay,
+        'interaction.closeDelay',
+        issues,
+      ),
+      closeOnSelect: pickBoolean(
+        interaction.closeOnSelect,
+        defaultNavigationConfig.interaction.closeOnSelect,
+        'interaction.closeOnSelect',
+        issues,
+      ),
+      overlay: {
+        size:
+          interaction.overlay?.size === undefined
+            ? undefined
+            : pickEnum(interaction.overlay.size, SIZES, 'middle', 'interaction.overlay.size', issues),
+      },
+    },
+    primaryPanel: {
+      width: pickString(c.primaryPanel?.width, undefined, 'primaryPanel.width', issues),
+      item: {
+        display: pickEnum(
+          c.primaryPanel?.item?.display,
+          DISPLAYS,
+          defaultNavigationConfig.primaryPanel.item.display,
+          'primaryPanel.item.display',
+          issues,
+        ),
+        direction: pickEnum(
+          c.primaryPanel?.item?.direction,
+          DIRECTIONS,
+          defaultNavigationConfig.primaryPanel.item.direction,
+          'primaryPanel.item.direction',
+          issues,
+        ),
+      },
+    },
+    secondaryPanel: {
+      variant: pickEnum(
+        c.secondaryPanel?.variant,
+        PANEL_VARIANTS,
+        defaultNavigationConfig.secondaryPanel.variant,
+        'secondaryPanel.variant',
+        issues,
+      ),
+      width: pickString(c.secondaryPanel?.width, undefined, 'secondaryPanel.width', issues),
+      item: {
+        display: pickEnum(
+          c.secondaryPanel?.item?.display,
+          DISPLAYS,
+          defaultNavigationConfig.secondaryPanel.item.display,
+          'secondaryPanel.item.display',
+          issues,
+        ),
+        direction: pickEnum(
+          c.secondaryPanel?.item?.direction,
+          DIRECTIONS,
+          defaultNavigationConfig.secondaryPanel.item.direction,
+          'secondaryPanel.item.direction',
+          issues,
+        ),
+      },
+    },
+    appearance: {
+      display: pickEnum(
+        appearance.display,
+        DISPLAYS,
+        defaultNavigationConfig.appearance.display,
+        'appearance.display',
+        issues,
+      ),
+      direction: pickEnum(
+        appearance.direction,
+        DIRECTIONS,
+        defaultNavigationConfig.appearance.direction,
+        'appearance.direction',
+        issues,
+      ),
+      activeStyle: pickEnum(
+        appearance.activeStyle,
+        ACTIVE_STYLES,
+        defaultNavigationConfig.appearance.activeStyle,
+        'appearance.activeStyle',
+        issues,
+      ),
+      density: pickEnum(
+        appearance.density,
+        DENSITIES,
+        defaultNavigationConfig.appearance.density,
+        'appearance.density',
+        issues,
+      ),
+      iconScope: pickEnum(
+        appearance.iconScope,
+        ICON_SCOPES,
+        defaultNavigationConfig.appearance.iconScope,
+        'appearance.iconScope',
+        issues,
+      ),
+      indicatorSide: pickEnum(
+        appearance.indicatorSide,
+        INDICATOR_SIDES,
+        defaultNavigationConfig.appearance.indicatorSide,
+        'appearance.indicatorSide',
+        issues,
+      ),
+    },
+    responsive: {
+      mobile: pickEnum(
+        responsive.mobile,
+        MOBILE_MODES,
+        defaultNavigationConfig.responsive.mobile,
+        'responsive.mobile',
+        issues,
+      ),
+      tablet: pickBoolean(
+        responsive.tablet,
+        defaultNavigationConfig.responsive.tablet,
+        'responsive.tablet',
+        issues,
+      ),
+    },
+  };
+
+  if (issues.length > 0) {
+    console.warn(
+      `[Navigation] 配置包含非法值，已回退默认：${issues.join(', ')}`,
+    );
+  }
+
+  return normalized;
+}
+
+/** 归一化菜单项：过滤隐藏项（含子孙）、补默认 type/order、同层稳定排序 */
+export function normalizeNavigationItems(
+  items: readonly NavigationItem[] = [],
+): NormalizedNavigationItem[] {
+  const normalizeLevel = (
+    list: readonly NavigationItem[],
+    prefix: string,
+  ): NormalizedNavigationItem[] => {
+    const seen = new Set<string>();
+    const out: NormalizedNavigationItem[] = [];
+    list.forEach((item, index) => {
+      if (item === null || typeof item !== 'object' || item.visible === false) {
+        return;
+      }
+      let id = typeof item.id === 'string' && item.id !== '' ? item.id : `${prefix}${index + 1}`;
+      if (seen.has(id)) {
+        const unique = `${id}~${index + 1}`;
+        console.warn(`[Navigation] 同层菜单 id 重复（${id}），已重命名为 ${unique}`);
+        id = unique;
+      }
+      seen.add(id);
+      const type: NavigationItemType =
+        item.type === 'module' || item.type === 'group' ? item.type : 'item';
+      const children =
+        item.children !== undefined && item.children.length > 0
+          ? normalizeLevel(item.children, `${id}/`)
+          : undefined;
+      if (type === 'group' && (children === undefined || children.length === 0)) {
+        return;
+      }
+      out.push({
+        ...item,
+        id,
+        type,
+        order:
+          typeof item.order === 'number' && Number.isFinite(item.order)
+            ? item.order
+            : 0,
+        children,
+      });
+    });
+    return out.sort((a, b) => a.order - b.order);
+  };
+  return normalizeLevel(items, 'nav-');
+}
+
+/** 配置 + 资源一次性归一化（Provider 入口） */
+export function normalizeNavigation(
+  config: NavigationConfig | undefined,
+  items: readonly NavigationItem[] = [],
+): { config: NormalizedNavigationConfig; items: NormalizedNavigationItem[] } {
+  return {
+    config: normalizeNavigationConfig(config),
+    items: normalizeNavigationItems(items),
+  };
+}

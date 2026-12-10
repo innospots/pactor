@@ -1,0 +1,189 @@
+version: 1
+navigation:
+  layout: expanded
+  expanded:
+    size: md
+    presentation:
+      type: tree
+      tree:
+        style: line
+        indent: 16
+        expandMode: multiple
+        defaultExpanded: active-path
+        parentAction: split
+        expandIcon: chevron
+    item:
+      display: icon-label
+      direction: horizontal
+      density: normal
+      iconSize: md
+      fontSize: md
+      textOverflow: ellipsis
+      tooltip: auto
+    collapse:
+      enabled: true
+      defaultState: expanded
+      target: collapsed
+      remember: true
+      collapsed:
+        size: xs
+        menuScope: module
+        item:
+          display: icon
+          direction: vertical
+          tooltip: auto
+        interaction:
+          behavior: expand-navigation  # 浮层点击展开；trigger / openDelay / closeDelay 已废弃
+          closeOnSelect: true
+        overlay:
+          size: md
+          secondaryVariant: card
+      hidden:
+        restoreControl: external
+  appearance:
+    theme: inherit
+    background: surface
+    activeStyle: soft
+    radius: md
+    shadow: none
+    animation: slide
+  pageNavigation:
+    position: none
+    size: md
+    presentation: tree
+    collapsible: true
+  responsive:
+    tablet: collapsed
+    mobile: drawer
+    touchTrigger: click
+  persistence:
+    expandedNodes: true
+    displayState: true
+regions:
+  header:
+    enabled: true
+    expanded:
+    - layout: row
+      items:
+      - ref: brand
+        display: icon-label
+        flex: 1
+      - ref: collapse
+        display: icon
+    collapsed:
+    - ref: brand
+      display: icon
+  body:
+    overflow: auto
+  footer:
+    enabled: true
+    expanded:
+    - layout: row
+      items:
+      - ref: settings
+        display: icon
+      - ref: help
+        display: icon
+    - type: divider
+    - layout: row
+      items:
+      - ref: profile
+        display: full
+        flex: 1
+      - ref: notifications
+        display: icon
+    collapsed:
+    - ref: settings
+      display: icon
+    - ref: help
+      display: icon
+    - ref: notifications
+      display: icon
+    - ref: collapse
+      display: icon
+    - type: divider
+    - ref: profile
+      display: avatar
+actions:
+  brand:
+    type: component
+    component: NavigationBrand
+  collapse:
+    type: collapse
+    icon: panel-left-close
+    activeIcon: panel-left-open
+  profile:
+    type: profile
+    component: ProfileTrigger
+    fields:
+    - avatar
+    - username
+    - workspaceName
+    menuRef: profile-menu
+  settings:
+    type: menu
+    icon: settings
+    label: 系统设置
+    menuRef: settings-menu
+  help:
+    type: menu
+    icon: circle-help
+    label: 帮助中心
+    menuRef: help-menu
+  notifications:
+    type: drawer
+    icon: bell
+    component: NotificationCenter
+actionMenus:
+  profile-menu:
+    container: popover
+    trigger: click
+    size: md
+    placement:
+      expanded: top-start
+      collapsed: right-end
+      rail: right-end
+      dock: right
+    header:
+      component: ProfileSummary
+    groups:
+    - items:
+      - label: 个人资料
+        icon: user-round
+        route: /profile
+      - label: 切换工作空间
+        icon: building-2
+        action: workspace.switch.open
+      - label: 个性化设置
+        action: preferences.open
+      - label: 系统设置
+        menuRef: settings-menu
+    - items:
+      - label: 帮助中心
+        menuRef: help-menu
+      - label: 退出登录
+        icon: log-out
+        action: auth.logout
+        confirm: true
+  settings-menu:
+    container: popover
+    trigger: click
+    size: sm
+    groups:
+    - items:
+      - label: 通用设置
+        action: settings.general.open
+      - label: 导航设置
+        action: settings.navigation.open
+      - label: 主题设置
+        action: settings.theme.open
+  help-menu:
+    container: popover
+    trigger: click
+    size: sm
+    groups:
+    - items:
+      - label: 使用文档
+        action: help.documentation.open
+      - label: 意见反馈
+        action: help.feedback.open
