@@ -6,13 +6,13 @@
 
 | 来源 | 数量 | 注册方式 |
 | --- | ---: | --- |
-| `@pactor-app/ui` 内置组件 | 128 | 默认 `createComponentRegistry()` 已注册 |
+| `@pactor-app/ui` 内置组件 | 131 | 默认 `createComponentRegistry()` 已注册 |
 | `@pactor-app/chart` | 17 | `registerChartComponents(registry)` |
 | `@pactor-app/blocks` | 14 | `registerBlockComponents(registry)` |
 | `@pactor-app/chat` 展示组件 | 19 | `registerChatComponents(registry)` 或 `createChatComponentRegistry()` |
 | `Chat` / `ChatShell` | 2 | `registerChatComponent(registry)` |
 | Sitemap 布局保留类型 | 2 | `SitemapApp` 内置注入，仅用于布局 DSL |
-| **当前运行时类型合计** | **182** | 下方逐项列出 |
+| **当前运行时类型合计** | **185** | 下方逐项列出 |
 
 在线组件文档共 141 条，对应 140 个 DSL 类型：文档中的 `Splitter` 是 `Resizable` 的用法页，不存在 `type: Splitter`。文档总览：<https://pactor.innospots.com/components/overview/>。
 
@@ -24,7 +24,7 @@
 4. 文档未单列但源码已注册的类型也在这里列出，不能因为文档缺页而漏用或猜名。
 5. 在线文档不可访问时，本文和 [`component-contracts.md`](component-contracts.md) 是首要离线依据；需要版本复核时使用每行的 GitHub 源码链接。
 
-## `@pactor-app/ui` 内置组件（128）
+## `@pactor-app/ui` 内置组件（131）
 
 ### 页面、布局与循环（19）
 
@@ -70,7 +70,7 @@
 | `Tabs` | 在同层内容视图间切换 | [在线文档](https://pactor.innospots.com/components/navigation/tabs/) |
 | `UserMenu` | 集中承载账户身份、主题 / 在线状态切换与退出入口 | [在线文档](https://pactor.innospots.com/components/navigation/user-menu/) |
 
-### 通用与操作（20）
+### 通用与操作（21）
 
 | DSL type | 用途 | 文档 / 源码 |
 | --- | --- | --- |
@@ -133,7 +133,7 @@
 | `TreeSelect` | 从层级候选项中选择 | [在线文档](https://pactor.innospots.com/components/data-entry/tree-select/) |
 | `Upload` | 选择并上传文件 | [在线文档](https://pactor.innospots.com/components/data-entry/upload/) |
 
-### 数据展示（17）
+### 数据展示（16）
 
 | DSL type | 用途 | 文档 / 源码 |
 | --- | --- | --- |

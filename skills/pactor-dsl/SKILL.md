@@ -29,7 +29,7 @@ Activate when the user works with **Pactor DSL or runtime APIs** in a project th
 - Explain Pactor architecture, package boundaries, and dependency rules
 - **Batch-create pages** from a page inventory: file paths (`yaml/<module>/<id>.yaml` vs `yaml/<area>/*.page.yaml`), generic `sitemap.yaml` `pages`/`menus`, a host-owned navigation source, or `StaticDslLoader.pages` — see `references/page-catalog-and-layout.md`
 - **Build complete page structures** for list, detail, form, dashboard, card-list, tree master-detail, login, register, chat, navigation, and overlay workflows — see `references/page-blueprints.md`. 管理端页面统一 `Page` + `PageHeader`（标题/说明/右侧操作），不自绘顶栏或页面级 Breadcrumb
-- **Choose components without omissions** from the source-audited catalog of 181 DSL types, with per-component online documentation links — see `references/component-catalog.md`
+- **Choose components without omissions** from the source-audited catalog of 185 DSL types, with per-component online documentation links — see `references/component-catalog.md`
 - **Copy complete, schema-valid page baselines** for search/list, detail, edit, login, register, chat, dialog, drawer, navigation, dashboard, card list, and tree master-detail — see `references/examples/index.md`
 - **Check exact high-frequency component props, events, slots, and interaction rules without source access or scripts** — see `references/component-contracts.md`
 - Register custom components, actions, services, and capabilities
@@ -137,11 +137,11 @@ For YAML imports add `@pactor-app/vite-plugin` to `vite.config.ts` and declare `
 
 ## Component catalog and registration
 
-**Before choosing a component, read `references/component-catalog.md`.** It is audited against the current package registries and the Pactor docs navigation: 141 online component detail entries map to 140 documented DSL types, and the current runtime registers **181 types**. Each catalog row states the exact DSL `type`, its purpose, and an online documentation or source link.
+**Before choosing a component, read `references/component-catalog.md`.** It is audited against the current package registries and the Pactor docs navigation: 141 online component detail entries map to 140 documented DSL types, and the current runtime registers **185 types**. Each catalog row states the exact DSL `type`, its purpose, and an online documentation or source link.
 
 | Source | Count | Availability |
 | --- | ---: | --- |
-| `@pactor-app/ui` builtins | 127 | Available by default from `createComponentRegistry()` in `createPactorApplication` |
+| `@pactor-app/ui` builtins | 131 | Available by default from `createComponentRegistry()` in `createPactorApplication` |
 | `@pactor-app/chart` | 17 | Call `registerChartComponents(registry)`; import `@pactor-app/chart/styles.css` |
 | `@pactor-app/blocks` | 11 | Call `registerBlockComponents(registry)`; import `@pactor-app/blocks/styles.css` |
 | `@pactor-app/chat` display components | 19 | Call `registerChatComponents(registry)` or use `createChatComponentRegistry()` |

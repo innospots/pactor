@@ -2,7 +2,7 @@
 
 基于 **Next.js App Router + Pactor** 的统一 Web 入口：在**构建期**装配多个 UI npm 模块（YAML DSL、扩展组件、静态资源），在**运行期**通过统一 DSL API 与 `PactorShellHost` 渲染业务页面。
 
-> 整体架构与术语见 InnoSpots 前端模块化设计（Build-time Composition + Runtime DSL Loading）。UI 模块侧打包使用 Pactor CLI：`pnpm build:module`（`pactor module build`）/ `pnpm pack:module`（`pactor module pack`）。
+> 整体架构与术语见仓库文档 [**Pactor 前端模块化架构**](../../../docs/frontend-modular-architecture.md)（Build-time Composition + Runtime DSL Loading）。UI 模块侧打包使用 Pactor CLI：`pnpm build:module`（`pactor module build`）/ `pnpm pack:module`（`pactor module pack`）。
 
 **当前接入**：`pactor-apps` 下三个 tgz 模块 `general-app` / `data-analysis` / `product-center`（版本随 pack 递增，以 `package.json` 的 `file:` 引用为准）。业务 API 随 tgz 的 `server/index.mjs` 分发，由 Shell 的 `/api/modules/<moduleId>/*` 统一承接。导航统一定义在 `src/shell/sitemap.yaml`，模块启停与菜单接入模式（当前全部 `hidden`）在 `src/modules/module-list.json`。外壳能力（菜单 / 皮肤 / 布局、Runtime API、装配 CLI）来自 `@pactor-app/shell` 包（`packages/shell`），本工程为最薄宿主示范。
 

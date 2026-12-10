@@ -115,6 +115,7 @@ export const extensions = {
 
 | 资产 | 路径 |
 | --- | --- |
+| 仓内架构总文档 | `docs/frontend-modular-architecture.md` |
 | 打包库与配置字段 | `packages/module-pack/README.md` |
 | 双模式 starter | `starters/next-app-starter`（`pactor.module.json`、`module/`） |
 | Shell + 两模块 | `starters/apps-shell-starter` |
