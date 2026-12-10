@@ -5,7 +5,7 @@
  */
 import './setup.js';
 
-import { cleanup, render } from '@testing-library/react';
+import { cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { renderDsl } from './helpers.js';

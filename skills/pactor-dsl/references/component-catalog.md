@@ -50,7 +50,7 @@
 | `Sider` | 布局侧栏区域 | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/Sider/index.tsx) |
 | `Space` | 为一组相邻元素提供一致间距 | [在线文档](https://pactor.innospots.com/components/layout/space/) |
 
-### 导航（14）
+### 导航（15）
 
 | DSL type | 用途 | 文档 / 源码 |
 | --- | --- | --- |
@@ -63,6 +63,7 @@
 | `DropdownMenu` | 从临时操作或导航菜单中选择 | [在线文档](https://pactor.innospots.com/components/navigation/dropdown-menu/) |
 | `Menu` | 在模块或功能之间导航 | [在线文档](https://pactor.innospots.com/components/navigation/menu/) |
 | `Menubar` | 横向菜单栏 | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/Menubar/index.tsx) |
+| `Navigation` | 通用应用导航系统：Expanded/Rail、Full-height/Dock、tree/accordion/group、三种密度、六种选中样式、受控折叠状态与浮层、移动抽屉、可配置底栏账户菜单（userMenu，收起自动收成头像圆钮）；原生接入尺寸/皮肤/i18n | [源码](https://github.com/innospots/pactor/blob/main/packages/ui/src/components/components/Navigation/index.tsx) |
 | `NavigationMenu` | 提供顶部、底部或全局导航 | [在线文档](https://pactor.innospots.com/components/navigation/navigation-menu/) |
 | `Pagination` | 在多页数据之间切换 | [在线文档](https://pactor.innospots.com/components/navigation/pagination/) |
 | `Steps` | 表示流程阶段与当前进度 | [在线文档](https://pactor.innospots.com/components/navigation/steps/) |

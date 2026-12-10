@@ -1,0 +1,72 @@
+/**
+ * `expand-primary` 一级自身展开浮层：在固定条右侧覆盖一级菜单，宽度取
+ * `--navigation-panel-width`，不改变页面内容宽度，也不因打开浮层触发路由。
+ * 顶部/底部固定区域不参与本浮层；点击一级项才进入模块入口。
+ */
+import { createPortal } from 'react-dom';
+
+import { cn } from '../../../lib/utils.js';
+import { NavigationMenuItem } from '../menus/menu-item.js';
+import { useNavigation } from '../provider.js';
+import { useNavigationRect } from './shared.js';
+
+export interface NavigationPrimaryOverlayProps {
+  className?: string;
+}
+
+export function NavigationPrimaryOverlay({
+  className,
+}: NavigationPrimaryOverlayProps) {
+  const { config, domIdPrefix, items, labels, overlayState, size } =
+    useNavigation();
+  const active = overlayState === 'primary';
+  const rect = useNavigationRect(active);
+
+  if (!active || rect === null) {
+    return null;
+  }
+
+  const overlaySize = config.interaction.overlay.size ?? size;
+
+  return createPortal(
+    <div
+      id={`${domIdPrefix}-primary-panel`}
+      data-slot="navigation-panel"
+      data-overlay="primary"
+      data-size={overlaySize}
+      data-density={config.appearance.density}
+      role="dialog"
+      aria-label={labels.label}
+      style={{
+        top: rect.top,
+        height: rect.height,
+        left: rect.right,
+        width: config.primaryPanel.width,
+      }}
+      className={cn(
+        'fixed z-40 flex w-(--navigation-panel-width) flex-col overflow-hidden border border-s-0 border-(--navigation-panel-border) bg-(--navigation-background) text-(--navigation-foreground) shadow-lg',
+        className,
+      )}
+    >
+      <div className="min-h-0 flex-1 overflow-y-auto p-2">
+        <ul role="list" className="flex flex-col gap-0.5">
+          {items
+            .filter((item) => item.type !== 'group')
+            .map((item) => (
+              <li key={item.id}>
+                <NavigationMenuItem
+                  item={item}
+                  display={config.primaryPanel.item.display}
+                  direction={config.primaryPanel.item.direction}
+                  variant="rail"
+                  overlayOnActivate="secondary"
+                  showExpandIndicator={false}
+                />
+              </li>
+            ))}
+        </ul>
+      </div>
+    </div>,
+    document.body,
+  );
+}

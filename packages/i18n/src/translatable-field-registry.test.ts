@@ -21,6 +21,21 @@ describe('TranslatableFieldRegistry 注册与匹配', () => {
     expect(registry.isTranslatable('FilterSelect', 'props.options[*].value')).toBe(false);
   });
 
+  it('内置注册表覆盖导航组件（Navigation）品牌与两级菜单文案', () => {
+    const registry = createDefaultTranslatableFieldRegistry();
+    for (const path of [
+      'props.brand.title',
+      'props.items[*].label',
+      'props.items[*].shortLabel',
+      'props.items[*].children[*].label',
+      'props.items[*].children[*].shortLabel',
+      'props.userMenu.items[*].label',
+    ]) {
+      expect(registry.isTranslatable('Navigation', path)).toBe(true);
+    }
+    expect(registry.isTranslatable('Navigation', 'props.items[*].route')).toBe(false);
+  });
+
   it('注册普通字段与数组通配字段', () => {
     const registry = new TranslatableFieldRegistry();
     registry.register('Card', ['props.title', 'props.items[*].label']);

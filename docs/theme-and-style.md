@@ -60,7 +60,7 @@ Vite 同理，在入口 `main.tsx` 顶部按同一顺序 import。
 
 ## 3. 令牌总览
 
-全部令牌按域分为 10 组：
+全部令牌按域分为 11 组：
 
 | 组 | 前缀 / 名称 | 数量级 | 主要用途 |
 | --- | --- | --- | --- |
@@ -68,6 +68,7 @@ Vite 同理，在入口 `main.tsx` 顶部按同一顺序 import。
 | B 图表 | `--chart-1..5` | 5 | 图表系列调色板 |
 | C 侧栏 | `--sidebar*` | 8 | AdminLayout / ChatShell 侧栏 |
 | D 组件级 | `--switch-*`、`--menu-*`、`--calendar-*` … | 30 | 单个组件的部件态，默认回退语义令牌 |
+| D2 导航 | `--navigation-*` | 25 | Navigation 表面、项态、浮层与三档宽度；默认回退语义/侧栏/菜单令牌 |
 | E 尺寸/密度 | `--pactor-control-*`、`--pactor-*-padding` … | 20 | 控件高度、字号、表格行高、面板间距 |
 | F 布局/间距/形状 | `--flex-gap*`、`--grid-gap`、`--sidebar-width*`、`--radius`、`--*-shadow` | 13 | Flex/Grid 默认间距、侧栏宽度、圆角与阴影 |
 | G 字体/字号 | `--font-sans`、`--font-mono`、`--text-*` | 10 | 字体族与字号标尺 |
@@ -503,6 +504,40 @@ Chat 另有一套独立阶梯：`--pactor-chat-radius-sm/md/lg/xl = 6 / 8 / 16 /
 
 命名规则：`--<component>-<part>-<state>`，默认值必须经 `var()` 回退到语义令牌，保证"只换语义令牌时组件仍合理"。
 
+### D2. 导航（25）
+
+| 令牌 | 默认指向 |
+| --- | --- |
+| `--navigation-background` | `var(--sidebar)` |
+| `--navigation-foreground` | `var(--sidebar-foreground)` |
+| `--navigation-border` | `var(--sidebar-border)` |
+| `--navigation-item-hover-background` | `var(--menu-hover-background)` |
+| `--navigation-item-hover-foreground` | `var(--menu-hover-foreground)` |
+| `--navigation-item-active-background` | `var(--menu-active-background)` |
+| `--navigation-item-active-foreground` | `var(--menu-active-foreground)` |
+| `--navigation-item-active-indicator` | `var(--sidebar-primary)` |
+| `--navigation-item-active-indicator-foreground` | `var(--sidebar-primary-foreground)` |
+| `--navigation-group-title` | `var(--muted-foreground)` |
+| `--navigation-panel-background` | `var(--popover)` |
+| `--navigation-panel-foreground` | `var(--popover-foreground)` |
+| `--navigation-panel-border` | `var(--border)` |
+| `--navigation-panel-shadow` | `var(--card-shadow)` |
+| `--navigation-width-sm` | `13.5rem`（规范 SM 216px） |
+| `--navigation-width-md` | `15rem`（规范 MD 240px） |
+| `--navigation-width-lg` | `17rem`（规范 LG 272px） |
+| `--navigation-rail-width-sm` | `3.5rem`（规范 SM 56px） |
+| `--navigation-rail-width-md` | `4rem`（规范 MD 64px） |
+| `--navigation-rail-width-lg` | `4.5rem`（规范 LG 72px） |
+| `--navigation-rail-width-vertical-sm` | `4.5rem`（图文上下 SM 72px） |
+| `--navigation-rail-width-vertical-md` | `5rem`（图文上下 MD 80px） |
+| `--navigation-rail-width-vertical-lg` | `5.5rem`（图文上下 LG 88px） |
+| `--navigation-mobile-trigger-top` | `0.75rem` |
+| `--navigation-mobile-trigger-inline-start` | `0.75rem` |
+
+Navigation 的皮肤通常只需覆盖语义令牌（`--sidebar-*` / `--menu-*` / `--popover-*` / `--card-shadow`）即可联动；需要独立配色时再覆盖 `--navigation-*`，也可在组件根节点 `style` 上写单个令牌做局部覆盖。
+
+尺寸与密度是两个独立维度：根节点 `data-size`（由组件 `size` 属性给出）只决定面板 / 轨道宽度，把 `--navigation-panel-width` / `--navigation-rail-width-value` 绑定到 `--navigation-width-*` 与 `--navigation-rail-width-*`；根节点 `data-density`（`navigation.appearance.density`）决定行高、图文上下最小行高、字号、图标尺寸、水平内边距与间距，映射设计规范 compact / normal / comfortable（32 / 40 / 48px 行高，13 / 14 / 15px 字号，16 / 18 / 20px 图标）。这些派生变量只读、不参与换肤；两个维度均可在导航节点经配置覆盖，不再随 `<html data-pactor-size>` 的全局控件密度缩放。
+
 ### E. 尺寸/密度（20）
 
 `--pactor-control-height-xs/sm/md/lg`、`--pactor-control-text-sm/md/lg`、`--pactor-control-box`、`--pactor-menu-item-padding-y`、`--pactor-menu-nav-padding-y`、`--pactor-table-head-height`、`--pactor-table-cell-padding-y`、`--pactor-calendar-day-size`、`--pactor-switch-track-w/h`、`--pactor-slider-track-size`、`--pactor-kbd-size`、`--pactor-panel-padding`、`--pactor-card-padding`、`--pactor-alert-padding-y`。
@@ -826,6 +861,7 @@ subscribeTheme((name, detail) => {
 | 分割线 / 输入框描边 / 焦点环 | `--border`、`--input`、`--ring` | 三者分工不同，不要合并 |
 | 图表系列 | `--chart-1..5` | 按顺序取色，最多 5 个系列 |
 | 侧栏 | `--sidebar*`、`--sidebar-width`、`--sidebar-width-icon` | 默认别名到 card/primary/accent/border/ring |
+| 应用导航 | `--navigation-*`（三档宽度 + 项态 + 浮层） | 默认回退 sidebar/menu/popover；先改语义层即可联动 |
 | 壳层图标栏 | `--rail-background`、`--rail-foreground` | 仅 `@pactor-app/shell` |
 | 圆角 | `--radius` | 按比例派生（sm 0.6× ~ 4xl 2.6×），改一个即可 |
 | 卡片 / 浮层阴影 | `--card-shadow`、`--shadow-color` | 弹层阴影用 `shadow-color` 加透明度 |

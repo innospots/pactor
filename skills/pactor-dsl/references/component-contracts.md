@@ -283,6 +283,7 @@ createPactorApplication({
 | DSL type | 数据形态 | 事件 / 行为 |
 | --- | --- | --- |
 | `Breadcrumb` | `items: [{ label, href? }]` | 末项无 href；用于层级返回 |
+| `Navigation` | `items: [{ id, type?, label?, labelKey?, shortLabel?, shortLabelKey?, icon?, badge?, route?, defaultRoute?, children? }]`、`navigation`、`activePath`、`displayState`、`defaultState`、`size`、`brand`、`content`、`footer`、`userMenu` | `onNavigate` 传 `{ item, route }` 且阻止原生跳转；`onDisplayStateChange` 回传 expanded / collapsed / hidden；`userMenu` 把账户菜单固定在底栏贴底（收起 / Rail 自动收成头像圆钮），`onUserMenuSelect` 传 item value、`onUserMenuSignOut` / `onUserMenuStatusChange` / `onUserMenuThemeChange` / `onUserMenuLanguageChange` / `onUserMenuSizeChange` 接账户动作；提供 `children` 时为「导航 + 主内容」完整响应式布局（移动端抽屉 / tablet 收起），省略时只渲染导航表面 |
 | `NavigationMenu` | `items: [{ label, href?, icon?, children? }]` | 链接导航；children 显示下拉链接面板，不产生 `onSelect` |
 | `Menu` | `items: [{ key, label, icon, badge, dot, group, disabled, trailing, actions, children }]` | `onSelect` 传 key；`onItemAction` 传 `{ key, action }` |
 | `Tabs` | `items: [{ key, label, children, extra }]` | `onChange` 传 key；同页视图切换 |
@@ -297,7 +298,107 @@ createPactorApplication({
 - 同一路由内切换内容：`Tabs`。
 - 线性流程：`Steps`。
 - 临时操作集合：`DropdownMenu`。
+- 应用级主导航（多模块、一级/二级、可折叠或 Rail）：`Navigation`。它是组件级完整导航系统，原生接入 `size`、`--navigation-*` 皮肤令牌与 i18n，并提供移动抽屉和 tablet 收起；不要再基于 `Menu` 手拼折叠逻辑。
 - `Menu` 本身不读取路由；必须用 `selectedKey + onChange/onSelect` 与路由或 state 闭环。
+- `Sidebar` 是旧的应用侧栏外壳，与 `Navigation` 互不影响；新项目优先全局 layout + `PageOutlet`，需要组件级导航系统时用 `Navigation`。
+
+### 7.1 Navigation（应用导航）
+
+```yaml
+- type: Navigation
+  props:
+    brand: { title: 运营平台, logo: /logo.svg }
+    activePath: /dashboard             # 当前路径；由宿主或路由适配器传入（也可写 ${state.activePath}）
+    displayState: ${state.displayState} # 可选：受控布局状态 expanded | collapsed | hidden
+    defaultState: expanded             # 非受控初始状态；持久化值优先
+    size: middle                       # small | middle | large → 面板 216/240/272、Rail 56/64/72
+    navigation:
+      layout: expanded                 # expanded | rail
+      expanded:
+        presentation:
+          type: tree                   # tree | accordion | group
+          tree: { style: line, indent: 16, expandMode: single-sibling, parentAction: split }
+          accordion: { mode: single, style: card }   # style: plain | card | divider
+          group: { collapsible: true, style: divider } # style: plain | divider | card | hidden
+        defaultExpanded: active-path
+        collapse:
+          remember: true
+          control: { position: footer }
+        collapsed:
+          behavior: expand-navigation  # none | expand-primary | expand-navigation | expand-secondary
+          menuScope: module            # module（仅一级模块）| leaf（全部根级项）
+      rail:
+        variant: dock                  # full-height | dock
+        item: { display: icon-label, direction: vertical }
+        dock: { align: center, offset: 12, padding: 8, gap: 6, maxHeight: 90% }
+      interaction: { closeOnSelect: true }  # 浮层点击展开；trigger / openDelay / closeDelay 已废弃
+      primaryPanel: { item: { display: icon-label, direction: horizontal } }
+      secondaryPanel: { variant: card, item: { display: icon-label, direction: horizontal } }
+      appearance:
+        display: icon-label            # icon | icon-label | label
+        direction: horizontal          # horizontal | vertical（图文上下）
+        activeStyle: soft              # soft | indicator | solid | outline | plain | pill
+        density: normal                # compact | normal | comfortable
+        iconScope: all                 # all | parent | root | none
+        indicatorSide: left            # indicator 样式的指示条位置：left | right
+      responsive: { mobile: drawer, tablet: true }
+    items:
+      - id: dashboard
+        label: 仪表盘
+        labelKey: app.nav.dashboard    # 可选：按 locale 解析，缺省/未命中回退 label
+        icon: layout-dashboard
+        route: /dashboard
+      - id: orders
+        type: module
+        label: 订单
+        icon: shopping-cart
+        defaultRoute: /orders
+        children:
+          - { id: orders-list, label: 订单列表, route: /orders }
+          - { id: orders-audit, label: 订单审核, route: /orders/audit, badge: 3 }
+    footer:
+      type: Text
+      props: { text: v1.0.0 }
+    userMenu:                          # 可选：账户菜单固定在底栏贴底（排在 footer 槽之后）
+      user: { name: 林知远, email: lin@example.com, plan: Pro }
+      status: available                # available | busy | away
+      items:
+        - { label: 个人资料, value: profile, icon: user }
+        - { label: 账户设置, value: settings, icon: settings }
+      signOutKeys: [⇧, ⌘, Q]
+  events:
+    onDisplayStateChange:              # 折叠 / 隐藏控制回传目标状态（受控时配合 setState 写回）
+      - action: setState
+        params:
+          displayState: ${event}
+    onNavigate:                        # 提供后阻止原生跳转，回传 { item, route }
+      - action: navigate
+        params:
+          to: ${event.route}
+    onUserMenuSelect:                  # 账户菜单项选择，${event} 为 item value
+      - action: setState
+        params:
+          menuAction: ${event}
+    onUserMenuSignOut:                 # 账户菜单「退出登录」
+      - action: navigate
+        params:
+          to: /signin
+  children:                            # 提供 children 时渲染「导航 + 主内容」完整布局
+    - type: Page
+      props: { title: 仪表盘 }
+```
+
+关键约定：
+
+- `activePath` 只用于推导选中态（精确匹配 → 最长前缀），组件不订阅路由；路由变化后由页面重新传入。祖先模块会按 `defaultExpanded: active-path` 自动展开。
+- 布局状态可受控：`displayState`（expanded / collapsed / hidden）由页面 state 提供时，内部折叠 / 隐藏控制不再自行改写，而是经 `onDisplayStateChange` 回传请求；非受控场景用 `defaultState` 指定初始值（缺省 expanded，持久化值优先）。
+- 提供 `children` 时渲染「导航 + 主内容」完整布局（`<768px` 移动抽屉、768–1024px 按 `responsive.tablet` 强制收起）；省略时只渲染导航表面，适合嵌入 `Layout` / `Sider`。
+- `content` 槽优先于 `items` 渲染 Body（自定义导航内容）；`footer` 是固定底栏插槽。`items` 与 `content` 都省略时 Body 为空且不报错。
+- `userMenu` 是账户菜单的纯数据配置（同 `UserMenu` 的 user / items / status / theme / language / size 等字段，不含回调）：固定在 Footer 固定区、排在 `footer` 槽之后贴底显示，展开态为整行账户行，收起态与 Rail 布局自动收成 32px 头像圆钮；浮层方向随布局自适应（`align: start`，展开态 `side: top` 向上展开，收起态 / Rail `side: right` 与导航并排），也可显式传 `side` / `align` 覆盖。交互经 `onUserMenuSelect`（传 value）/ `onUserMenuSignOut` / `onUserMenuStatusChange` / `onUserMenuThemeChange` / `onUserMenuLanguageChange` / `onUserMenuSizeChange` 回传；不要为此手拼 `footer` + `UserMenu`。
+- 尺寸与密度独立：`size` 映射根节点 `data-size`，只决定面板 / Rail 宽度（216 / 240 / 272、56 / 64 / 72；图文上下按 72 / 80 / 88）；`navigation.appearance.density` 映射 `data-density`，决定行高 / 字号 / 图标 / 内边距 / 间距（compact 32px / normal 40px / comfortable 48px）。导航不随 `<html data-pactor-size>` 的全局控件密度缩放，需要更紧凑时显式配置 `density: compact`。
+- 浮层：所有浮层只由点击触发，悬停仅显示 tooltip；`expand-primary` 仅展开一级菜单，`expand-secondary` 渲染当前模块子菜单（card 锚定触发项、full-height 全高贴条），无子级不渲染空面板。`rail.dock` 的 offset / padding / gap / maxHeight / align 直接参与 Dock 几何。
+- 皮肤：颜色全部走 `--navigation-*` 令牌，默认回退 `--sidebar-*` / `--menu-*` / `--popover-*` / `--card-shadow`；`activeStyle: solid` 使用 `--navigation-item-active-indicator` 作背景、`--navigation-item-active-indicator-foreground` 作前景。皮肤只需覆盖语义令牌，也可在根节点 `style` 上覆盖单个 `--navigation-*`。
+- i18n：`items[].labelKey` / `shortLabelKey` 由 `useI18n()` 按 locale 解析，未命中回退 `label` / `shortLabel`；地标名与展开/收起等内置文案使用 `pactor.navigation.*` 键，无需页面配置。`brand.title` 与 `items` 文案已在默认可翻译字段注册表登记。
 
 ## 8. 反馈与浮层
 

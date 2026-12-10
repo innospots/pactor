@@ -1,0 +1,47 @@
+menus:
+- id: workspace
+  type: module
+  label: 工作台
+  icon: layout-dashboard
+  route: /workspace
+  order: 10
+- id: risk
+  type: module
+  label: 风险管理
+  shortLabel: 风险
+  icon: shield-check
+  route: /risk
+  defaultRoute: /risk/overview
+  order: 20
+  children:
+  - id: overview
+    type: item
+    label: 风险概览
+    route: /risk/overview
+    permission: risk:overview:view
+  - id: model
+    type: group
+    label: 模型管理
+    children:
+    - id: diagnosis
+      type: item
+      label: 模型诊断
+      icon: activity
+      route: /risk/model-diagnosis
+      permission: model:diagnosis:view
+    - id: monitor
+      type: item
+      label: 模型监控
+      route: /risk/model-monitor
+      permission: model:monitor:view
+  - id: strategy
+    type: item
+    label: 策略管理
+    route: /risk/strategy
+    permission: risk:strategy:view
+- id: customer
+  type: module
+  label: 客户经营
+  icon: users
+  route: /customer
+  order: 30

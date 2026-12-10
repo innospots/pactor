@@ -91,12 +91,13 @@ function parseComponentCatalog(md) {
 const EXAMPLE_HEADINGS = {
   '5.1': 'Form',
   '6.1': 'Table',
+  '7.1': 'Navigation',
   '8.2': 'Dialog',
   '8.3': 'Drawer',
   '9.1': 'Login',
 };
 
-// 这 5 个组件的契约以完整 YAML 示例呈现（无表格行），keyProps 在此兜底
+// 这些组件的契约以完整 YAML 示例呈现；无表格行时 keyProps 在此兜底
 const EXAMPLE_KEY_PROPS = {
   Form: '`name`、`layout`、`initialValues`；`onSubmit` 收全部值、`onValuesChange` 只收变化字段',
   Table:

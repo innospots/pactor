@@ -104,6 +104,12 @@ export type {
   NavigationMenuItemData,
   NavigationMenuProps,
 } from './components/NavigationMenu/index.js';
+export { Navigation } from './components/Navigation/index.js';
+export type {
+  NavigationBrand,
+  NavigationProps,
+  NavigationUserMenuConfig,
+} from './components/Navigation/index.js';
 export { DropdownMenu } from './components/DropdownMenu/index.js';
 export type {
   DropdownMenuItemData,

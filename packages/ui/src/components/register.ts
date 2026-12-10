@@ -81,6 +81,7 @@ import { Mentions } from './components/Mentions/index.js';
 import { Menu } from './components/Menu/index.js';
 import { Menubar } from './components/Menubar/index.js';
 import { Message } from './components/Message/index.js';
+import { Navigation } from './components/Navigation/index.js';
 import { NavigationMenu } from './components/NavigationMenu/index.js';
 import { Notification } from './components/Notification/index.js';
 import { NumberInput } from './components/NumberInput/index.js';
@@ -244,6 +245,8 @@ export const builtinComponents = {
   ConfirmMorph,
   // 页面级组合类扩展组件（第四批）
   Sidebar,
+  // 通用导航系统（Expanded/Rail、tree/accordion/group、折叠与浮层）
+  Navigation,
   // 图标（lucide 白名单）
   Icon,
   // 线协议文案（I18nObject / 纯字符串）只读渲染
