@@ -64,7 +64,7 @@ export function NavigationRailLayout({
       data-variant={variant}
       data-rail-display={config.rail.item.display}
       data-density={config.appearance.density}
-      data-size={size}
+      data-size={config.rail.size ?? size}
       // Rail 始终是图标条：UserMenu 的 sidebar 形态据此收成头像圆钮
       data-collapsible="icon"
       aria-label={labels.label}

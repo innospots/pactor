@@ -10,6 +10,7 @@ import type {
   NavigationItemDisplayDirection,
   NavigationMenuScope,
   NavigationOverlayState,
+  NavigationTooltipMode,
 } from '../types.js';
 import { NavigationMenuItem } from './menu-item.js';
 
@@ -22,6 +23,8 @@ export interface NavigationRailMenuProps {
   display?: NavigationItemDisplay;
   /** 排列方向（缺省取 rail.item.direction） */
   direction?: NavigationItemDisplayDirection;
+  /** Tooltip 模式（缺省 auto：仅图标时显示） */
+  tooltip?: NavigationTooltipMode;
   /** 菜单范围：仅模块 / 全部根级项（缺省取 collapsed.menuScope） */
   menuScope?: NavigationMenuScope;
 }
@@ -32,6 +35,7 @@ export function NavigationRailMenu({
   overlayOnActivate,
   display,
   direction,
+  tooltip,
   menuScope,
 }: NavigationRailMenuProps) {
   const { config, highlightedModuleId } = useNavigation();
@@ -68,6 +72,7 @@ export function NavigationRailMenu({
               display={resolvedDisplay}
               direction={resolvedDirection}
               compactLabel={resolvedDisplay === 'icon'}
+              tooltipMode={tooltip}
               variant="rail"
               overlayOnActivate={overlayOnActivate}
               showExpandIndicator={false}

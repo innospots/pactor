@@ -158,6 +158,26 @@ describe('Tree 结构', () => {
     expect(screen.queryByText('子一')).toBeNull();
   });
 
+  it('expandIconSide=left 时展开指示位于名称左侧', () => {
+    const { container } = renderMenu({
+      navigation: {
+        expanded: { presentation: { tree: { expandIconSide: 'left' } } },
+      },
+    });
+    const item = container.querySelector('[data-slot=navigation-item]')!;
+    // 首个子元素为展开指示（默认 right 时位于行尾，已有用例覆盖）
+    expect(item.firstElementChild?.hasAttribute('data-expand-icon')).toBe(true);
+  });
+
+  it('appearance.labelLines=2 时名称双行截断', () => {
+    const { container } = renderMenu({
+      navigation: { appearance: { labelLines: 2 } },
+    });
+    const label = container.querySelector('[data-slot=navigation-item-label]')!;
+    expect(label.className).toContain('line-clamp-2');
+    expect(label.className).not.toContain('truncate');
+  });
+
   it('single-sibling：展开同层另一个模块时收起当前模块', () => {
     renderMenu({
       navigation: {

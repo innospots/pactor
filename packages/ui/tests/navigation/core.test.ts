@@ -87,6 +87,88 @@ describe('normalizeNavigationConfig', () => {
     expect(message).toContain('openDelay');
   });
 
+  it('size 字段：合法值保留，缺省 undefined，非法回退 middle 并告警', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const normalized = normalizeNavigationConfig({
+      expanded: { size: 'large', collapsed: { size: 'small' } },
+      rail: { size: 'middle' },
+      primaryPanel: { size: 'small' },
+      secondaryPanel: { size: 'large' },
+    });
+
+    expect(normalized.expanded.size).toBe('large');
+    expect(normalized.expanded.collapsed.size).toBe('small');
+    expect(normalized.rail.size).toBe('middle');
+    expect(normalized.primaryPanel.size).toBe('small');
+    expect(normalized.secondaryPanel.size).toBe('large');
+    expect(warn).not.toHaveBeenCalled();
+
+    const fallback = normalizeNavigationConfig({
+      expanded: { size: 'huge' as never },
+    });
+    expect(fallback.expanded.size).toBe('middle');
+    expect(fallback.expanded.collapsed.size).toBeUndefined();
+    expect(fallback.rail.size).toBeUndefined();
+    expect(fallback.primaryPanel.size).toBeUndefined();
+    expect(fallback.secondaryPanel.size).toBeUndefined();
+    expect(String(warn.mock.calls[0]?.[0])).toContain('expanded.size');
+  });
+
+  it('collapse 扩展字段 / expandIconSide / secondaryPanel.presentation / labelLines 归一化', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const normalized = normalizeNavigationConfig({
+      expanded: {
+        presentation: { tree: { expandIconSide: 'left' } },
+        collapse: {
+          enabled: false,
+          defaultState: 'collapsed',
+          target: 'hidden',
+          control: { position: 'external' },
+        },
+        collapsed: { item: { display: 'label', tooltip: 'never' } },
+        hidden: { restoreControl: 'external' },
+      },
+      secondaryPanel: { presentation: 'list' },
+      appearance: { labelLines: 2 },
+    });
+
+    expect(normalized.expanded.presentation.tree.expandIconSide).toBe('left');
+    expect(normalized.expanded.collapse.enabled).toBe(false);
+    expect(normalized.expanded.collapse.defaultState).toBe('collapsed');
+    expect(normalized.expanded.collapse.target).toBe('hidden');
+    expect(normalized.expanded.collapse.control.position).toBe('external');
+    expect(normalized.expanded.collapsed.item.display).toBe('label');
+    expect(normalized.expanded.collapsed.item.tooltip).toBe('never');
+    expect(normalized.expanded.hidden.restoreControl).toBe('external');
+    expect(normalized.secondaryPanel.presentation).toBe('list');
+    expect(normalized.appearance.labelLines).toBe(2);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('新字段非法值回退默认并合并告警', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const normalized = normalizeNavigationConfig({
+      expanded: {
+        presentation: { tree: { expandIconSide: 'top' as never } },
+        collapse: { target: 'gone' as never },
+        collapsed: { item: { tooltip: 'always' as never } },
+      },
+      secondaryPanel: { presentation: 'grid' as never },
+      appearance: { labelLines: 3 as never },
+    });
+
+    expect(normalized.expanded.presentation.tree.expandIconSide).toBe('right');
+    expect(normalized.expanded.collapse.target).toBe('collapsed');
+    expect(normalized.expanded.collapsed.item.tooltip).toBe('auto');
+    expect(normalized.secondaryPanel.presentation).toBe('tree');
+    expect(normalized.appearance.labelLines).toBe(1);
+    expect(warn).toHaveBeenCalledTimes(1);
+    const message = String(warn.mock.calls[0]?.[0]);
+    expect(message).toContain('expandIconSide');
+    expect(message).toContain('target');
+    expect(message).toContain('labelLines');
+  });
+
   it('忽略未知字段', () => {
     const normalized = normalizeNavigationConfig({
       unknown: true,
@@ -126,6 +208,49 @@ describe('normalizeNavigationItems', () => {
     expect(ids(items)).toEqual(['g1', 'x']);
     expect(items[1]?.type).toBe('item');
     expect(items[0]?.children?.[0]?.type).toBe('item');
+  });
+
+  it('permissions 过滤未授权项（含子孙），数组为任一满足；未传则不过滤', () => {
+    const source: NavigationItem[] = [
+      { id: 'a', label: 'A', route: '/a', permission: 'perm.a' },
+      {
+        id: 'b',
+        label: 'B',
+        permission: ['perm.b1', 'perm.b2'],
+        children: [
+          { id: 'b1', label: 'B1', route: '/b/1' },
+          { id: 'b2', label: 'B2', route: '/b/2', permission: 'perm.b2' },
+        ],
+      },
+      { id: 'c', label: 'C', route: '/c' },
+    ];
+    const granted = new Set(['perm.b1']);
+    const filtered = normalizeNavigationItems(source, granted);
+    expect(ids(filtered)).toEqual(['b', 'c']);
+    // 子孙独立判断：未授权的 b2 被过滤
+    expect(filtered[0]?.children?.map((child) => child.id)).toEqual(['b1']);
+
+    expect(ids(normalizeNavigationItems(source))).toEqual(['a', 'b', 'c']);
+  });
+
+  it('祖先链 id 重复视为循环引用，截断该分支并告警', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const items = normalizeNavigationItems([
+      {
+        id: 'x',
+        label: 'X',
+        children: [
+          {
+            id: 'y',
+            label: 'Y',
+            children: [{ id: 'x', label: 'X2', route: '/x' }],
+          },
+        ],
+      },
+    ]);
+    const y = items[0]?.children?.[0];
+    expect(y?.children ?? []).toHaveLength(0);
+    expect(String(warn.mock.calls[0]?.[0])).toContain('循环引用');
   });
 
   it('同层 id 重复时重命名并告警', () => {

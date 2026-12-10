@@ -26,7 +26,8 @@ export function NavigationPrimaryOverlay({
     return null;
   }
 
-  const overlaySize = config.interaction.overlay.size ?? size;
+  const overlaySize =
+    config.primaryPanel.size ?? config.interaction.overlay.size ?? size;
 
   return createPortal(
     <div

@@ -35,7 +35,9 @@ import {
   createInitialNavigationState,
   navigationReducer,
   readPersistedDisplayState,
+  readPersistedExpandedNodes,
   writePersistedDisplayState,
+  writePersistedExpandedNodes,
 } from './state.js';
 import type {
   NavigationConfig,
@@ -117,6 +119,8 @@ export interface NavigationProviderProps {
   onDisplayStateChange?: (state: NavigationDisplayState) => void;
   /** 非受控初始状态（缺省 expanded / 持久化值优先） */
   defaultState?: NavigationDisplayState;
+  /** 已授予的权限标识集合；提供时按 item.permission 过滤菜单（前端兜底） */
+  permissions?: readonly string[];
   /** 菜单项导航事件（提供时阻止原生跳转） */
   onNavigate?: (payload: { item: NavigationItem; route: string }) => void;
   /** 图标渲染注入（UI 层不依赖 Icon 组件） */
@@ -142,6 +146,7 @@ export function NavigationProvider({
   displayState: controlledDisplayState,
   onDisplayStateChange,
   defaultState,
+  permissions,
   onNavigate,
   renderIcon,
   children,
@@ -150,9 +155,13 @@ export function NavigationProvider({
     () => normalizeNavigationConfig(navigation),
     [navigation],
   );
+  const permissionSet = useMemo(
+    () => (permissions === undefined ? undefined : new Set(permissions)),
+    [permissions],
+  );
   const items = useMemo(
-    () => normalizeNavigationItems(rawItems ?? []),
-    [rawItems],
+    () => normalizeNavigationItems(rawItems ?? [], permissionSet),
+    [rawItems, permissionSet],
   );
   const index = useMemo(() => buildNavigationIndex(items), [items]);
   const active = useMemo(
@@ -168,12 +177,22 @@ export function NavigationProvider({
       controlledDisplayState === undefined && remember
         ? readPersistedDisplayState(persistKey)
         : null;
-    const initial = controlledDisplayState ?? persisted ?? defaultState ?? 'expanded';
-    const expanded = buildDefaultExpanded(
-      config.expanded.defaultExpanded,
-      activePath,
-      items,
-    );
+    const initial =
+      controlledDisplayState ??
+      persisted ??
+      defaultState ??
+      config.expanded.collapse.defaultState ??
+      'expanded';
+    // 状态记忆：remember 时优先恢复上次节点展开集合（过滤已不存在的 id）
+    const persistedNodes = remember ? readPersistedExpandedNodes(persistKey) : null;
+    const expanded =
+      persistedNodes !== null
+        ? persistedNodes.filter((id) => index.has(id))
+        : buildDefaultExpanded(
+            config.expanded.defaultExpanded,
+            activePath,
+            items,
+          );
     // 手风琴：当前 active 一级模块默认展开（single 模式下其他节由 reducer 收起）
     if (
       config.expanded.presentation.type === 'accordion' &&
@@ -305,9 +324,18 @@ export function NavigationProvider({
     [onDisplayStateChange],
   );
 
+  // 状态记忆：remember 时持久化节点展开集合
+  useEffect(() => {
+    if (remember) {
+      writePersistedExpandedNodes(state.expandedNodeIds, persistKey);
+    }
+  }, [remember, persistKey, state.expandedNodeIds]);
+
   const toggleDisplayState = useCallback(() => {
+    // 收起目标态可配：collapsed 图标条 / hidden 完全隐藏
+    const target = configRef.current.expanded.collapse.target;
     setDisplayState(
-      displayStateRef.current === 'expanded' ? 'collapsed' : 'expanded',
+      displayStateRef.current === 'expanded' ? target : 'expanded',
     );
   }, [setDisplayState]);
 

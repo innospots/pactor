@@ -66,10 +66,18 @@ export function NavigationExpandedLayout({
   const collapsed = displayState === 'collapsed';
   const controlPosition = config.expanded.collapse.control.position;
   const behavior = config.expanded.collapsed.behavior;
+  // 展开 / 收起可独立配置尺寸；未配置时跟随 Provider size
+  const effectiveSize = collapsed
+    ? (config.expanded.collapsed.size ?? size)
+    : (config.expanded.size ?? size);
 
   const hasHeader = header !== undefined && header !== null;
   const hasFooter = footer !== undefined && footer !== null;
-  const showControl = showCollapseControl;
+  // external：折叠控制完全由宿主在导航外渲染
+  const showControl =
+    showCollapseControl &&
+    config.expanded.collapse.enabled &&
+    controlPosition !== 'external';
   const showHeader = hasHeader || (showControl && controlPosition === 'header');
   const showFooter = hasFooter || (showControl && controlPosition === 'footer');
 
@@ -82,14 +90,16 @@ export function NavigationExpandedLayout({
           ? 'navigation'
           : 'secondary';
 
+  const collapsedItem = config.expanded.collapsed.item;
   const bodyContent =
     children !== undefined ? (
       children
     ) : collapsed ? (
       <NavigationRailMenu
         items={items}
-        display={config.rail.item.display}
-        direction={config.rail.item.direction}
+        display={collapsedItem.display ?? config.rail.item.display}
+        direction={collapsedItem.direction ?? config.rail.item.direction}
+        tooltip={collapsedItem.tooltip}
         overlayOnActivate={collapsedOverlay}
       />
     ) : config.expanded.presentation.type === 'accordion' ? (
@@ -102,7 +112,7 @@ export function NavigationExpandedLayout({
     <nav
       data-slot="navigation"
       data-layout="expanded"
-      data-size={size}
+      data-size={effectiveSize}
       data-density={config.appearance.density}
       data-rail-display={config.rail.item.display}
       data-state={displayState}

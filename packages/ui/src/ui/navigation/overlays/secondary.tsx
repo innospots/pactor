@@ -3,15 +3,22 @@
  * 打开浮层不改变 active。`card` 变体用 Base UI Popover 锚定触发项（自动
  * 翻转 / 移位）；`full-height` 变体为贴导航条右侧的全高面板，带可见标题、
  * 关闭按钮与焦点循环。无子级时不渲染任何容器。
+ * 浮层内菜单结构由 `secondaryPanel.presentation` 决定：list 平铺（分组拆平、
+ * 父节点点击直接跳转）/ tree / accordion / group（依赖资源中的 group 项）。
  */
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 import { cn } from '../../../lib/utils.js';
 import { Popover, PopoverContent } from '../../popover.js';
+import { NavigationAccordionMenu } from '../menus/accordion.js';
+import { NavigationMenuItem } from '../menus/menu-item.js';
 import { NavigationTreeMenu } from '../menus/tree.js';
 import { useNavigation } from '../provider.js';
-import type { NavigationItem } from '../types.js';
+import type {
+  NavigationItem,
+  NavigationSecondaryPanelPresentation,
+} from '../types.js';
 import { NavigationPanelHeader } from './panel-header.js';
 import {
   useDialogFocus,
@@ -68,7 +75,8 @@ export function NavigationSecondaryOverlay({
     return null;
   }
 
-  const overlaySize = config.interaction.overlay.size ?? size;
+  const overlaySize =
+    config.secondaryPanel.size ?? config.interaction.overlay.size ?? size;
   const title = item.label ?? item.id;
   const panelId = `${domIdPrefix}-secondary-panel`;
   const titleId = `${panelId}-title`;
@@ -117,6 +125,7 @@ export function NavigationSecondaryOverlay({
             item={item}
             display={config.secondaryPanel.item.display}
             direction={config.secondaryPanel.item.direction}
+            presentation={config.secondaryPanel.presentation}
           />
         </PopoverContent>
       </Popover>
@@ -157,7 +166,12 @@ export function NavigationSecondaryOverlay({
         closeLabel={labels.closeOverlay}
         onClose={() => close(true)}
       />
-      <SecondaryBody item={item} />
+      <SecondaryBody
+        item={item}
+        display={config.secondaryPanel.item.display}
+        direction={config.secondaryPanel.item.direction}
+        presentation={config.secondaryPanel.presentation}
+      />
     </div>,
     document.body,
   );
@@ -167,22 +181,61 @@ function SecondaryBody({
   item,
   display,
   direction,
+  presentation,
 }: {
   item: NavigationItem;
   display?: NavigationItem['display'];
   direction?: NavigationItem['direction'];
+  presentation: NavigationSecondaryPanelPresentation;
 }) {
-  return (
-    <div
-      data-slot="navigation-panel-body"
-      className="min-h-0 flex-1 overflow-y-auto"
-    >
+  const children = item.children ?? [];
+  let content: ReactNode;
+  if (presentation === 'accordion') {
+    content = (
+      <NavigationAccordionMenu
+        items={children}
+        display={display}
+        direction={direction}
+      />
+    );
+  } else if (presentation === 'list') {
+    // 平铺列表：分组拆平、父节点点击直接跳转（defaultRoute / 首个叶子路由）
+    const flat = children.flatMap((child) =>
+      child.type === 'group' ? (child.children ?? []) : [child],
+    );
+    content = (
+      <ul role="list" className="flex flex-col gap-(--navigation-item-gap)">
+        {flat.map((child) => (
+          <li key={child.id}>
+            <NavigationMenuItem
+              item={child}
+              display={display}
+              direction={direction}
+              parentAction="navigate"
+              showExpandIndicator={false}
+            />
+          </li>
+        ))}
+      </ul>
+    );
+  } else {
+    // tree / group：分组由资源中的 group 项驱动，统一走 Tree 渲染
+    content = (
       <NavigationTreeMenu
-        items={item.children ?? []}
+        items={children}
         depth={0}
         display={display}
         direction={direction}
       />
+    );
+  }
+  return (
+    <div
+      data-slot="navigation-panel-body"
+      data-presentation={presentation}
+      className="min-h-0 flex-1 overflow-y-auto"
+    >
+      {content}
     </div>
   );
 }

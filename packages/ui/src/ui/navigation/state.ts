@@ -161,3 +161,42 @@ export function writePersistedDisplayState(
     // 隐私模式 / 配额满：仅内存态
   }
 }
+
+/** 节点展开集合的存储 key（与布局状态同 persistKey 命名空间） */
+function expandedNodesStorageKey(persistKey?: string): string {
+  return `${navigationStorageKey(persistKey)}:nodes`;
+}
+
+/** 读取持久化的节点展开集合；不可用 / 非法值返回 null */
+export function readPersistedExpandedNodes(
+  persistKey?: string,
+): string[] | null {
+  try {
+    const raw = getStorage()?.getItem(expandedNodesStorageKey(persistKey));
+    if (raw === null || raw === undefined) {
+      return null;
+    }
+    const parsed: unknown = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed.filter((id): id is string => typeof id === 'string');
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** 写入持久化节点展开集合；异常静默降级（不抛错） */
+export function writePersistedExpandedNodes(
+  ids: readonly string[],
+  persistKey?: string,
+): void {
+  try {
+    getStorage()?.setItem(
+      expandedNodesStorageKey(persistKey),
+      JSON.stringify([...new Set(ids)]),
+    );
+  } catch {
+    // 隐私模式 / 配额满：仅内存态
+  }
+}

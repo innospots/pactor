@@ -8,6 +8,7 @@
 import '../components/setup.js';
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { NavigationExpandedLayout } from '../../src/ui/navigation/layouts/expanded.js';
@@ -261,6 +262,81 @@ describe('Expanded 布局', () => {
     expect(nav.getAttribute('data-size')).toBe('middle');
   });
 
+  it('expanded.size / collapsed.size 独立配置，缺省跟随 Provider size', () => {
+    renderExpanded({ navigation: { expanded: { size: 'large' } } });
+    expect(screen.getByRole('navigation').getAttribute('data-size')).toBe(
+      'large',
+    );
+    cleanup();
+
+    // 展开态配了 large、收起态未配：收起时回退 Provider size（middle）
+    renderExpanded({
+      navigation: { expanded: { size: 'large' } },
+      displayState: 'collapsed',
+    });
+    expect(screen.getByRole('navigation').getAttribute('data-size')).toBe(
+      'middle',
+    );
+    cleanup();
+
+    renderExpanded({
+      navigation: { expanded: { size: 'large', collapsed: { size: 'small' } } },
+      displayState: 'collapsed',
+    });
+    expect(screen.getByRole('navigation').getAttribute('data-size')).toBe(
+      'small',
+    );
+  });
+
+  it('collapse.enabled=false 或 control.position=external 时不渲染折叠控制', () => {
+    const first = renderExpanded({
+      navigation: { expanded: { collapse: { enabled: false } } },
+    });
+    expect(
+      first.container.querySelector('[data-slot=navigation-collapse-control]'),
+    ).toBeNull();
+    cleanup();
+
+    const second = renderExpanded({
+      navigation: {
+        expanded: { collapse: { control: { position: 'external' } } },
+      },
+    });
+    expect(
+      second.container.querySelector('[data-slot=navigation-collapse-control]'),
+    ).toBeNull();
+  });
+
+  it('collapsed.item 覆盖收起态图标条的展示形态', () => {
+    const { container } = renderExpanded({
+      navigation: {
+        expanded: {
+          collapsed: {
+            item: { display: 'icon-label', direction: 'horizontal' },
+          },
+        },
+      },
+      displayState: 'collapsed',
+    });
+    const menu = container.querySelector('[data-slot=navigation-rail-menu]')!;
+    expect(menu.getAttribute('data-display')).toBe('icon-label');
+    expect(menu.getAttribute('data-direction')).toBe('horizontal');
+  });
+
+  it('collapsed.item.tooltip=never：仅图标项保留 aria-label 但不显示 Tooltip', async () => {
+    renderExpanded({
+      navigation: { expanded: { collapsed: { item: { tooltip: 'never' } } } },
+      displayState: 'collapsed',
+    });
+    const parent = screen.getByRole('button', { name: '模块一' });
+    expect(parent.getAttribute('aria-label')).toBe('模块一');
+
+    const user = userEvent.setup();
+    await user.hover(parent);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText('模块一')).toBeNull();
+  });
+
   it('hidden 不渲染导航容器，主内容保持占位', () => {
     render(
       <NavigationProvider
@@ -307,6 +383,19 @@ describe('Rail 布局', () => {
         (element) => element.className.includes('overflow-y-auto'),
       ),
     ).toEqual([body]);
+  });
+
+  it('rail.size 覆盖 Provider size', () => {
+    renderRail();
+    expect(
+      screen.getByRole('navigation', { name: '主导航' }).getAttribute('data-size'),
+    ).toBe('middle');
+    cleanup();
+
+    renderRail({ navigation: { rail: { size: 'large' } } });
+    expect(
+      screen.getByRole('navigation', { name: '主导航' }).getAttribute('data-size'),
+    ).toBe('large');
   });
 
   it('dock：卡片容器，高度自适应且 Footer 可访问', () => {

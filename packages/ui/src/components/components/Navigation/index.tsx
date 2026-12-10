@@ -119,6 +119,8 @@ export interface NavigationProps {
   onUserMenuSizeChange?: (size: GlobalSize) => void;
   /** 菜单项导航回调：提供时阻止原生跳转并回传 { item, route } */
   onNavigate?: (payload: { item: NavigationItem; route: string }) => void;
+  /** 已授予的权限标识集合：提供时按 items 的 permission 过滤未授权项（前端兜底，可绑 ${state.x}） */
+  permissions?: readonly string[];
   /**
    * 受控布局状态：`expanded` / `collapsed` / `hidden`。提供时内部折叠控制
    * 不再自行改写状态，而是通过 `onDisplayStateChange` 回传请求。
@@ -297,6 +299,7 @@ export function Navigation({
   onUserMenuLanguageChange,
   onUserMenuSizeChange,
   onNavigate,
+  permissions,
   displayState,
   defaultState,
   onDisplayStateChange,
@@ -360,6 +363,7 @@ export function Navigation({
       defaultState={defaultState}
       onDisplayStateChange={onDisplayStateChange}
       onNavigate={onNavigate}
+      permissions={permissions}
       renderIcon={renderNavigationIcon}
     >
       {children !== undefined && children !== null ? (

@@ -39,6 +39,9 @@ export type NavigationParentAction = 'expand' | 'navigate' | 'split';
 /** 展开指示图标形态 */
 export type NavigationExpandIcon = 'chevron' | 'triangle' | 'plus-minus';
 
+/** 展开指示位置：名称左侧 / 行尾右侧（split 模式的独立箭头不受此项影响） */
+export type NavigationExpandIconSide = 'left' | 'right';
+
 /** 初始展开策略 */
 export type NavigationDefaultExpanded = 'none' | 'first-level' | 'active-path' | 'all';
 
@@ -99,7 +102,16 @@ export type NavigationActiveStyle =
   | 'fill';
 
 /** 折叠控制位置（external 由宿主在导航外渲染，组件不输出容器） */
-export type NavigationCollapseControlPosition = 'header' | 'footer' | 'edge';
+export type NavigationCollapseControlPosition = 'header' | 'footer' | 'edge' | 'external';
+
+/** 折叠目标态：收起为图标条 / 完全隐藏（hidden 需宿主提供恢复入口） */
+export type NavigationCollapseTarget = 'collapsed' | 'hidden';
+
+/** 菜单项 Tooltip 模式：auto 仅图标时显示；never 不显示（aria-label 保留） */
+export type NavigationTooltipMode = 'auto' | 'never';
+
+/** 二级浮层内的菜单结构 */
+export type NavigationSecondaryPanelPresentation = 'list' | 'tree' | 'accordion' | 'group';
 
 /** 固定条/面板的菜单项展示设置 */
 export interface NavigationItemAppearanceConfig {
@@ -151,6 +163,11 @@ export interface NavigationItem {
   defaultRoute?: string;
   /** 是否可见（false 时连同子孙一起过滤），默认 true */
   visible?: boolean;
+  /**
+   * 访问所需权限标识（数组为任一满足）。仅在 Provider 传入 permissions 时
+   * 参与前端过滤；菜单隐藏不能替代接口鉴权，后端仍需自行过滤。
+   */
+  permission?: string | string[];
   /** 禁用：不触发导航 / 展开 */
   disabled?: boolean;
   /** 同层排序，值小在前；相同值保持声明顺序 */
@@ -169,6 +186,7 @@ export interface NavigationTreeConfig {
   expandMode: NavigationExpandMode;
   parentAction: NavigationParentAction;
   expandIcon: NavigationExpandIcon;
+  expandIconSide: NavigationExpandIconSide;
 }
 
 /** 菜单结构配置（归一化后的完整形态） */
@@ -188,12 +206,32 @@ export interface NavigationCollapseControlConfig {
 
 /** 折叠状态与持久化配置 */
 export interface NavigationCollapseConfig {
+  /** 是否允许收起（false 时不渲染控制，宿主仍可通过 actions 切换） */
+  enabled: boolean;
+  /** 初始布局状态；Provider 的 defaultState prop 优先于此配置 */
+  defaultState?: NavigationDisplayState;
+  /** 收起目标态（hidden 时宿主必须提供恢复入口，见 hidden.restoreControl） */
+  target: NavigationCollapseTarget;
   remember: boolean;
   persistKey?: string;
   control: NavigationCollapseControlConfig;
 }
 
-/** 浮层尺寸覆盖 */
+/** 收起态图标条的菜单项展示；缺省字段跟随 rail.item */
+export interface NavigationCollapsedItemConfig {
+  display?: NavigationItemDisplay;
+  direction?: NavigationItemDisplayDirection;
+  /** Tooltip 模式，默认 auto（仅图标时显示） */
+  tooltip?: NavigationTooltipMode;
+}
+
+/** 隐藏态配置：隐藏后组件不渲染任何容器，恢复入口必须由宿主提供 */
+export interface NavigationHiddenConfig {
+  /** 目前仅支持 external：宿主在导航外（如应用 Header）渲染恢复入口 */
+  restoreControl?: 'external';
+}
+
+/** 浮层尺寸统一覆盖；primaryPanel / secondaryPanel 的 size 优先级更高 */
 export interface NavigationOverlayConfig {
   size?: NavigationSize;
 }
@@ -202,16 +240,24 @@ export interface NavigationOverlayConfig {
 export interface NormalizedNavigationConfig {
   layout: NavigationLayout;
   expanded: {
+    /** 展开面板尺寸；缺省跟随 Provider size */
+    size?: NavigationSize;
     presentation: NavigationPresentationConfig;
     defaultExpanded: NavigationDefaultExpanded;
     collapse: NavigationCollapseConfig;
     collapsed: {
+      /** 收起图标条尺寸；缺省跟随 Provider size */
+      size?: NavigationSize;
       behavior: NavigationCollapsedBehavior;
       menuScope: NavigationMenuScope;
+      item: NavigationCollapsedItemConfig;
     };
+    hidden: NavigationHiddenConfig;
   };
   rail: {
     variant: NavigationRailVariant;
+    /** 固定条尺寸；缺省跟随 Provider size */
+    size?: NavigationSize;
     item: NavigationItemAppearanceConfig;
     dock: NavigationDockConfig;
   };
@@ -229,10 +275,19 @@ export interface NormalizedNavigationConfig {
     closeOnSelect: boolean;
     overlay: NavigationOverlayConfig;
   };
-  primaryPanel: { width?: string; item: NavigationItemAppearanceConfig };
+  primaryPanel: {
+    /** 一级浮层尺寸；缺省取 interaction.overlay.size，再缺省跟随 Provider size */
+    size?: NavigationSize;
+    width?: string;
+    item: NavigationItemAppearanceConfig;
+  };
   secondaryPanel: {
     variant: SecondaryPanelVariant;
+    /** 二级浮层尺寸；缺省取 interaction.overlay.size，再缺省跟随 Provider size */
+    size?: NavigationSize;
     width?: string;
+    /** 浮层内菜单结构（group 依赖菜单资源中的 group 项） */
+    presentation: NavigationSecondaryPanelPresentation;
     item: NavigationItemAppearanceConfig;
   };
   appearance: {
@@ -242,6 +297,8 @@ export interface NormalizedNavigationConfig {
     density: NavigationDensity;
     iconScope: NavigationIconScope;
     indicatorSide: NavigationIndicatorSide;
+    /** 名称行数：1 单行截断；2 双行截断 */
+    labelLines: 1 | 2;
   };
   responsive: { mobile: NavigationMobileMode; tablet: boolean };
 }
@@ -250,6 +307,8 @@ export interface NormalizedNavigationConfig {
 export interface NavigationConfig {
   layout?: NavigationLayout;
   expanded?: {
+    /** 展开面板尺寸；缺省跟随 Provider size */
+    size?: NavigationSize;
     presentation?: {
       type?: NavigationStructure;
       tree?: Partial<NavigationTreeConfig>;
@@ -258,6 +317,9 @@ export interface NavigationConfig {
     };
     defaultExpanded?: NavigationDefaultExpanded;
     collapse?: {
+      enabled?: boolean;
+      defaultState?: NavigationDisplayState;
+      target?: NavigationCollapseTarget;
       remember?: boolean;
       persistKey?: string;
       control?: {
@@ -267,12 +329,18 @@ export interface NavigationConfig {
       };
     };
     collapsed?: {
+      /** 收起图标条尺寸；缺省跟随 Provider size */
+      size?: NavigationSize;
       behavior?: NavigationCollapsedBehavior;
       menuScope?: NavigationMenuScope;
+      item?: NavigationCollapsedItemConfig;
     };
+    hidden?: NavigationHiddenConfig;
   };
   rail?: {
     variant?: NavigationRailVariant;
+    /** 固定条尺寸；缺省跟随 Provider size */
+    size?: NavigationSize;
     item?: Partial<NavigationItemAppearanceConfig>;
     dock?: Partial<NavigationDockConfig>;
   };
@@ -288,12 +356,18 @@ export interface NavigationConfig {
     overlay?: { size?: NavigationSize };
   };
   primaryPanel?: {
+    /** 一级浮层尺寸；缺省取 interaction.overlay.size，再缺省跟随 Provider size */
+    size?: NavigationSize;
     width?: string;
     item?: Partial<NavigationItemAppearanceConfig>;
   };
   secondaryPanel?: {
     variant?: SecondaryPanelVariant;
+    /** 二级浮层尺寸；缺省取 interaction.overlay.size，再缺省跟随 Provider size */
+    size?: NavigationSize;
     width?: string;
+    /** 浮层内菜单结构，默认 tree */
+    presentation?: NavigationSecondaryPanelPresentation;
     item?: Partial<NavigationItemAppearanceConfig>;
   };
   appearance?: {
@@ -303,6 +377,8 @@ export interface NavigationConfig {
     density?: NavigationDensity;
     iconScope?: NavigationIconScope;
     indicatorSide?: NavigationIndicatorSide;
+    /** 名称行数：1 单行截断；2 双行截断，默认 1 */
+    labelLines?: 1 | 2;
   };
   responsive?: { mobile?: NavigationMobileMode; tablet?: boolean };
 }
