@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom';
 
 import { cn } from '../../../lib/utils.js';
 import { Popover, PopoverContent } from '../../popover.js';
+import { navigationAppearanceDataProps } from '../appearance.js';
 import { NavigationAccordionMenu } from '../menus/accordion.js';
 import { NavigationMenuItem } from '../menus/menu-item.js';
 import { NavigationTreeMenu } from '../menus/tree.js';
@@ -105,7 +106,11 @@ export function NavigationSecondaryOverlay({
           data-variant="card"
           data-size={overlaySize}
           data-density={config.appearance.density}
+          {...navigationAppearanceDataProps(config)}
           aria-labelledby={titleId}
+          // 悬停触发：进入面板取消关闭，离开后按 closeDelay 关闭
+          onPointerEnter={actions.cancelOverlayClose}
+          onPointerLeave={actions.scheduleOverlayClose}
           style={{
             width: config.secondaryPanel.width ?? 'var(--navigation-panel-width)',
           }}
@@ -146,9 +151,13 @@ export function NavigationSecondaryOverlay({
       data-variant="full-height"
       data-size={overlaySize}
       data-density={config.appearance.density}
+      {...navigationAppearanceDataProps(config)}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
+      // 悬停触发：进入面板取消关闭，离开后按 closeDelay 关闭
+      onPointerEnter={actions.cancelOverlayClose}
+      onPointerLeave={actions.scheduleOverlayClose}
       style={{
         top: rect.top,
         height: rect.height,

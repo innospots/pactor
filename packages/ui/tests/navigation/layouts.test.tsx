@@ -259,32 +259,29 @@ describe('Expanded 布局', () => {
     renderExpanded({ navigation: { appearance: { density: 'compact' } } });
     const nav = screen.getByRole('navigation');
     expect(nav.getAttribute('data-density')).toBe('compact');
-    expect(nav.getAttribute('data-size')).toBe('middle');
+    expect(nav.getAttribute('data-size')).toBe('md');
   });
 
   it('expanded.size / collapsed.size 独立配置，缺省跟随 Provider size', () => {
-    renderExpanded({ navigation: { expanded: { size: 'large' } } });
-    expect(screen.getByRole('navigation').getAttribute('data-size')).toBe(
-      'large',
+    renderExpanded({ navigation: { expanded: { size: 'lg' } } });
+    expect(screen.getByRole('navigation').getAttribute('data-size')).toBe('lg',
     );
     cleanup();
 
     // 展开态配了 large、收起态未配：收起时回退 Provider size（middle）
     renderExpanded({
-      navigation: { expanded: { size: 'large' } },
+      navigation: { expanded: { size: 'lg' } },
       displayState: 'collapsed',
     });
-    expect(screen.getByRole('navigation').getAttribute('data-size')).toBe(
-      'middle',
+    expect(screen.getByRole('navigation').getAttribute('data-size')).toBe('md',
     );
     cleanup();
 
     renderExpanded({
-      navigation: { expanded: { size: 'large', collapsed: { size: 'small' } } },
+      navigation: { expanded: { size: 'lg', collapsed: { size: 'sm' } } },
       displayState: 'collapsed',
     });
-    expect(screen.getByRole('navigation').getAttribute('data-size')).toBe(
-      'small',
+    expect(screen.getByRole('navigation').getAttribute('data-size')).toBe('sm',
     );
   });
 
@@ -389,13 +386,13 @@ describe('Rail 布局', () => {
     renderRail();
     expect(
       screen.getByRole('navigation', { name: '主导航' }).getAttribute('data-size'),
-    ).toBe('middle');
+    ).toBe('md');
     cleanup();
 
-    renderRail({ navigation: { rail: { size: 'large' } } });
+    renderRail({ navigation: { rail: { size: 'lg' } } });
     expect(
       screen.getByRole('navigation', { name: '主导航' }).getAttribute('data-size'),
-    ).toBe('large');
+    ).toBe('lg');
   });
 
   it('dock：卡片容器，高度自适应且 Footer 可访问', () => {
@@ -406,7 +403,9 @@ describe('Rail 布局', () => {
     expect(nav.style.margin).toBe('12px');
     expect(nav.style.maxHeight).toBe('calc(90% - 24px)');
     expect(nav.style.alignSelf).toBe('center');
-    expect(nav.className).toContain('rounded-xl');
+    // 圆角 / 阴影走 data 属性（样式见 styles.css 的 data-dock-radius/shadow 规则）
+    expect(nav.getAttribute('data-dock-radius')).toBe('lg');
+    expect(nav.getAttribute('data-dock-shadow')).toBe('lg');
     expect(nav.className).not.toContain('h-full');
     expect(screen.getByText('用户')).toBeTruthy();
   });

@@ -67,28 +67,36 @@ function renderDslWithLocale(
 }
 
 describe('DSL Navigation 默认渲染', () => {
-  it('默认 Expanded / tree / middle，注册类型可直接使用', () => {
+  it('默认 Expanded / tree / md，注册类型可直接使用', () => {
     const { container } = renderDsl(
       navigationNode({ brand: { title: 'Pactor' } }),
     );
     const nav = screen.getByRole('navigation', { name: '主导航' });
     expect(nav.getAttribute('data-layout')).toBe('expanded');
-    expect(nav.getAttribute('data-size')).toBe('middle');
+    expect(nav.getAttribute('data-size')).toBe('md');
     expect(nav.getAttribute('data-state')).toBe('expanded');
     expect(container.querySelector('[data-slot="navigation-tree"]')).not.toBeNull();
     expect(screen.getByText('Pactor')).toBeTruthy();
     expect(screen.getByText('首页')).toBeTruthy();
   });
 
-  it('size 映射为导航根节点的 data-size', () => {
-    const sizes = ['small', 'middle', 'large'] as const;
-    for (const size of sizes) {
-      const { unmount } = renderDsl(navigationNode({ size }));
+  it('size（ControlSize）映射为导航五级尺寸档位的 data-size', () => {
+    const sizes = { small: 'sm', middle: 'md', large: 'lg' } as const;
+    for (const [size, expected] of Object.entries(sizes)) {
+      const { unmount } = renderDsl(
+        navigationNode({ size: size as 'small' | 'middle' | 'large' }),
+      );
       expect(
         screen.getByRole('navigation').getAttribute('data-size'),
-      ).toBe(size);
+      ).toBe(expected);
       unmount();
     }
+    // 五级档位直通
+    const { unmount } = renderDsl(navigationNode({ size: 'xl' }));
+    expect(
+      screen.getByRole('navigation').getAttribute('data-size'),
+    ).toBe('xl');
+    unmount();
   });
 
   it('未提供 items / content 时 Body 为空且不报错', () => {
@@ -428,12 +436,16 @@ describe('DSL Navigation 底栏账户菜单', () => {
 describe('DSL Navigation 尺寸 / 皮肤 / 动效契约', () => {
   it('尺寸档位只控制宽度，密度由 data-density 独立控制并匹配设计规范', () => {
     const css = readStyles();
-    // 尺寸档位：面板 216 / 240 / 272，Rail 56 / 64 / 72
+    // 尺寸档位（五级，对齐设计规范 §08）：面板 192–304，图标条 48–80
     expect(css).toContain('--navigation-width-md: 15rem;');
     expect(css).toContain('--navigation-rail-width-md: 4rem;');
-    expect(css).toContain("[data-slot='navigation'][data-size='small']");
-    expect(css).toContain('--navigation-panel-width: var(--navigation-width-sm);');
-    expect(css).toContain('--navigation-panel-width: var(--navigation-width-lg);');
+    expect(css).toContain("[data-slot='navigation'][data-size='xs']");
+    expect(css).toContain("--navigation-panel-width: var(--navigation-width-xs);");
+    expect(css).toContain("--navigation-panel-width: var(--navigation-width-xl);");
+    // 图文上下 / 纯文字与图文左右分列取宽
+    expect(css).toContain('--navigation-rail-width-vertical-md: 5rem;');
+    expect(css).toContain('--navigation-rail-width-horizontal-md: 9rem;');
+    expect(css).toContain("[data-rail-direction='horizontal']");
     // 密度：normal 40px、compact 32px、comfortable 48px 行高
     expect(css).toContain('--navigation-row-height: 2.5rem;');
     expect(css).toContain("[data-slot='navigation'][data-density='compact']");

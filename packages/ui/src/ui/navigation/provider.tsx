@@ -1,8 +1,9 @@
 /**
  * 导航 context / Provider：把归一化配置、active 推导、持久布局状态、
  * 浮层状态与动作集中在一处。组件不订阅路由，也不做 i18n；路由由
- * `activePath` 驱动，文案由 `labels` 注入。浮层仅由点击展开，悬停只用于
- * 图标 tooltip 与打开态高亮。
+ * `activePath` 驱动，文案由 `labels` 注入。浮层默认点击展开；
+ * `interaction.trigger: 'hover'` 时悬停一级项按 `openDelay` 打开、
+ * 指针离开导航与浮层后按 `closeDelay` 关闭。
  */
 import {
   createContext,
@@ -40,13 +41,23 @@ import {
   writePersistedExpandedNodes,
 } from './state.js';
 import type {
+  NavigationAction,
+  NavigationActionMenu,
   NavigationConfig,
   NavigationDisplayState,
   NavigationItem,
   NavigationLabels,
   NavigationOverlayState,
+  NavigationProfile,
   NavigationSize,
 } from './types.js';
+
+/** 固定功能动作触发载荷（route 之外的动作统一回传宿主） */
+export interface NavigationActionPayload {
+  /** 动作资源 id（菜单项触发时为 `动作id/菜单项id`） */
+  id: string;
+  action: NavigationAction;
+}
 
 export interface NavigationActions {
   /** 设置持久布局状态（受控时只触发 onDisplayStateChange） */
@@ -64,6 +75,18 @@ export interface NavigationActions {
   ) => void;
   /** 关闭浮层（可选焦点回归触发项） */
   closeOverlay: (options?: { restoreFocus?: boolean }) => void;
+  /**
+   * 悬停触发：调度浮层打开（仅 trigger='hover' 且处于紧凑态生效）；
+   * 浮层已打开时切换模块取 min(openDelay, 50)，避免扫过中间项抖动
+   */
+  scheduleOverlayOpen: (
+    overlay: Exclude<NavigationOverlayState, 'closed'>,
+    moduleId?: string | null,
+  ) => void;
+  /** 悬停触发：closeDelay 后关闭浮层（同时取消待执行的打开） */
+  scheduleOverlayClose: () => void;
+  /** 悬停触发：取消待执行的关闭（指针进入导航 / 浮层面板时调用） */
+  cancelOverlayClose: () => void;
   /** 菜单项导航：绑定 onNavigate 时阻止默认跳转并回传 */
   navigate: (
     event: MouseEvent<HTMLElement>,
@@ -72,6 +95,12 @@ export interface NavigationActions {
   ) => void;
   /** 菜单项触发元素登记（Esc 关闭后焦点回归） */
   registerTrigger: (moduleId: string, element: HTMLElement | null) => void;
+  /** 打开固定功能菜单（自动关闭业务浮层与其他功能菜单） */
+  openActionMenu: (id: string) => void;
+  /** 关闭固定功能菜单 */
+  closeActionMenu: () => void;
+  /** 触发固定功能动作（type=action / 菜单项 action，回传宿主 onAction） */
+  triggerAction: (id: string, action: NavigationAction) => void;
 }
 
 export interface NavigationContextValue {
@@ -97,10 +126,21 @@ export interface NavigationContextValue {
   isActive: (id: string) => boolean;
   hasChildren: (id: string) => boolean;
   renderIcon?: (name: string) => ReactNode;
+  /** 固定功能动作资源（按 id 引用） */
+  actionResources: Readonly<Record<string, NavigationAction>>;
+  /** 固定功能菜单资源（menuRef 引用） */
+  actionMenus: Readonly<Record<string, NavigationActionMenu>>;
+  /** 个人信息（profile 动作触发内容） */
+  profile?: NavigationProfile;
+  /** 当前打开的固定功能菜单 id（与业务浮层互斥） */
+  openActionMenuId: string | null;
   actions: NavigationActions;
 }
 
 const NavigationContext = createContext<NavigationContextValue | null>(null);
+
+const EMPTY_ACTIONS: Readonly<Record<string, NavigationAction>> = {};
+const EMPTY_MENUS: Readonly<Record<string, NavigationActionMenu>> = {};
 
 export interface NavigationProviderProps {
   /** 导航资源树 */
@@ -109,7 +149,7 @@ export interface NavigationProviderProps {
   navigation?: NavigationConfig;
   /** 当前路径：组件据此推导 active，不订阅路由 */
   activePath?: string;
-  /** 尺寸档位（默认 middle） */
+  /** 尺寸档位（默认 md；DSL 层由 ControlSize 映射 small→sm / middle→md / large→lg） */
   size?: NavigationSize;
   /** UI 层文案（DSL 层必须注入 useI18n 结果） */
   labels?: Partial<NavigationLabels>;
@@ -123,6 +163,14 @@ export interface NavigationProviderProps {
   permissions?: readonly string[];
   /** 菜单项导航事件（提供时阻止原生跳转） */
   onNavigate?: (payload: { item: NavigationItem; route: string }) => void;
+  /** 固定功能动作资源（regions 的 ref 按 id 引用） */
+  actions?: Record<string, NavigationAction>;
+  /** 固定功能菜单资源（动作 menuRef / 菜单项 menuRef 引用） */
+  actionMenus?: Record<string, NavigationActionMenu>;
+  /** 个人信息（profile 动作触发内容） */
+  profile?: NavigationProfile;
+  /** 固定功能动作触发（route 之外的 action 统一回传） */
+  onAction?: (payload: NavigationActionPayload) => void;
   /** 图标渲染注入（UI 层不依赖 Icon 组件） */
   renderIcon?: (name: string) => ReactNode;
   children: ReactNode;
@@ -141,13 +189,17 @@ export function NavigationProvider({
   items: rawItems,
   navigation,
   activePath,
-  size = 'middle',
+  size = 'md',
   labels,
   displayState: controlledDisplayState,
   onDisplayStateChange,
   defaultState,
   permissions,
   onNavigate,
+  actions: actionResources,
+  actionMenus,
+  profile,
+  onAction,
   renderIcon,
   children,
 }: NavigationProviderProps) {
@@ -347,26 +399,114 @@ export function NavigationProvider({
     dispatch({ type: 'expandNodes', ids: [id] });
   }, []);
 
+  // 悬停触发计时器：打开 / 关闭各一个；点击路径与卸载时统一清理
+  const hoverOpenTimerRef = useRef<number | null>(null);
+  const hoverCloseTimerRef = useRef<number | null>(null);
+  const clearHoverTimers = useCallback(() => {
+    if (hoverOpenTimerRef.current !== null) {
+      window.clearTimeout(hoverOpenTimerRef.current);
+      hoverOpenTimerRef.current = null;
+    }
+    if (hoverCloseTimerRef.current !== null) {
+      window.clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = null;
+    }
+  }, []);
+  useEffect(() => clearHoverTimers, [clearHoverTimers]);
+
+  /** 悬停开合仅在 hover 触发且处于紧凑态（Rail 布局 / 收起态）时生效 */
+  const hoverOverlayEnabled = useCallback(
+    () =>
+      configRef.current.interaction.trigger === 'hover' &&
+      (configRef.current.layout === 'rail' ||
+        displayStateRef.current === 'collapsed'),
+    [],
+  );
+
+  const scheduleOverlayOpen = useCallback(
+    (
+      overlay: Exclude<NavigationOverlayState, 'closed'>,
+      moduleId: string | null = null,
+    ) => {
+      if (!hoverOverlayEnabled()) {
+        return;
+      }
+      const current = stateRef.current;
+      if (
+        current.overlayState === overlay &&
+        current.overlayModuleId === moduleId
+      ) {
+        // 已在目标浮层：仅取消待执行的关闭
+        if (hoverCloseTimerRef.current !== null) {
+          window.clearTimeout(hoverCloseTimerRef.current);
+          hoverCloseTimerRef.current = null;
+        }
+        return;
+      }
+      clearHoverTimers();
+      // 浮层已打开时切换模块用短延迟，避免指针扫过中间项时抖动
+      const openDelay = configRef.current.interaction.openDelay;
+      const delay =
+        current.overlayState !== 'closed' ? Math.min(openDelay, 50) : openDelay;
+      hoverOpenTimerRef.current = window.setTimeout(() => {
+        hoverOpenTimerRef.current = null;
+        if (!hoverOverlayEnabled()) {
+          return;
+        }
+        dispatch({ type: 'highlightModule', id: moduleId });
+        dispatch({ type: 'openOverlay', overlay, moduleId });
+      }, delay);
+    },
+    [clearHoverTimers, hoverOverlayEnabled],
+  );
+
+  const scheduleOverlayClose = useCallback(() => {
+    if (configRef.current.interaction.trigger !== 'hover') {
+      return;
+    }
+    if (
+      hoverOpenTimerRef.current === null &&
+      stateRef.current.overlayState === 'closed'
+    ) {
+      return;
+    }
+    clearHoverTimers();
+    hoverCloseTimerRef.current = window.setTimeout(() => {
+      hoverCloseTimerRef.current = null;
+      dispatch({ type: 'closeOverlay' });
+      dispatch({ type: 'highlightModule', id: null });
+    }, configRef.current.interaction.closeDelay);
+  }, [clearHoverTimers]);
+
+  const cancelOverlayClose = useCallback(() => {
+    if (hoverCloseTimerRef.current !== null) {
+      window.clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = null;
+    }
+  }, []);
+
   const openOverlay = useCallback(
     (
       overlay: Exclude<NavigationOverlayState, 'closed'>,
       moduleId: string | null = null,
     ) => {
+      clearHoverTimers();
       dispatch({ type: 'highlightModule', id: moduleId });
       dispatch({ type: 'openOverlay', overlay, moduleId });
     },
-    [],
+    [clearHoverTimers],
   );
 
   const closeOverlay = useCallback(
     (options?: { restoreFocus?: boolean }) => {
+      clearHoverTimers();
       dispatch({ type: 'closeOverlay' });
       dispatch({ type: 'highlightModule', id: null });
       if (options?.restoreFocus === true) {
         restoreFocus();
       }
     },
-    [restoreFocus],
+    [clearHoverTimers, restoreFocus],
   );
 
   const navigate = useCallback(
@@ -387,6 +527,7 @@ export function NavigationProvider({
         onNavigate({ item, route });
       }
       setNavigationVersion((version) => version + 1);
+      dispatch({ type: 'closeActionMenu' });
       if (configRef.current.interaction.closeOnSelect) {
         dispatch({ type: 'closeOverlay' });
         dispatch({ type: 'highlightModule', id: null });
@@ -394,6 +535,23 @@ export function NavigationProvider({
     },
     [onNavigate],
   );
+
+  const openActionMenu = useCallback((id: string) => {
+    dispatch({ type: 'openActionMenu', id });
+  }, []);
+
+  const closeActionMenu = useCallback(() => {
+    dispatch({ type: 'closeActionMenu' });
+  }, []);
+
+  const onActionRef = useRef(onAction);
+  onActionRef.current = onAction;
+  const triggerAction = useCallback((id: string, action: NavigationAction) => {
+    if (action.disabled === true) {
+      return;
+    }
+    onActionRef.current?.({ id, action });
+  }, []);
 
   const registerTrigger = useCallback(
     (moduleId: string, element: HTMLElement | null) => {
@@ -433,8 +591,14 @@ export function NavigationProvider({
       expandNode,
       openOverlay,
       closeOverlay,
+      scheduleOverlayOpen,
+      scheduleOverlayClose,
+      cancelOverlayClose,
       navigate,
       registerTrigger,
+      openActionMenu,
+      closeActionMenu,
+      triggerAction,
     }),
     [
       setDisplayState,
@@ -443,8 +607,14 @@ export function NavigationProvider({
       expandNode,
       openOverlay,
       closeOverlay,
+      scheduleOverlayOpen,
+      scheduleOverlayClose,
+      cancelOverlayClose,
       navigate,
       registerTrigger,
+      openActionMenu,
+      closeActionMenu,
+      triggerAction,
     ],
   );
 
@@ -469,6 +639,10 @@ export function NavigationProvider({
       isActive,
       hasChildren,
       renderIcon,
+      actionResources: actionResources ?? EMPTY_ACTIONS,
+      actionMenus: actionMenus ?? EMPTY_MENUS,
+      profile,
+      openActionMenuId: state.openActionMenuId,
       actions,
     }),
     [
@@ -484,6 +658,7 @@ export function NavigationProvider({
       state.highlightedModuleId,
       state.overlayState,
       state.overlayModuleId,
+      state.openActionMenuId,
       navigationVersion,
       domIdPrefix,
       expandedNodeIds,
@@ -491,6 +666,9 @@ export function NavigationProvider({
       isActive,
       hasChildren,
       renderIcon,
+      actionResources,
+      actionMenus,
+      profile,
       actions,
     ],
   );

@@ -1,7 +1,7 @@
 /**
  * 导航配置归一化：
- * - 所有字段补默认值（Expanded / tree / middle / expand-secondary / card；
- *   trigger / delay 为废弃兼容字段，不再影响交互）
+ * - 所有字段补默认值（Expanded / tree / md / click / expand-secondary / card；
+ *   openDelay 150ms / closeDelay 250ms 仅在 trigger='hover' 时生效）
  * - 忽略未知字段（只读取已知键）
  * - 非法枚举 / 非数值回退默认值，并合并为一次 console.warn
  * - `visible: false` 的项连同子孙过滤，`order` 稳定排序；可选权限过滤与
@@ -11,6 +11,7 @@ import type {
   NavigationConfig,
   NavigationItem,
   NavigationItemType,
+  NavigationRegionNode,
   NavigationSize,
   NormalizedNavigationConfig,
 } from './types.js';
@@ -66,8 +67,13 @@ const ACCORDION_STYLES = ['plain', 'card', 'divider'] as const;
 const GROUP_STYLES = ['plain', 'divider', 'card', 'hidden'] as const;
 const CONTROL_POSITIONS = ['header', 'footer', 'edge', 'external'] as const;
 const MOBILE_MODES = ['drawer', 'inline'] as const;
-const SIZES = ['small', 'middle', 'large'] as const;
+const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 const DOCK_ALIGNS = ['start', 'center', 'end'] as const;
+const BACKGROUNDS = ['surface', 'subtle', 'transparent', 'brand', 'glass'] as const;
+const RADII = ['none', 'sm', 'md', 'lg', 'xl', 'full'] as const;
+const SHADOWS = ['none', 'sm', 'md', 'lg', 'xl'] as const;
+const PAGE_NAV_POSITIONS = ['none', 'sidebar', 'top'] as const;
+const REGION_DISPLAYS = ['icon', 'icon-label', 'label', 'avatar', 'name', 'full'] as const;
 
 /** 默认配置（归一化基准；与设计文档默认一致） */
 export const defaultNavigationConfig: NormalizedNavigationConfig = {
@@ -113,10 +119,13 @@ export const defaultNavigationConfig: NormalizedNavigationConfig = {
       padding: 8,
       gap: 6,
       maxHeight: '90%',
+      radius: 'lg',
+      shadow: 'lg',
+      reserve: true,
     },
   },
   interaction: {
-    trigger: 'hover',
+    trigger: 'click',
     behavior: 'expand-secondary',
     openDelay: 150,
     closeDelay: 250,
@@ -139,6 +148,14 @@ export const defaultNavigationConfig: NormalizedNavigationConfig = {
     iconScope: 'all',
     indicatorSide: 'left',
     labelLines: 1,
+    background: 'surface',
+    itemRadius: 'md',
+  },
+  regions: {},
+  pageNavigation: {
+    position: 'none',
+    presentation: 'tree',
+    collapsible: false,
   },
   responsive: { mobile: 'drawer', tablet: false },
 };
@@ -193,13 +210,101 @@ function pickOptionalEnum<T extends string | number>(
   return pickEnum(value, allowed, fallback, path, issues);
 }
 
-/** 尺寸档位：未设置时保留 undefined（跟随 Provider size），非法值回退 middle 并告警 */
+/** 尺寸档位：未设置时保留 undefined（跟随 Provider size），非法值回退 md 并告警 */
 function pickSize(
   value: unknown,
   path: string,
   issues: string[],
 ): NavigationSize | undefined {
-  return pickOptionalEnum(value, SIZES, 'middle', path, issues);
+  return pickOptionalEnum(value, SIZES, 'md', path, issues);
+}
+
+/** 归一化区域节点：非法节点丢弃并告警；layout 递归，ref/display/flex 校验 */
+function normalizeRegionNodes(
+  nodes: unknown,
+  path: string,
+  issues: string[],
+): NavigationRegionNode[] | undefined {
+  if (nodes === undefined) {
+    return undefined;
+  }
+  if (!Array.isArray(nodes)) {
+    issues.push(`${path}=${JSON.stringify(nodes)}`);
+    return undefined;
+  }
+  const out: NavigationRegionNode[] = [];
+  nodes.forEach((node, index) => {
+    const nodePath = `${path}[${index}]`;
+    if (node === null || typeof node !== 'object') {
+      issues.push(`${nodePath}=${JSON.stringify(node)}`);
+      return;
+    }
+    if ('divider' in node && (node as { divider: unknown }).divider === true) {
+      out.push({ divider: true });
+      return;
+    }
+    if ('layout' in node) {
+      const layout = (node as { layout: unknown }).layout;
+      if (layout !== 'row' && layout !== 'column') {
+        issues.push(`${nodePath}.layout=${JSON.stringify(layout)}`);
+        return;
+      }
+      const items = normalizeRegionNodes(
+        (node as { items?: unknown }).items,
+        `${nodePath}.items`,
+        issues,
+      );
+      if (items === undefined || items.length === 0) {
+        return;
+      }
+      out.push({ layout, items });
+      return;
+    }
+    if ('ref' in node && typeof (node as { ref: unknown }).ref === 'string') {
+      const ref = (node as { ref: string }).ref;
+      const display = pickOptionalEnum(
+        (node as { display?: unknown }).display,
+        REGION_DISPLAYS,
+        'icon',
+        `${nodePath}.display`,
+        issues,
+      );
+      const rawFlex = (node as { flex?: unknown }).flex;
+      const flex =
+        typeof rawFlex === 'number' && Number.isFinite(rawFlex) && rawFlex > 0
+          ? rawFlex
+          : undefined;
+      if (rawFlex !== undefined && flex === undefined) {
+        issues.push(`${nodePath}.flex=${JSON.stringify(rawFlex)}`);
+      }
+      out.push(display === undefined && flex === undefined ? { ref } : { ref, display, flex });
+      return;
+    }
+    issues.push(`${nodePath}=${JSON.stringify(node)}`);
+  });
+  return out;
+}
+
+/** 归一化单个区域配置：整体非法时丢弃并告警 */
+function normalizeRegionConfig(
+  region: unknown,
+  path: string,
+  issues: string[],
+): { expanded?: NavigationRegionNode[]; collapsed?: NavigationRegionNode[] } | undefined {
+  if (region === undefined) {
+    return undefined;
+  }
+  if (region === null || typeof region !== 'object') {
+    issues.push(`${path}=${JSON.stringify(region)}`);
+    return undefined;
+  }
+  const value = region as { expanded?: unknown; collapsed?: unknown };
+  const expanded = normalizeRegionNodes(value.expanded, `${path}.expanded`, issues);
+  const collapsed = normalizeRegionNodes(value.collapsed, `${path}.collapsed`, issues);
+  if (expanded === undefined && collapsed === undefined) {
+    return undefined;
+  }
+  return { expanded, collapsed };
 }
 
 function pickBoolean(
@@ -494,6 +599,26 @@ export function normalizeNavigationConfig(
           'rail.dock.maxHeight',
           issues,
         ) as string,
+        radius: pickEnum(
+          c.rail?.dock?.radius,
+          RADII,
+          defaultNavigationConfig.rail.dock.radius,
+          'rail.dock.radius',
+          issues,
+        ),
+        shadow: pickEnum(
+          c.rail?.dock?.shadow,
+          SHADOWS,
+          defaultNavigationConfig.rail.dock.shadow,
+          'rail.dock.shadow',
+          issues,
+        ),
+        reserve: pickBoolean(
+          c.rail?.dock?.reserve,
+          defaultNavigationConfig.rail.dock.reserve,
+          'rail.dock.reserve',
+          issues,
+        ),
       },
     },
     interaction: {
@@ -635,6 +760,61 @@ export function normalizeNavigationConfig(
         LABEL_LINES,
         defaultNavigationConfig.appearance.labelLines,
         'appearance.labelLines',
+        issues,
+      ),
+      background: pickEnum(
+        appearance.background,
+        BACKGROUNDS,
+        defaultNavigationConfig.appearance.background,
+        'appearance.background',
+        issues,
+      ),
+      itemRadius: pickEnum(
+        appearance.itemRadius,
+        RADII,
+        defaultNavigationConfig.appearance.itemRadius,
+        'appearance.itemRadius',
+        issues,
+      ),
+      iconSize: pickOptionalEnum(
+        appearance.iconSize,
+        SIZES,
+        'md',
+        'appearance.iconSize',
+        issues,
+      ),
+      fontSize: pickOptionalEnum(
+        appearance.fontSize,
+        SIZES,
+        'md',
+        'appearance.fontSize',
+        issues,
+      ),
+    },
+    regions: {
+      header: normalizeRegionConfig(c.regions?.header, 'regions.header', issues),
+      footer: normalizeRegionConfig(c.regions?.footer, 'regions.footer', issues),
+    },
+    pageNavigation: {
+      position: pickEnum(
+        c.pageNavigation?.position,
+        PAGE_NAV_POSITIONS,
+        defaultNavigationConfig.pageNavigation.position,
+        'pageNavigation.position',
+        issues,
+      ),
+      presentation: pickEnum(
+        c.pageNavigation?.presentation,
+        SECONDARY_PRESENTATIONS,
+        defaultNavigationConfig.pageNavigation.presentation,
+        'pageNavigation.presentation',
+        issues,
+      ),
+      size: pickSize(c.pageNavigation?.size, 'pageNavigation.size', issues),
+      collapsible: pickBoolean(
+        c.pageNavigation?.collapsible,
+        defaultNavigationConfig.pageNavigation.collapsible,
+        'pageNavigation.collapsible',
         issues,
       ),
     },

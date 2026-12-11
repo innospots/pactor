@@ -25,6 +25,7 @@ export {
   useNavigation,
 } from './provider.js';
 export type {
+  NavigationActionPayload,
   NavigationActions,
   NavigationContextValue,
   NavigationProviderProps,
@@ -33,9 +34,22 @@ export { NavigationRoot } from './root.js';
 export type { NavigationRootProps } from './root.js';
 export { NavigationShell } from './shell.js';
 export type { NavigationShellProps } from './shell.js';
+export { NavigationRegion } from './regions/region-renderer.js';
+export type { NavigationRegionProps } from './regions/region-renderer.js';
+export { NavigationActionItem } from './actions/action-item.js';
+export type { NavigationActionItemProps } from './actions/action-item.js';
+export { NavigationPageNavigation } from './secondary/page-navigation.js';
+export type { NavigationPageNavigationProps } from './secondary/page-navigation.js';
 export type {
   NavigationAccordionMode,
+  NavigationAction,
+  NavigationActionMenu,
+  NavigationActionMenuGroup,
+  NavigationActionMenuItem,
+  NavigationActionMenuPlacement,
+  NavigationActionType,
   NavigationActiveStyle,
+  NavigationBackground,
   NavigationCollapseConfig,
   NavigationCollapseControlConfig,
   NavigationCollapseControlPosition,
@@ -59,10 +73,17 @@ export type {
   NavigationMobileMode,
   NavigationOverlayConfig,
   NavigationOverlayState,
+  NavigationPageNavigationConfig,
   NavigationParentAction,
   NavigationPresentationConfig,
+  NavigationProfile,
+  NavigationRadius,
   NavigationRailVariant,
+  NavigationRegionConfig,
+  NavigationRegionItemDisplay,
+  NavigationRegionNode,
   NavigationSecondaryPanelPresentation,
+  NavigationShadow,
   NavigationSize,
   NavigationStructure,
   NavigationTooltipMode,

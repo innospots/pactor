@@ -207,14 +207,14 @@ describe('Navigation 浮层', () => {
   it('expand-primary 浮层只展示一级菜单且不触发路由', async () => {
     const onNavigate = vi.fn();
     renderOverlays({
-      navigation: { interaction: { overlay: { size: 'large' } } },
+      navigation: { interaction: { overlay: { size: 'lg' } } },
       onNavigate,
     });
     fireEvent.click(screen.getByText('open-primary'));
 
     await waitFor(() => expect(panel('primary')).not.toBeNull());
     const primary = panel('primary')!;
-    expect(primary.getAttribute('data-size')).toBe('large');
+    expect(primary.getAttribute('data-size')).toBe('lg');
     expect(within(primary).getByText('模块一')).toBeTruthy();
     expect(within(primary).getByText('模块二')).toBeTruthy();
     expect(within(primary).queryByText('子一')).toBeNull();
@@ -224,20 +224,20 @@ describe('Navigation 浮层', () => {
   it('面板 size 优先于 interaction.overlay.size，缺省再跟随 Provider size', async () => {
     renderOverlays({
       navigation: {
-        interaction: { overlay: { size: 'large' } },
-        primaryPanel: { size: 'small' },
+        interaction: { overlay: { size: 'lg' } },
+        primaryPanel: { size: 'sm' },
       },
     });
     fireEvent.click(screen.getByText('open-primary'));
     await waitFor(() => expect(panel('primary')).not.toBeNull());
     // primaryPanel.size 覆盖 interaction.overlay.size
-    expect(panel('primary')!.getAttribute('data-size')).toBe('small');
+    expect(panel('primary')!.getAttribute('data-size')).toBe('sm');
     fireEvent.click(screen.getByText('close'));
 
     fireEvent.click(screen.getByText('open-secondary-m1'));
     await waitFor(() => expect(panel('secondary')).not.toBeNull());
     // secondaryPanel.size 未配置：回退 interaction.overlay.size
-    expect(panel('secondary')!.getAttribute('data-size')).toBe('large');
+    expect(panel('secondary')!.getAttribute('data-size')).toBe('lg');
   });
 
   it('secondaryPanel.presentation=list：平铺渲染、分组拆平且无展开指示', async () => {

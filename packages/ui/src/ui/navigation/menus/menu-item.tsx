@@ -305,7 +305,7 @@ export function NavigationMenuItem({
                 );
 
   const rowBase = cn(
-    'group/nav-item relative flex w-full min-w-0 cursor-pointer items-center gap-(--navigation-item-gap) rounded-md border border-transparent px-(--navigation-item-padding-x) text-start text-[length:var(--navigation-font-size)] leading-5 outline-none transition-colors select-none',
+    'group/nav-item relative flex w-full min-w-0 cursor-pointer items-center gap-(--navigation-item-gap) rounded-(--navigation-item-radius) border border-transparent px-(--navigation-item-padding-x) text-start text-[length:var(--navigation-font-size)] leading-5 outline-none transition-colors select-none',
     'h-(--navigation-row-height)',
     'focus-visible:ring-[3px] focus-visible:ring-ring',
     resolvedDirection === 'vertical' && showLabel
@@ -344,8 +344,23 @@ export function NavigationMenuItem({
           paddingInlineStart: `calc(${indent * depth}px + var(--navigation-item-padding-x))`,
         };
 
-  const handleActivate = (event: MouseEvent<HTMLElement>) => {
-    if (disabled) {
+  // 悬停触发（interaction.trigger='hover'）：进入一级项调度浮层开合；
+  // 悬停无浮层目标的项时，已打开的二级浮层调度关闭（与原型行为一致）
+  const handlePointerEnter =
+    variant === 'rail'
+      ? () => {
+          if (disabled) {
+            return;
+          }
+          if (overlayTarget !== null) {
+            actions.scheduleOverlayOpen(overlayTarget, item.id);
+          } else if (overlayState === 'secondary') {
+            actions.scheduleOverlayClose();
+          }
+        }
+      : undefined;
+
+  const handleActivate = (event: MouseEvent<HTMLElement>) => {    if (disabled) {
       event.preventDefault();
       return;
     }
@@ -426,6 +441,7 @@ export function NavigationMenuItem({
   const commonProps = {
     ...dataProps,
     'aria-current': current ? ('page' as const) : undefined,
+    onPointerEnter: handlePointerEnter,
   };
 
   // split：文字区域与展开箭头是两个独立焦点目标，箭头不触发导航

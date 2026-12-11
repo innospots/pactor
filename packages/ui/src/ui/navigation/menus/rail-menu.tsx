@@ -1,6 +1,7 @@
 /**
  * Rail 一级菜单：只渲染一级模块（图标 + Tooltip），子级交给浮层。
- * 浮层仅由点击展开（再次点击同一模块关闭）；悬停只显示 tooltip。
+ * 浮层默认点击展开（再次点击同一模块关闭）；
+ * `interaction.trigger='hover'` 时悬停按 openDelay/closeDelay 延迟开合。
  */
 import { cn } from '../../../lib/utils.js';
 import { useNavigation } from '../provider.js';
@@ -38,10 +39,22 @@ export function NavigationRailMenu({
   tooltip,
   menuScope,
 }: NavigationRailMenuProps) {
-  const { config, highlightedModuleId } = useNavigation();
+  const { actions, config, highlightedModuleId } = useNavigation();
   const resolvedDisplay = display ?? config.rail.item.display;
   const resolvedDirection = direction ?? config.rail.item.direction;
   const scope = menuScope ?? config.expanded.collapsed.menuScope;
+  // 一级自身展开 / 完整导航浮层：悬停菜单区任意位置即打开（与原型一致）；
+  // 二级浮层按一级项逐个调度（menu-item 的 pointerenter）
+  const resolvedOverlay =
+    overlayOnActivate === undefined
+      ? config.interaction.behavior === 'expand-primary'
+        ? 'primary'
+        : 'secondary'
+      : overlayOnActivate;
+  const handleBodyPointerEnter =
+    resolvedOverlay === 'primary' || resolvedOverlay === 'navigation'
+      ? () => actions.scheduleOverlayOpen(resolvedOverlay, null)
+      : undefined;
   const visibleItems = items.filter((item) => {
     if (item.type === 'group') {
       return false;
@@ -59,6 +72,7 @@ export function NavigationRailMenu({
       data-display={resolvedDisplay}
       data-direction={resolvedDirection}
       role="list"
+      onPointerEnter={handleBodyPointerEnter}
       className={cn(
         'flex w-full flex-col items-stretch gap-(--navigation-rail-gap)',
         className,

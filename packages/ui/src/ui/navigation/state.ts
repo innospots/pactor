@@ -21,6 +21,8 @@ export interface NavigationState {
   overlayState: NavigationOverlayState;
   /** 浮层对应的一级模块（primary / secondary 时存在） */
   overlayModuleId: string | null;
+  /** 当前打开的固定功能菜单（actionMenus 的 id）；与业务浮层互斥 */
+  openActionMenuId: string | null;
 }
 
 export type NavigationAction =
@@ -39,7 +41,9 @@ export type NavigationAction =
       overlay: Exclude<NavigationOverlayState, 'closed'>;
       moduleId: string | null;
     }
-  | { type: 'closeOverlay' };
+  | { type: 'closeOverlay' }
+  | { type: 'openActionMenu'; id: string }
+  | { type: 'closeActionMenu' };
 
 export function createInitialNavigationState(
   displayState: NavigationDisplayState,
@@ -51,6 +55,7 @@ export function createInitialNavigationState(
     highlightedModuleId: null,
     overlayState: 'closed',
     overlayModuleId: null,
+    openActionMenuId: null,
   };
 }
 
@@ -108,12 +113,31 @@ export function navigationReducer(
         ...state,
         overlayState: action.overlay,
         overlayModuleId: action.moduleId,
+        // 业务浮层与固定功能菜单互斥
+        openActionMenuId: null,
       };
     case 'closeOverlay':
       if (state.overlayState === 'closed' && state.overlayModuleId === null) {
         return state;
       }
       return { ...state, overlayState: 'closed', overlayModuleId: null };
+    case 'openActionMenu':
+      if (state.openActionMenuId === action.id) {
+        return state;
+      }
+      return {
+        ...state,
+        openActionMenuId: action.id,
+        // 功能菜单打开时关闭业务浮层与高亮
+        overlayState: 'closed',
+        overlayModuleId: null,
+        highlightedModuleId: null,
+      };
+    case 'closeActionMenu':
+      if (state.openActionMenuId === null) {
+        return state;
+      }
+      return { ...state, openActionMenuId: null };
     default:
       return state;
   }

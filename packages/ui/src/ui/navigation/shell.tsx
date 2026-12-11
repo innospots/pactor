@@ -25,6 +25,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '../sheet.js';
 import { NavigationExpandedLayout } from './layouts/expanded.js';
 import { useNavigation } from './provider.js';
 import { NavigationRoot } from './root.js';
+import { NavigationPageNavigation } from './secondary/page-navigation.js';
 import type { NavigationDisplayState } from './types.js';
 
 const TABLET_QUERY = '(min-width: 768px) and (max-width: 1024px)';
@@ -182,6 +183,10 @@ export function NavigationShell({
     );
   }
 
+  // 页面级二级导航：sidebar 位于导航与内容之间；top 位于内容上方。
+  // 组件内部按 activeModule 有无子菜单决定是否渲染。
+  const pageNavPosition = config.pageNavigation.position;
+
   return (
     <div
       data-slot="navigation-shell"
@@ -191,7 +196,15 @@ export function NavigationShell({
       <NavigationRoot header={header} footer={footer}>
         {navigationContent}
       </NavigationRoot>
-      {main}
+      {pageNavPosition === 'sidebar' ? <NavigationPageNavigation /> : null}
+      {pageNavPosition === 'top' ? (
+        <div className="flex min-w-0 flex-1 flex-col">
+          <NavigationPageNavigation />
+          {main}
+        </div>
+      ) : (
+        main
+      )}
     </div>
   );
 }

@@ -18,6 +18,8 @@ export const zhCN = {
   'pactor.navigation.closeOverlay': '关闭导航浮层',
   'pactor.navigation.toggle': '切换导航显示状态',
   'pactor.navigation.badgeCount': '{{count}} 条待处理',
+  'pactor.navigation.back': '返回',
+  'pactor.navigation.confirmAction': '确定要执行该操作吗？',
   'pactor.table.loading': '加载中…',
   'pactor.table.empty': '暂无数据',
   'pactor.table.selectAll': '全选',
