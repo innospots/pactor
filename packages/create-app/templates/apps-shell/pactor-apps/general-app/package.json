@@ -14,17 +14,17 @@
   },
   "dependencies": {
     "next": "16.3.5",
-    "pactor-app": "^1.74.0",
+    "pactor-app": "^1.75.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "@pactor-app/blocks": "^1.74.0",
-    "@pactor-app/cli": "^1.74.0",
-    "@pactor-app/i18n": "^1.74.0",
-    "@pactor-app/runtime": "^1.74.0",
-    "@pactor-app/ui": "^1.74.0",
+    "@pactor-app/blocks": "^1.75.0",
+    "@pactor-app/cli": "^1.75.0",
+    "@pactor-app/i18n": "^1.75.0",
+    "@pactor-app/runtime": "^1.75.0",
+    "@pactor-app/ui": "^1.75.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
