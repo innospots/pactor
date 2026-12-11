@@ -10,11 +10,13 @@
 import type { CSSProperties, ReactNode } from 'react';
 
 import { cn } from '../../../lib/utils.js';
+import { navigationAppearanceDataProps } from '../appearance.js';
 import { NavigationRailMenu } from '../menus/rail-menu.js';
 import { useNavigation } from '../provider.js';
 import { NavigationBody } from '../regions/body.js';
 import { NavigationFooter } from '../regions/footer.js';
 import { NavigationHeader } from '../regions/header.js';
+import { NavigationRegion } from '../regions/region-renderer.js';
 
 export interface NavigationRailLayoutProps {
   /** Header 额外内容（品牌、Logo） */
@@ -34,12 +36,17 @@ export function NavigationRailLayout({
   className,
   style,
 }: NavigationRailLayoutProps) {
-  const { config, items, labels, size } = useNavigation();
+  const { actions, config, items, labels, size } = useNavigation();
   const variant = config.rail.variant;
   const dock = config.rail.dock;
 
-  const hasHeader = header !== undefined && header !== null;
-  const hasFooter = footer !== undefined && footer !== null;
+  // regions 配置存在时由区域渲染器接管排列（Rail 使用 collapsed 列表）
+  const headerRegion = config.regions.header;
+  const footerRegion = config.regions.footer;
+  const hasHeader =
+    headerRegion !== undefined || (header !== undefined && header !== null);
+  const hasFooter =
+    footerRegion !== undefined || (footer !== undefined && footer !== null);
 
   const dockStyle =
     variant === 'dock'
@@ -57,29 +64,42 @@ export function NavigationRailLayout({
         } as CSSProperties)
       : undefined;
 
-  return (
+  const nav = (
     <nav
       data-slot="navigation"
       data-layout="rail"
       data-variant={variant}
+      data-dock-radius={variant === 'dock' ? dock.radius : undefined}
+      data-dock-shadow={variant === 'dock' ? dock.shadow : undefined}
       data-rail-display={config.rail.item.display}
+      data-rail-direction={config.rail.item.direction}
       data-density={config.appearance.density}
-      data-size={size}
+      data-size={config.rail.size ?? size}
+      {...navigationAppearanceDataProps(config)}
       // Rail 始终是图标条：UserMenu 的 sidebar 形态据此收成头像圆钮
       data-collapsible="icon"
       aria-label={labels.label}
       tabIndex={-1}
+      // 悬停触发：离开导航调度浮层关闭；重新进入取消关闭
+      onPointerEnter={actions.cancelOverlayClose}
+      onPointerLeave={actions.scheduleOverlayClose}
       className={cn(
         'group relative flex w-(--navigation-rail-width-value) shrink-0 flex-col overflow-hidden bg-(--navigation-background) text-(--navigation-foreground)',
         variant === 'full-height'
           ? 'h-full border-e border-(--navigation-border)'
-          : 'rounded-xl border border-(--navigation-border) shadow-lg',
+          : 'border border-(--navigation-border)',
         className,
       )}
       style={{ ...dockStyle, ...style }}
     >
       {hasHeader ? (
-        <NavigationHeader>{header}</NavigationHeader>
+        <NavigationHeader>
+          {headerRegion !== undefined ? (
+            <NavigationRegion area="header" reserved={{ brand: header }} />
+          ) : (
+            header
+          )}
+        </NavigationHeader>
       ) : null}
 
       <NavigationBody className="py-2">
@@ -93,8 +113,28 @@ export function NavigationRailLayout({
       </NavigationBody>
 
       {hasFooter ? (
-        <NavigationFooter>{footer}</NavigationFooter>
+        <NavigationFooter>
+          {footerRegion !== undefined ? (
+            <NavigationRegion area="footer" reserved={{ content: footer }} />
+          ) : (
+            footer
+          )}
+        </NavigationFooter>
       ) : null}
     </nav>
   );
+
+  // reserve: false → 完全悬浮：占位零宽度，内容区铺满宿主宽度
+  if (variant === 'dock' && !dock.reserve) {
+    return (
+      <div
+        data-slot="navigation-dock-float"
+        className="relative z-10 w-0 shrink-0 self-stretch overflow-visible"
+      >
+        <div className="absolute inset-y-0 start-0 flex items-center">{nav}</div>
+      </div>
+    );
+  }
+
+  return nav;
 }

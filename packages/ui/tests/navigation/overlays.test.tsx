@@ -207,18 +207,67 @@ describe('Navigation 浮层', () => {
   it('expand-primary 浮层只展示一级菜单且不触发路由', async () => {
     const onNavigate = vi.fn();
     renderOverlays({
-      navigation: { interaction: { overlay: { size: 'large' } } },
+      navigation: { interaction: { overlay: { size: 'lg' } } },
       onNavigate,
     });
     fireEvent.click(screen.getByText('open-primary'));
 
     await waitFor(() => expect(panel('primary')).not.toBeNull());
     const primary = panel('primary')!;
-    expect(primary.getAttribute('data-size')).toBe('large');
+    expect(primary.getAttribute('data-size')).toBe('lg');
     expect(within(primary).getByText('模块一')).toBeTruthy();
     expect(within(primary).getByText('模块二')).toBeTruthy();
     expect(within(primary).queryByText('子一')).toBeNull();
     expect(onNavigate).not.toHaveBeenCalled();
+  });
+
+  it('面板 size 优先于 interaction.overlay.size，缺省再跟随 Provider size', async () => {
+    renderOverlays({
+      navigation: {
+        interaction: { overlay: { size: 'lg' } },
+        primaryPanel: { size: 'sm' },
+      },
+    });
+    fireEvent.click(screen.getByText('open-primary'));
+    await waitFor(() => expect(panel('primary')).not.toBeNull());
+    // primaryPanel.size 覆盖 interaction.overlay.size
+    expect(panel('primary')!.getAttribute('data-size')).toBe('sm');
+    fireEvent.click(screen.getByText('close'));
+
+    fireEvent.click(screen.getByText('open-secondary-m1'));
+    await waitFor(() => expect(panel('secondary')).not.toBeNull());
+    // secondaryPanel.size 未配置：回退 interaction.overlay.size
+    expect(panel('secondary')!.getAttribute('data-size')).toBe('lg');
+  });
+
+  it('secondaryPanel.presentation=list：平铺渲染、分组拆平且无展开指示', async () => {
+    renderOverlays({
+      navigation: { secondaryPanel: { presentation: 'list' } },
+    });
+    fireEvent.click(screen.getByText('open-secondary-m1'));
+    await waitFor(() => expect(panel('secondary')).not.toBeNull());
+    const body = panel('secondary')!.querySelector(
+      '[data-slot=navigation-panel-body]',
+    )!;
+    expect(body.getAttribute('data-presentation')).toBe('list');
+    expect(body.querySelector('[data-slot=navigation-tree]')).toBeNull();
+    expect(body.querySelector('[data-expand-icon]')).toBeNull();
+    expect(within(body as HTMLElement).getByText('子一')).toBeTruthy();
+  });
+
+  it('secondaryPanel.presentation=accordion：渲染手风琴结构', async () => {
+    renderOverlays({
+      navigation: { secondaryPanel: { presentation: 'accordion' } },
+    });
+    fireEvent.click(screen.getByText('open-secondary-m1'));
+    await waitFor(() => expect(panel('secondary')).not.toBeNull());
+    const body = panel('secondary')!.querySelector(
+      '[data-slot=navigation-panel-body]',
+    )!;
+    expect(body.getAttribute('data-presentation')).toBe('accordion');
+    expect(
+      body.querySelector('[data-slot=navigation-accordion]'),
+    ).not.toBeNull();
   });
 
   it('收起态完整菜单浮层渲染与展开态一致的菜单', async () => {

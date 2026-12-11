@@ -33,6 +33,11 @@ export function NavigationCollapseControl({
   const collapsed = displayState === 'collapsed';
   const control = config.expanded.collapse.control;
   const resolvedPosition = position ?? control.position;
+
+  // external：控制完全由宿主在导航外渲染（经 actions.toggleDisplayState 驱动）
+  if (resolvedPosition === 'external' || !config.expanded.collapse.enabled) {
+    return null;
+  }
   const state = collapsed ? control.collapsed : control.expanded;
 
   const accessibleLabel =

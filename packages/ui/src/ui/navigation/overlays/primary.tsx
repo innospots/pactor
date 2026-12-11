@@ -6,6 +6,7 @@
 import { createPortal } from 'react-dom';
 
 import { cn } from '../../../lib/utils.js';
+import { navigationAppearanceDataProps } from '../appearance.js';
 import { NavigationMenuItem } from '../menus/menu-item.js';
 import { useNavigation } from '../provider.js';
 import { useNavigationRect } from './shared.js';
@@ -17,7 +18,7 @@ export interface NavigationPrimaryOverlayProps {
 export function NavigationPrimaryOverlay({
   className,
 }: NavigationPrimaryOverlayProps) {
-  const { config, domIdPrefix, items, labels, overlayState, size } =
+  const { actions, config, domIdPrefix, items, labels, overlayState, size } =
     useNavigation();
   const active = overlayState === 'primary';
   const rect = useNavigationRect(active);
@@ -26,7 +27,8 @@ export function NavigationPrimaryOverlay({
     return null;
   }
 
-  const overlaySize = config.interaction.overlay.size ?? size;
+  const overlaySize =
+    config.primaryPanel.size ?? config.interaction.overlay.size ?? size;
 
   return createPortal(
     <div
@@ -35,8 +37,12 @@ export function NavigationPrimaryOverlay({
       data-overlay="primary"
       data-size={overlaySize}
       data-density={config.appearance.density}
+      {...navigationAppearanceDataProps(config)}
       role="dialog"
       aria-label={labels.label}
+      // 悬停触发：进入面板取消关闭，离开后按 closeDelay 关闭
+      onPointerEnter={actions.cancelOverlayClose}
+      onPointerLeave={actions.scheduleOverlayClose}
       style={{
         top: rect.top,
         height: rect.height,

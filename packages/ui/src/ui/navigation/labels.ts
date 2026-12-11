@@ -16,6 +16,8 @@ export const defaultNavigationLabels: NavigationLabels = {
   closeOverlay: 'Close navigation overlay',
   toggle: 'Toggle navigation display',
   badgeCount: '{{count}} pending',
+  back: 'Back',
+  confirmAction: 'Are you sure you want to continue?',
 };
 
 /** 合并宿主注入的文案（未提供字段回退英文缺省） */

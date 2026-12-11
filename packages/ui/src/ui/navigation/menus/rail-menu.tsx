@@ -1,6 +1,7 @@
 /**
  * Rail 一级菜单：只渲染一级模块（图标 + Tooltip），子级交给浮层。
- * 浮层仅由点击展开（再次点击同一模块关闭）；悬停只显示 tooltip。
+ * 浮层默认点击展开（再次点击同一模块关闭）；
+ * `interaction.trigger='hover'` 时悬停按 openDelay/closeDelay 延迟开合。
  */
 import { cn } from '../../../lib/utils.js';
 import { useNavigation } from '../provider.js';
@@ -10,6 +11,7 @@ import type {
   NavigationItemDisplayDirection,
   NavigationMenuScope,
   NavigationOverlayState,
+  NavigationTooltipMode,
 } from '../types.js';
 import { NavigationMenuItem } from './menu-item.js';
 
@@ -22,6 +24,8 @@ export interface NavigationRailMenuProps {
   display?: NavigationItemDisplay;
   /** 排列方向（缺省取 rail.item.direction） */
   direction?: NavigationItemDisplayDirection;
+  /** Tooltip 模式（缺省 auto：仅图标时显示） */
+  tooltip?: NavigationTooltipMode;
   /** 菜单范围：仅模块 / 全部根级项（缺省取 collapsed.menuScope） */
   menuScope?: NavigationMenuScope;
 }
@@ -32,12 +36,25 @@ export function NavigationRailMenu({
   overlayOnActivate,
   display,
   direction,
+  tooltip,
   menuScope,
 }: NavigationRailMenuProps) {
-  const { config, highlightedModuleId } = useNavigation();
+  const { actions, config, highlightedModuleId } = useNavigation();
   const resolvedDisplay = display ?? config.rail.item.display;
   const resolvedDirection = direction ?? config.rail.item.direction;
   const scope = menuScope ?? config.expanded.collapsed.menuScope;
+  // 一级自身展开 / 完整导航浮层：悬停菜单区任意位置即打开（与原型一致）；
+  // 二级浮层按一级项逐个调度（menu-item 的 pointerenter）
+  const resolvedOverlay =
+    overlayOnActivate === undefined
+      ? config.interaction.behavior === 'expand-primary'
+        ? 'primary'
+        : 'secondary'
+      : overlayOnActivate;
+  const handleBodyPointerEnter =
+    resolvedOverlay === 'primary' || resolvedOverlay === 'navigation'
+      ? () => actions.scheduleOverlayOpen(resolvedOverlay, null)
+      : undefined;
   const visibleItems = items.filter((item) => {
     if (item.type === 'group') {
       return false;
@@ -55,6 +72,7 @@ export function NavigationRailMenu({
       data-display={resolvedDisplay}
       data-direction={resolvedDirection}
       role="list"
+      onPointerEnter={handleBodyPointerEnter}
       className={cn(
         'flex w-full flex-col items-stretch gap-(--navigation-rail-gap)',
         className,
@@ -68,6 +86,7 @@ export function NavigationRailMenu({
               display={resolvedDisplay}
               direction={resolvedDirection}
               compactLabel={resolvedDisplay === 'icon'}
+              tooltipMode={tooltip}
               variant="rail"
               overlayOnActivate={overlayOnActivate}
               showExpandIndicator={false}

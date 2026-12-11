@@ -42,6 +42,9 @@ function Probe() {
       <span data-testid="expanded">
         {[...nav.expandedNodeIds].sort().join(',')}
       </span>
+      <span data-testid="items">
+        {nav.items.map((item) => item.id).join(',')}
+      </span>
       <button
         onClick={(event) => nav.actions.navigate(event, ITEMS[0]!, '/a/b')}
       >
@@ -75,6 +78,7 @@ interface RenderOptions {
   displayState?: 'expanded' | 'collapsed' | 'hidden';
   defaultState?: 'expanded' | 'collapsed' | 'hidden';
   onDisplayStateChange?: (state: 'expanded' | 'collapsed' | 'hidden') => void;
+  permissions?: readonly string[];
   remember?: boolean;
   persistKey?: string;
 }
@@ -87,6 +91,7 @@ function renderProvider(options: RenderOptions = {}) {
     displayState,
     defaultState,
     onDisplayStateChange,
+    permissions,
     remember = false,
     persistKey,
   } = options;
@@ -104,6 +109,7 @@ function renderProvider(options: RenderOptions = {}) {
       displayState={displayState}
       defaultState={defaultState}
       onDisplayStateChange={onDisplayStateChange}
+      permissions={permissions}
     >
       <Probe />
     </NavigationProvider>,
@@ -195,6 +201,66 @@ describe('NavigationProvider', () => {
     first.unmount();
     renderProvider({ remember: true, persistKey: 'admin' });
     expect(text('state')).toBe('collapsed');
+  });
+
+  it('config collapse.defaultState 作为初始状态；prop defaultState 优先', () => {
+    renderProvider({
+      navigation: { expanded: { collapse: { defaultState: 'collapsed' } } },
+    });
+    expect(text('state')).toBe('collapsed');
+    cleanup();
+
+    renderProvider({
+      navigation: { expanded: { collapse: { defaultState: 'collapsed' } } },
+      defaultState: 'expanded',
+    });
+    expect(text('state')).toBe('expanded');
+  });
+
+  it('collapse.target=hidden 时 toggle 在展开与隐藏之间切换', () => {
+    renderProvider({
+      navigation: { expanded: { collapse: { target: 'hidden' } } },
+    });
+    fireEvent.click(screen.getByText('toggle'));
+    expect(text('state')).toBe('hidden');
+    fireEvent.click(screen.getByText('toggle'));
+    expect(text('state')).toBe('expanded');
+  });
+
+  it('remember 时节点展开集合持久化并在重挂载后恢复', () => {
+    const first = renderProvider({
+      remember: true,
+      persistKey: 'nodes',
+      activePath: '/a/b',
+    });
+    expect(text('expanded')).toBe('m1');
+    expect(
+      window.localStorage.getItem('pactor.navigation:nodes:nodes'),
+    ).toBe('["m1"]');
+    first.unmount();
+
+    // 无 activePath 时默认展开为空，持久化集合优先恢复
+    renderProvider({ remember: true, persistKey: 'nodes' });
+    expect(text('expanded')).toBe('m1');
+  });
+
+  it('permissions 过滤未授权菜单项（含子孙）', () => {
+    renderProvider({
+      items: [
+        { id: 'a', label: 'A', route: '/a', permission: 'perm.a' },
+        {
+          id: 'b',
+          type: 'module',
+          label: 'B',
+          children: [
+            { id: 'b1', label: 'B1', route: '/b/1' },
+            { id: 'b2', label: 'B2', route: '/b/2', permission: 'perm.b2' },
+          ],
+        },
+      ],
+      permissions: [],
+    });
+    expect(text('items')).toBe('b');
   });
 
   it('remember:false 不写 localStorage', () => {

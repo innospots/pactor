@@ -8,6 +8,7 @@
 import '../components/setup.js';
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { NavigationExpandedLayout } from '../../src/ui/navigation/layouts/expanded.js';
@@ -258,7 +259,79 @@ describe('Expanded 布局', () => {
     renderExpanded({ navigation: { appearance: { density: 'compact' } } });
     const nav = screen.getByRole('navigation');
     expect(nav.getAttribute('data-density')).toBe('compact');
-    expect(nav.getAttribute('data-size')).toBe('middle');
+    expect(nav.getAttribute('data-size')).toBe('md');
+  });
+
+  it('expanded.size / collapsed.size 独立配置，缺省跟随 Provider size', () => {
+    renderExpanded({ navigation: { expanded: { size: 'lg' } } });
+    expect(screen.getByRole('navigation').getAttribute('data-size')).toBe('lg',
+    );
+    cleanup();
+
+    // 展开态配了 large、收起态未配：收起时回退 Provider size（middle）
+    renderExpanded({
+      navigation: { expanded: { size: 'lg' } },
+      displayState: 'collapsed',
+    });
+    expect(screen.getByRole('navigation').getAttribute('data-size')).toBe('md',
+    );
+    cleanup();
+
+    renderExpanded({
+      navigation: { expanded: { size: 'lg', collapsed: { size: 'sm' } } },
+      displayState: 'collapsed',
+    });
+    expect(screen.getByRole('navigation').getAttribute('data-size')).toBe('sm',
+    );
+  });
+
+  it('collapse.enabled=false 或 control.position=external 时不渲染折叠控制', () => {
+    const first = renderExpanded({
+      navigation: { expanded: { collapse: { enabled: false } } },
+    });
+    expect(
+      first.container.querySelector('[data-slot=navigation-collapse-control]'),
+    ).toBeNull();
+    cleanup();
+
+    const second = renderExpanded({
+      navigation: {
+        expanded: { collapse: { control: { position: 'external' } } },
+      },
+    });
+    expect(
+      second.container.querySelector('[data-slot=navigation-collapse-control]'),
+    ).toBeNull();
+  });
+
+  it('collapsed.item 覆盖收起态图标条的展示形态', () => {
+    const { container } = renderExpanded({
+      navigation: {
+        expanded: {
+          collapsed: {
+            item: { display: 'icon-label', direction: 'horizontal' },
+          },
+        },
+      },
+      displayState: 'collapsed',
+    });
+    const menu = container.querySelector('[data-slot=navigation-rail-menu]')!;
+    expect(menu.getAttribute('data-display')).toBe('icon-label');
+    expect(menu.getAttribute('data-direction')).toBe('horizontal');
+  });
+
+  it('collapsed.item.tooltip=never：仅图标项保留 aria-label 但不显示 Tooltip', async () => {
+    renderExpanded({
+      navigation: { expanded: { collapsed: { item: { tooltip: 'never' } } } },
+      displayState: 'collapsed',
+    });
+    const parent = screen.getByRole('button', { name: '模块一' });
+    expect(parent.getAttribute('aria-label')).toBe('模块一');
+
+    const user = userEvent.setup();
+    await user.hover(parent);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText('模块一')).toBeNull();
   });
 
   it('hidden 不渲染导航容器，主内容保持占位', () => {
@@ -309,6 +382,19 @@ describe('Rail 布局', () => {
     ).toEqual([body]);
   });
 
+  it('rail.size 覆盖 Provider size', () => {
+    renderRail();
+    expect(
+      screen.getByRole('navigation', { name: '主导航' }).getAttribute('data-size'),
+    ).toBe('md');
+    cleanup();
+
+    renderRail({ navigation: { rail: { size: 'lg' } } });
+    expect(
+      screen.getByRole('navigation', { name: '主导航' }).getAttribute('data-size'),
+    ).toBe('lg');
+  });
+
   it('dock：卡片容器，高度自适应且 Footer 可访问', () => {
     renderRail({ navigation: { rail: { variant: 'dock' } } });
     const nav = screen.getByRole('navigation', { name: '主导航' });
@@ -317,7 +403,9 @@ describe('Rail 布局', () => {
     expect(nav.style.margin).toBe('12px');
     expect(nav.style.maxHeight).toBe('calc(90% - 24px)');
     expect(nav.style.alignSelf).toBe('center');
-    expect(nav.className).toContain('rounded-xl');
+    // 圆角 / 阴影走 data 属性（样式见 styles.css 的 data-dock-radius/shadow 规则）
+    expect(nav.getAttribute('data-dock-radius')).toBe('lg');
+    expect(nav.getAttribute('data-dock-shadow')).toBe('lg');
     expect(nav.className).not.toContain('h-full');
     expect(screen.getByText('用户')).toBeTruthy();
   });

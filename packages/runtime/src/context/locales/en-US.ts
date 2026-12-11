@@ -18,6 +18,8 @@ export const enUS = {
   'pactor.navigation.closeOverlay': 'Close navigation overlay',
   'pactor.navigation.toggle': 'Toggle navigation display',
   'pactor.navigation.badgeCount': '{{count}} pending',
+  'pactor.navigation.back': 'Back',
+  'pactor.navigation.confirmAction': 'Are you sure you want to continue?',
   'pactor.table.loading': 'Loading…',
   'pactor.table.empty': 'No data',
   'pactor.table.selectAll': 'Select all',

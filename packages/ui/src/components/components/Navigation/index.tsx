@@ -9,11 +9,16 @@ import {
 import { NavigationRoot } from '../../../ui/navigation/root.js';
 import { NavigationShell } from '../../../ui/navigation/shell.js';
 import type {
+  NavigationAction,
+  NavigationActionMenu,
   NavigationConfig,
   NavigationDisplayState,
   NavigationItem,
   NavigationLabels,
+  NavigationProfile,
+  NavigationSize,
 } from '../../../ui/navigation/types.js';
+import type { NavigationActionPayload } from '../../../ui/navigation/provider.js';
 import type {
   GlobalSize,
   LanguageOption,
@@ -94,8 +99,8 @@ export interface NavigationProps {
   navigation?: NavigationConfig;
   /** 当前路径：组件据此推导选中态，不订阅路由 */
   activePath?: string;
-  /** 尺寸档位（默认 middle；随 `[data-pactor-size]` 全局密度缩放） */
-  size?: ControlSize;
+  /** 尺寸档位：ControlSize 三档（small→sm / middle→md / large→lg）或导航五级档位 xs–xl；默认 middle */
+  size?: ControlSize | NavigationSize;
   /** Body 自定义内容槽（提供时优先于 items 菜单） */
   content?: DslNode;
   /** Footer 固定区内容槽 */
@@ -119,6 +124,16 @@ export interface NavigationProps {
   onUserMenuSizeChange?: (size: GlobalSize) => void;
   /** 菜单项导航回调：提供时阻止原生跳转并回传 { item, route } */
   onNavigate?: (payload: { item: NavigationItem; route: string }) => void;
+  /** 固定功能动作资源（navigation.regions 的 ref 按 id 引用） */
+  actions?: Record<string, NavigationAction>;
+  /** 固定功能菜单资源（动作 menuRef 引用，支持分组 / 子菜单 / 危险确认） */
+  actionMenus?: Record<string, NavigationActionMenu>;
+  /** 个人信息（profile 动作的头像 / 姓名 / 第二行信息） */
+  profile?: NavigationProfile;
+  /** 固定功能动作触发回调（DSL 事件，payload.id 为动作 id 或菜单项 action 标识） */
+  onAction?: (payload: NavigationActionPayload) => void;
+  /** 已授予的权限标识集合：提供时按 items 的 permission 过滤未授权项（前端兜底，可绑 ${state.x}） */
+  permissions?: readonly string[];
   /**
    * 受控布局状态：`expanded` / `collapsed` / `hidden`。提供时内部折叠控制
    * 不再自行改写状态，而是通过 `onDisplayStateChange` 回传请求。
@@ -139,6 +154,23 @@ export interface NavigationProps {
 /** 图标渲染（UI 层不依赖 Icon，由 DSL 层注入） */
 function renderNavigationIcon(name: string): ReactNode {
   return <Icon name={name} size="sm" />;
+}
+
+/** ControlSize（全局密度三档）→ 导航五级尺寸档位的回退档 */
+const CONTROL_SIZE_TO_NAV_SIZE = {
+  small: 'sm',
+  middle: 'md',
+  large: 'lg',
+} as const;
+
+const NAV_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
+
+/** size 入参兼容 ControlSize 三档与导航五级档位 */
+function resolveNavigationSize(size: ControlSize | NavigationSize): NavigationSize {
+  if (size in CONTROL_SIZE_TO_NAV_SIZE) {
+    return CONTROL_SIZE_TO_NAV_SIZE[size as ControlSize];
+  }
+  return (NAV_SIZES as readonly string[]).includes(size) ? (size as NavigationSize) : 'md';
 }
 
 function isBrandObject(
@@ -226,6 +258,50 @@ function localizeItems(
   });
 }
 
+/** 解析动作资源的 labelKey */
+function localizeActions(
+  actions: Record<string, NavigationAction> | undefined,
+  t: Translate,
+): Record<string, NavigationAction> | undefined {
+  if (actions === undefined) {
+    return undefined;
+  }
+  return Object.fromEntries(
+    Object.entries(actions).map(([id, action]) => [
+      id,
+      { ...action, label: translateText(t, action.labelKey, action.label) },
+    ]),
+  );
+}
+
+/** 解析功能菜单资源的 titleKey / labelKey / descriptionKey */
+function localizeActionMenus(
+  menus: Record<string, NavigationActionMenu> | undefined,
+  t: Translate,
+): Record<string, NavigationActionMenu> | undefined {
+  if (menus === undefined) {
+    return undefined;
+  }
+  return Object.fromEntries(
+    Object.entries(menus).map(([id, menu]) => [
+      id,
+      {
+        ...menu,
+        title: translateText(t, menu.titleKey, menu.title),
+        groups: menu.groups.map((group) => ({
+          ...group,
+          label: translateText(t, group.labelKey, group.label),
+          items: group.items.map((item) => ({
+            ...item,
+            label: translateText(t, item.labelKey, item.label),
+            description: translateText(t, item.descriptionKey, item.description),
+          })),
+        })),
+      },
+    ]),
+  );
+}
+
 /**
  * 底栏账户菜单：面板方向随导航布局自适应（设计稿 `fullState() ? 'top' : 'right'`）——
  * 展开态为整行账户行，向上展开；收起态 / Rail 为头像圆钮，向右与导航并排展开。
@@ -297,6 +373,11 @@ export function Navigation({
   onUserMenuLanguageChange,
   onUserMenuSizeChange,
   onNavigate,
+  actions,
+  actionMenus,
+  profile,
+  onAction,
+  permissions,
   displayState,
   defaultState,
   onDisplayStateChange,
@@ -320,9 +401,13 @@ export function Navigation({
     closeOverlay: t('pactor.navigation.closeOverlay'),
     toggle: t('pactor.navigation.toggle'),
     badgeCount: t('pactor.navigation.badgeCount'),
+    back: t('pactor.navigation.back'),
+    confirmAction: t('pactor.navigation.confirmAction'),
   };
 
   const localizedItems = localizeItems(items, t);
+  const localizedActions = localizeActions(actions, t);
+  const localizedActionMenus = localizeActionMenus(actionMenus, t);
   const header =
     brand === undefined || brand === null ? undefined : <BrandNode brand={brand} />;
   const contentNode = content === undefined ? undefined : renderChildren([content]);
@@ -354,12 +439,17 @@ export function Navigation({
       items={localizedItems}
       navigation={navigation}
       activePath={activePath}
-      size={size}
+      size={resolveNavigationSize(size)}
       labels={labels}
       displayState={displayState}
       defaultState={defaultState}
       onDisplayStateChange={onDisplayStateChange}
       onNavigate={onNavigate}
+      actions={localizedActions}
+      actionMenus={localizedActionMenus}
+      profile={profile}
+      onAction={onAction}
+      permissions={permissions}
       renderIcon={renderNavigationIcon}
     >
       {children !== undefined && children !== null ? (

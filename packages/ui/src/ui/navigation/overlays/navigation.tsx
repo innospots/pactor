@@ -1,13 +1,15 @@
 /**
  * 收起态（`expand-navigation`）完整菜单浮层：临时恢复与展开态一致的菜单
- * 结构，覆盖在页面之上，不改变持久 displayState。点击模块打开；面板有
- * 可见标题与关闭按钮，初始焦点进入面板且 Tab 不逃逸；Esc / 外部点击 /
- * 关闭按钮关闭并回归触发项；选择菜单项由 `closeOnSelect` 决定是否关闭。
+ * 结构，覆盖在页面之上，不改变持久 displayState。点击（或 trigger='hover'
+ * 时悬停）打开；面板有可见标题与关闭按钮，初始焦点进入面板且 Tab 不逃逸；
+ * Esc / 外部点击 / 关闭按钮关闭并回归触发项；选择菜单项由 `closeOnSelect`
+ * 决定是否关闭。
  */
 import { useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 import { cn } from '../../../lib/utils.js';
+import { navigationAppearanceDataProps } from '../appearance.js';
 import { NavigationAccordionMenu } from '../menus/accordion.js';
 import { NavigationTreeMenu } from '../menus/tree.js';
 import { useNavigation } from '../provider.js';
@@ -65,10 +67,18 @@ export function NavigationNavigationOverlay({
       data-overlay="navigation"
       data-size={overlaySize}
       data-density={config.appearance.density}
+      {...navigationAppearanceDataProps(config)}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      style={{ top: rect.top, height: rect.height, left: rect.right }}
+      // 悬停触发：进入面板取消关闭，离开后按 closeDelay 关闭
+      onPointerEnter={actions.cancelOverlayClose}
+      onPointerLeave={actions.scheduleOverlayClose}
+      style={{
+        top: rect.top,
+        height: rect.height,
+        left: rect.right,
+      }}
       className={cn(
         'fixed z-[60] flex w-(--navigation-panel-width) flex-col overflow-hidden border border-s-0 border-(--navigation-panel-border) bg-(--navigation-panel-background) text-(--navigation-panel-foreground) shadow-lg outline-none',
         className,

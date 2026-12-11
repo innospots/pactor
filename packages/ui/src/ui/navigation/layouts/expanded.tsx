@@ -13,6 +13,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 
 import { cn } from '../../../lib/utils.js';
+import { navigationAppearanceDataProps } from '../appearance.js';
 import { NavigationAccordionMenu } from '../menus/accordion.js';
 import { NavigationRailMenu } from '../menus/rail-menu.js';
 import { NavigationTreeMenu } from '../menus/tree.js';
@@ -21,6 +22,7 @@ import { NavigationBody } from '../regions/body.js';
 import { NavigationCollapseControl } from '../regions/collapse-control.js';
 import { NavigationFooter } from '../regions/footer.js';
 import { NavigationHeader } from '../regions/header.js';
+import { NavigationRegion } from '../regions/region-renderer.js';
 
 export interface NavigationExpandedLayoutProps {
   /** Header 额外内容（品牌、空间切换等） */
@@ -50,6 +52,7 @@ export function NavigationExpandedLayout({
   style,
 }: NavigationExpandedLayoutProps) {
   const {
+    actions,
     config,
     displayState: contextDisplayState,
     items,
@@ -66,12 +69,29 @@ export function NavigationExpandedLayout({
   const collapsed = displayState === 'collapsed';
   const controlPosition = config.expanded.collapse.control.position;
   const behavior = config.expanded.collapsed.behavior;
+  // 展开 / 收起可独立配置尺寸；未配置时跟随 Provider size
+  const effectiveSize = collapsed
+    ? (config.expanded.collapsed.size ?? size)
+    : (config.expanded.size ?? size);
 
   const hasHeader = header !== undefined && header !== null;
   const hasFooter = footer !== undefined && footer !== null;
-  const showControl = showCollapseControl;
-  const showHeader = hasHeader || (showControl && controlPosition === 'header');
-  const showFooter = hasFooter || (showControl && controlPosition === 'footer');
+  // regions 配置存在时由区域渲染器接管 Header / Footer 的排列
+  const headerRegion = config.regions.header;
+  const footerRegion = config.regions.footer;
+  // external：折叠控制完全由宿主在导航外渲染
+  const showControl =
+    showCollapseControl &&
+    config.expanded.collapse.enabled &&
+    controlPosition !== 'external';
+  const showHeader =
+    headerRegion !== undefined ||
+    hasHeader ||
+    (showControl && controlPosition === 'header');
+  const showFooter =
+    footerRegion !== undefined ||
+    hasFooter ||
+    (showControl && controlPosition === 'footer');
 
   const collapsedOverlay =
     behavior === 'none'
@@ -82,14 +102,23 @@ export function NavigationExpandedLayout({
           ? 'navigation'
           : 'secondary';
 
+  const collapsedItem = config.expanded.collapsed.item;
+  // 收起态的展示 / 方向独立配置，决定图标条宽度档位（图标 / 图文上下 / 图文左右）
+  const railDisplay = collapsed
+    ? (collapsedItem.display ?? config.rail.item.display)
+    : config.rail.item.display;
+  const railDirection = collapsed
+    ? (collapsedItem.direction ?? config.rail.item.direction)
+    : config.rail.item.direction;
   const bodyContent =
     children !== undefined ? (
       children
     ) : collapsed ? (
       <NavigationRailMenu
         items={items}
-        display={config.rail.item.display}
-        direction={config.rail.item.direction}
+        display={collapsedItem.display ?? config.rail.item.display}
+        direction={collapsedItem.direction ?? config.rail.item.direction}
+        tooltip={collapsedItem.tooltip}
         overlayOnActivate={collapsedOverlay}
       />
     ) : config.expanded.presentation.type === 'accordion' ? (
@@ -102,15 +131,20 @@ export function NavigationExpandedLayout({
     <nav
       data-slot="navigation"
       data-layout="expanded"
-      data-size={size}
+      data-size={effectiveSize}
       data-density={config.appearance.density}
-      data-rail-display={config.rail.item.display}
+      data-rail-display={railDisplay}
+      data-rail-direction={railDirection}
       data-state={displayState}
+      {...navigationAppearanceDataProps(config)}
       // 与 Sidebar 同款的折叠契约：UserMenu 的 sidebar 形态据此在收起态
       // 自动收成头像圆钮（group-data-[collapsible=icon]）
       data-collapsible={collapsed ? 'icon' : undefined}
       aria-label={labels.label}
       tabIndex={-1}
+      // 悬停触发（收起态）：离开导航调度浮层关闭；重新进入取消关闭
+      onPointerEnter={actions.cancelOverlayClose}
+      onPointerLeave={actions.scheduleOverlayClose}
       className={cn(
         'group relative flex h-full shrink-0 flex-col overflow-hidden border-e border-(--navigation-border) bg-(--navigation-background) text-(--navigation-foreground)',
         widthMode === 'full'
@@ -124,15 +158,25 @@ export function NavigationExpandedLayout({
     >
       {showHeader ? (
         <NavigationHeader>
-          <div
-            data-slot="navigation-header-content"
-            className="flex min-w-0 flex-1 items-center"
-          >
-            {header}
-          </div>
-          {showControl && controlPosition === 'header' ? (
-            <NavigationCollapseControl compact />
-          ) : null}
+          {headerRegion !== undefined ? (
+            <NavigationRegion
+              area="header"
+              reserved={{ brand: header }}
+              className="w-full"
+            />
+          ) : (
+            <>
+              <div
+                data-slot="navigation-header-content"
+                className="flex min-w-0 flex-1 items-center"
+              >
+                {header}
+              </div>
+              {showControl && controlPosition === 'header' ? (
+                <NavigationCollapseControl compact />
+              ) : null}
+            </>
+          )}
         </NavigationHeader>
       ) : null}
 
@@ -140,10 +184,16 @@ export function NavigationExpandedLayout({
 
       {showFooter ? (
         <NavigationFooter>
-          {showControl && controlPosition === 'footer' ? (
-            <NavigationCollapseControl compact={collapsed} />
-          ) : null}
-          {hasFooter ? footer : null}
+          {footerRegion !== undefined ? (
+            <NavigationRegion area="footer" reserved={{ content: footer }} />
+          ) : (
+            <>
+              {showControl && controlPosition === 'footer' ? (
+                <NavigationCollapseControl compact={collapsed} />
+              ) : null}
+              {hasFooter ? footer : null}
+            </>
+          )}
         </NavigationFooter>
       ) : null}
 

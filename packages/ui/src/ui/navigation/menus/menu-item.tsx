@@ -26,6 +26,7 @@ import type {
   NavigationItemDisplayDirection,
   NavigationOverlayState,
   NavigationParentAction,
+  NavigationTooltipMode,
 } from '../types.js';
 
 /** 展开指示形态：chevron 旋转 / triangle 旋转 / plus-minus 切换 */
@@ -79,6 +80,8 @@ export interface NavigationMenuItemProps {
   direction?: NavigationItemDisplayDirection;
   /** 使用 shortLabel（收起态） */
   compactLabel?: boolean;
+  /** Tooltip 模式（缺省 auto：仅图标时显示；never 仅保留 aria-label） */
+  tooltipMode?: NavigationTooltipMode;
   /** 覆盖父节点行为（缺省取 tree.parentAction） */
   parentAction?: NavigationParentAction;
   /** 覆盖展开指示形态 */
@@ -111,6 +114,7 @@ export function NavigationMenuItem({
   display,
   direction,
   compactLabel = false,
+  tooltipMode,
   parentAction,
   expandIcon,
   variant = 'tree',
@@ -263,12 +267,16 @@ export function NavigationMenuItem({
         .filter((part): part is string => part !== undefined && part !== '')
         .join(', ');
 
+  const expandIconSide = config.expanded.presentation.tree.expandIconSide;
   const indicatorNode: ReactNode =
     isParent && showExpandIndicator && showLabel ? (
       <NavigationExpandIndicator
         icon={resolvedExpandIcon}
         expanded={expanded}
-        className={cn('ms-auto', active && 'text-current')}
+        className={cn(
+          expandIconSide === 'right' && 'ms-auto',
+          active && 'text-current',
+        )}
       />
     ) : null;
 
@@ -297,12 +305,14 @@ export function NavigationMenuItem({
                 );
 
   const rowBase = cn(
-    'group/nav-item relative flex w-full min-w-0 cursor-pointer items-center gap-(--navigation-item-gap) rounded-md border border-transparent px-(--navigation-item-padding-x) text-start text-[length:var(--navigation-font-size)] leading-5 outline-none transition-colors select-none',
+    'group/nav-item relative flex w-full min-w-0 cursor-pointer items-center gap-(--navigation-item-gap) rounded-(--navigation-item-radius) border border-transparent px-(--navigation-item-padding-x) text-start text-[length:var(--navigation-font-size)] leading-5 outline-none transition-colors select-none',
     'h-(--navigation-row-height)',
     'focus-visible:ring-[3px] focus-visible:ring-ring',
     resolvedDirection === 'vertical' && showLabel
       ? 'h-auto min-h-(--navigation-vertical-min-height) flex-col justify-center gap-0.5 py-1'
-      : null,
+      : config.appearance.labelLines === 2 && showLabel
+        ? 'h-auto min-h-(--navigation-row-height) py-1'
+        : null,
     showLabel ? null : 'justify-center px-0',
     active
       ? activeClass
@@ -334,8 +344,23 @@ export function NavigationMenuItem({
           paddingInlineStart: `calc(${indent * depth}px + var(--navigation-item-padding-x))`,
         };
 
-  const handleActivate = (event: MouseEvent<HTMLElement>) => {
-    if (disabled) {
+  // 悬停触发（interaction.trigger='hover'）：进入一级项调度浮层开合；
+  // 悬停无浮层目标的项时，已打开的二级浮层调度关闭（与原型行为一致）
+  const handlePointerEnter =
+    variant === 'rail'
+      ? () => {
+          if (disabled) {
+            return;
+          }
+          if (overlayTarget !== null) {
+            actions.scheduleOverlayOpen(overlayTarget, item.id);
+          } else if (overlayState === 'secondary') {
+            actions.scheduleOverlayClose();
+          }
+        }
+      : undefined;
+
+  const handleActivate = (event: MouseEvent<HTMLElement>) => {    if (disabled) {
       event.preventDefault();
       return;
     }
@@ -380,11 +405,13 @@ export function NavigationMenuItem({
     }
   };
 
+  const labelLines = config.appearance.labelLines;
   const labelNode = showLabel ? (
     <span
       data-slot="navigation-item-label"
       className={cn(
-        'min-w-0 truncate',
+        'min-w-0',
+        labelLines === 2 ? 'line-clamp-2' : 'truncate',
         resolvedDirection === 'vertical' ? 'max-w-full text-center' : 'flex-1',
       )}
     >
@@ -392,19 +419,29 @@ export function NavigationMenuItem({
     </span>
   ) : null;
 
-  const content = (
-    <>
-      {iconNode}
-      {labelNode}
-      {badgeNode}
-      {badgeDescriptionNode}
-      {indicatorNode}
-    </>
-  );
+  const content =
+    expandIconSide === 'left' ? (
+      <>
+        {indicatorNode}
+        {iconNode}
+        {labelNode}
+        {badgeNode}
+        {badgeDescriptionNode}
+      </>
+    ) : (
+      <>
+        {iconNode}
+        {labelNode}
+        {badgeNode}
+        {badgeDescriptionNode}
+        {indicatorNode}
+      </>
+    );
 
   const commonProps = {
     ...dataProps,
     'aria-current': current ? ('page' as const) : undefined,
+    onPointerEnter: handlePointerEnter,
   };
 
   // split：文字区域与展开箭头是两个独立焦点目标，箭头不触发导航
@@ -461,7 +498,7 @@ export function NavigationMenuItem({
         </button>
       </div>
     );
-    return maybeTooltip(element, showLabel, fullLabel, overlayOpen);
+    return maybeTooltip(element, showLabel, fullLabel, overlayOpen, tooltipMode);
   }
 
   const element =
@@ -491,17 +528,18 @@ export function NavigationMenuItem({
       </div>
     );
 
-  return maybeTooltip(element, showLabel, fullLabel, overlayOpen);
+  return maybeTooltip(element, showLabel, fullLabel, overlayOpen, tooltipMode);
 }
 
-/** 仅图标项：Tooltip（含完整 label）+ aria-label；浮层打开时抑制气泡 */
+/** 仅图标项：Tooltip（含完整 label）+ aria-label；浮层打开时抑制气泡；never 仅保留 aria-label */
 function maybeTooltip(
   element: ReactElement,
   showLabel: boolean,
   fullLabel: string,
   suppressed = false,
+  mode: NavigationTooltipMode = 'auto',
 ): ReactNode {
-  if (showLabel) {
+  if (showLabel || mode === 'never') {
     return element;
   }
   // 浮层打开时保持 Tooltip 树结构不变、仅禁用气泡：结构切换会重挂载

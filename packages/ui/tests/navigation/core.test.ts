@@ -51,7 +51,7 @@ describe('normalizeNavigationConfig', () => {
     vi.restoreAllMocks();
   });
 
-  it('缺省配置落到 Expanded / tree / middle / hover / expand-secondary / card', () => {
+  it('缺省配置落到 Expanded / tree / middle / click / expand-secondary / card', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const normalized = normalizeNavigationConfig(undefined);
 
@@ -79,12 +79,94 @@ describe('normalizeNavigationConfig', () => {
     expect(normalized.layout).toBe('expanded');
     expect(normalized.expanded.presentation.tree.indent).toBe(16);
     expect(normalized.expanded.presentation.tree.style).toBe('indent');
-    expect(normalized.interaction.trigger).toBe('hover');
+    expect(normalized.interaction.trigger).toBe('click');
     expect(normalized.interaction.openDelay).toBe(150);
     expect(warn).toHaveBeenCalledTimes(1);
     const message = String(warn.mock.calls[0]?.[0]);
     expect(message).toContain('layout');
     expect(message).toContain('openDelay');
+  });
+
+  it('size 字段：合法值保留，缺省 undefined，非法回退 md 并告警', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const normalized = normalizeNavigationConfig({
+      expanded: { size: 'lg', collapsed: { size: 'xs' } },
+      rail: { size: 'md' },
+      primaryPanel: { size: 'sm' },
+      secondaryPanel: { size: 'xl' },
+    });
+
+    expect(normalized.expanded.size).toBe('lg');
+    expect(normalized.expanded.collapsed.size).toBe('xs');
+    expect(normalized.rail.size).toBe('md');
+    expect(normalized.primaryPanel.size).toBe('sm');
+    expect(normalized.secondaryPanel.size).toBe('xl');
+    expect(warn).not.toHaveBeenCalled();
+
+    const fallback = normalizeNavigationConfig({
+      expanded: { size: 'huge' as never },
+    });
+    expect(fallback.expanded.size).toBe('md');
+    expect(fallback.expanded.collapsed.size).toBeUndefined();
+    expect(fallback.rail.size).toBeUndefined();
+    expect(fallback.primaryPanel.size).toBeUndefined();
+    expect(fallback.secondaryPanel.size).toBeUndefined();
+    expect(String(warn.mock.calls[0]?.[0])).toContain('expanded.size');
+  });
+
+  it('collapse 扩展字段 / expandIconSide / secondaryPanel.presentation / labelLines 归一化', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const normalized = normalizeNavigationConfig({
+      expanded: {
+        presentation: { tree: { expandIconSide: 'left' } },
+        collapse: {
+          enabled: false,
+          defaultState: 'collapsed',
+          target: 'hidden',
+          control: { position: 'external' },
+        },
+        collapsed: { item: { display: 'label', tooltip: 'never' } },
+        hidden: { restoreControl: 'external' },
+      },
+      secondaryPanel: { presentation: 'list' },
+      appearance: { labelLines: 2 },
+    });
+
+    expect(normalized.expanded.presentation.tree.expandIconSide).toBe('left');
+    expect(normalized.expanded.collapse.enabled).toBe(false);
+    expect(normalized.expanded.collapse.defaultState).toBe('collapsed');
+    expect(normalized.expanded.collapse.target).toBe('hidden');
+    expect(normalized.expanded.collapse.control.position).toBe('external');
+    expect(normalized.expanded.collapsed.item.display).toBe('label');
+    expect(normalized.expanded.collapsed.item.tooltip).toBe('never');
+    expect(normalized.expanded.hidden.restoreControl).toBe('external');
+    expect(normalized.secondaryPanel.presentation).toBe('list');
+    expect(normalized.appearance.labelLines).toBe(2);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('新字段非法值回退默认并合并告警', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const normalized = normalizeNavigationConfig({
+      expanded: {
+        presentation: { tree: { expandIconSide: 'top' as never } },
+        collapse: { target: 'gone' as never },
+        collapsed: { item: { tooltip: 'always' as never } },
+      },
+      secondaryPanel: { presentation: 'grid' as never },
+      appearance: { labelLines: 3 as never },
+    });
+
+    expect(normalized.expanded.presentation.tree.expandIconSide).toBe('right');
+    expect(normalized.expanded.collapse.target).toBe('collapsed');
+    expect(normalized.expanded.collapsed.item.tooltip).toBe('auto');
+    expect(normalized.secondaryPanel.presentation).toBe('tree');
+    expect(normalized.appearance.labelLines).toBe(1);
+    expect(warn).toHaveBeenCalledTimes(1);
+    const message = String(warn.mock.calls[0]?.[0]);
+    expect(message).toContain('expandIconSide');
+    expect(message).toContain('target');
+    expect(message).toContain('labelLines');
   });
 
   it('忽略未知字段', () => {
@@ -126,6 +208,49 @@ describe('normalizeNavigationItems', () => {
     expect(ids(items)).toEqual(['g1', 'x']);
     expect(items[1]?.type).toBe('item');
     expect(items[0]?.children?.[0]?.type).toBe('item');
+  });
+
+  it('permissions 过滤未授权项（含子孙），数组为任一满足；未传则不过滤', () => {
+    const source: NavigationItem[] = [
+      { id: 'a', label: 'A', route: '/a', permission: 'perm.a' },
+      {
+        id: 'b',
+        label: 'B',
+        permission: ['perm.b1', 'perm.b2'],
+        children: [
+          { id: 'b1', label: 'B1', route: '/b/1' },
+          { id: 'b2', label: 'B2', route: '/b/2', permission: 'perm.b2' },
+        ],
+      },
+      { id: 'c', label: 'C', route: '/c' },
+    ];
+    const granted = new Set(['perm.b1']);
+    const filtered = normalizeNavigationItems(source, granted);
+    expect(ids(filtered)).toEqual(['b', 'c']);
+    // 子孙独立判断：未授权的 b2 被过滤
+    expect(filtered[0]?.children?.map((child) => child.id)).toEqual(['b1']);
+
+    expect(ids(normalizeNavigationItems(source))).toEqual(['a', 'b', 'c']);
+  });
+
+  it('祖先链 id 重复视为循环引用，截断该分支并告警', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const items = normalizeNavigationItems([
+      {
+        id: 'x',
+        label: 'X',
+        children: [
+          {
+            id: 'y',
+            label: 'Y',
+            children: [{ id: 'x', label: 'X2', route: '/x' }],
+          },
+        ],
+      },
+    ]);
+    const y = items[0]?.children?.[0];
+    expect(y?.children ?? []).toHaveLength(0);
+    expect(String(warn.mock.calls[0]?.[0])).toContain('循环引用');
   });
 
   it('同层 id 重复时重命名并告警', () => {
@@ -306,5 +431,212 @@ describe('布局状态持久化', () => {
 
     expect(readPersistedDisplayState()).toBeNull();
     expect(() => writePersistedDisplayState('expanded')).not.toThrow();
+  });
+});
+
+describe('外观与 Dock 归一化', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('缺省 background=surface / itemRadius=md / dock lg 阴影圆角 / reserve=true', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const normalized = normalizeNavigationConfig(undefined);
+
+    expect(normalized.appearance.background).toBe('surface');
+    expect(normalized.appearance.itemRadius).toBe('md');
+    expect(normalized.appearance.iconSize).toBeUndefined();
+    expect(normalized.appearance.fontSize).toBeUndefined();
+    expect(normalized.rail.dock.radius).toBe('lg');
+    expect(normalized.rail.dock.shadow).toBe('lg');
+    expect(normalized.rail.dock.reserve).toBe(true);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('合法覆盖生效，非法值回退默认并告警', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const normalized = normalizeNavigationConfig({
+      rail: { dock: { radius: 'full', shadow: 'none', reserve: false } },
+      appearance: {
+        background: 'glass',
+        itemRadius: 'full',
+        iconSize: 'lg',
+        fontSize: 'sm',
+      },
+    });
+
+    expect(normalized.rail.dock.radius).toBe('full');
+    expect(normalized.rail.dock.shadow).toBe('none');
+    expect(normalized.rail.dock.reserve).toBe(false);
+    expect(normalized.appearance.background).toBe('glass');
+    expect(normalized.appearance.itemRadius).toBe('full');
+    expect(normalized.appearance.iconSize).toBe('lg');
+    expect(normalized.appearance.fontSize).toBe('sm');
+
+    const invalid = normalizeNavigationConfig({
+      rail: { dock: { radius: 'huge' as never, shadow: 'deep' as never } },
+      appearance: {
+        background: 'neon' as never,
+        iconSize: 'huge' as never,
+        fontSize: 'tiny' as never,
+      },
+    });
+    expect(invalid.rail.dock.radius).toBe('lg');
+    expect(invalid.rail.dock.shadow).toBe('lg');
+    expect(invalid.appearance.background).toBe('surface');
+    expect(invalid.appearance.iconSize).toBe('md');
+    expect(invalid.appearance.fontSize).toBe('md');
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('regions / pageNavigation 归一化', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('缺省 regions 为空、pageNavigation 关闭', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const normalized = normalizeNavigationConfig(undefined);
+
+    expect(normalized.regions).toEqual({});
+    expect(normalized.pageNavigation).toEqual({
+      position: 'none',
+      presentation: 'tree',
+      collapsible: false,
+    });
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('区域节点：ref / layout 嵌套 / divider 保留，非法节点丢弃并告警', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const normalized = normalizeNavigationConfig({
+      regions: {
+        footer: {
+          expanded: [
+            {
+              layout: 'row',
+              items: [
+                { ref: 'profile', display: 'full', flex: 1 },
+                { ref: 'settings', display: 'icon' },
+              ],
+            },
+            { divider: true },
+            { ref: 'collapse', display: 'icon' },
+          ],
+          collapsed: [{ ref: 'profile', display: 'avatar' }],
+        },
+      },
+    });
+
+    const expanded = normalized.regions.footer?.expanded;
+    expect(expanded).toHaveLength(3);
+    expect(expanded?.[0]).toEqual({
+      layout: 'row',
+      items: [
+        { ref: 'profile', display: 'full', flex: 1 },
+        { ref: 'settings', display: 'icon' },
+      ],
+    });
+    expect(expanded?.[1]).toEqual({ divider: true });
+    expect(expanded?.[2]).toEqual({ ref: 'collapse', display: 'icon' });
+    expect(normalized.regions.footer?.collapsed).toEqual([
+      { ref: 'profile', display: 'avatar' },
+    ]);
+
+    const invalid = normalizeNavigationConfig({
+      regions: {
+        header: {
+          expanded: [
+            { ref: 42 } as never,
+            'oops' as never,
+            { layout: 'grid', items: [] } as never,
+            { ref: 'ok', display: 'wide' as never },
+          ],
+        },
+      },
+    });
+    expect(invalid.regions.header?.expanded).toEqual([
+      { ref: 'ok', display: 'icon' },
+    ]);
+    expect(warn).toHaveBeenCalled();
+  });
+
+  it('空 layout 节点丢弃；区域整体非法时忽略', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const normalized = normalizeNavigationConfig({
+      regions: {
+        header: 'nope' as never,
+        footer: { expanded: [{ layout: 'row', items: [] }] },
+      },
+    });
+
+    expect(normalized.regions.header).toBeUndefined();
+    // expanded: [] 为显式空列表（该状态不渲染区域，也不回退）
+    expect(normalized.regions.footer).toEqual({ expanded: [] });
+    expect(warn).toHaveBeenCalled();
+  });
+
+  it('pageNavigation 覆盖与非法回退', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const normalized = normalizeNavigationConfig({
+      pageNavigation: {
+        position: 'sidebar',
+        presentation: 'accordion',
+        size: 'lg',
+        collapsible: true,
+      },
+    });
+
+    expect(normalized.pageNavigation.position).toBe('sidebar');
+    expect(normalized.pageNavigation.presentation).toBe('accordion');
+    expect(normalized.pageNavigation.size).toBe('lg');
+    expect(normalized.pageNavigation.collapsible).toBe(true);
+
+    const invalid = normalizeNavigationConfig({
+      pageNavigation: { position: 'left' as never, presentation: 'grid' as never },
+    });
+    expect(invalid.pageNavigation.position).toBe('none');
+    expect(invalid.pageNavigation.presentation).toBe('tree');
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('固定功能菜单状态', () => {
+  it('openActionMenu 关闭业务浮层与高亮；openOverlay 关闭功能菜单', () => {
+    let state = createInitialNavigationState('expanded');
+    state = navigationReducer(state, {
+      type: 'openOverlay',
+      overlay: 'secondary',
+      moduleId: 'm1',
+    });
+    state = navigationReducer(state, { type: 'highlightModule', id: 'm1' });
+    expect(state.overlayState).toBe('secondary');
+
+    state = navigationReducer(state, { type: 'openActionMenu', id: 'settings' });
+    expect(state.openActionMenuId).toBe('settings');
+    expect(state.overlayState).toBe('closed');
+    expect(state.overlayModuleId).toBeNull();
+    expect(state.highlightedModuleId).toBeNull();
+
+    state = navigationReducer(state, {
+      type: 'openOverlay',
+      overlay: 'primary',
+      moduleId: 'm2',
+    });
+    expect(state.overlayState).toBe('primary');
+    expect(state.openActionMenuId).toBeNull();
+  });
+
+  it('closeActionMenu 幂等；重复打开同一菜单不产生新状态', () => {
+    let state = createInitialNavigationState('expanded');
+    state = navigationReducer(state, { type: 'openActionMenu', id: 'help' });
+    const opened = navigationReducer(state, { type: 'openActionMenu', id: 'help' });
+    expect(opened).toBe(state);
+
+    state = navigationReducer(opened, { type: 'closeActionMenu' });
+    expect(state.openActionMenuId).toBeNull();
+    const closed = navigationReducer(state, { type: 'closeActionMenu' });
+    expect(closed).toBe(state);
   });
 });
