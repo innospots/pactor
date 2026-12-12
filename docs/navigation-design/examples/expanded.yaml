@@ -33,7 +33,7 @@ navigation:
           direction: vertical
           tooltip: auto
         interaction:
-          behavior: expand-navigation  # 浮层点击展开；trigger / openDelay / closeDelay 已废弃
+          behavior: expand-navigation  # 收起态完整菜单浮层；trigger: hover 时悬停按 openDelay/closeDelay 开合
           closeOnSelect: true
         overlay:
           size: md

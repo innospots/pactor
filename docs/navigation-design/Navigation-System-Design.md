@@ -119,7 +119,7 @@ Dock 默认内边距 8px、间距 6px；高度 H = 2P + Σ按钮高度 + (n−1)
 容器默认居中，可扩展顶/底对齐；支持 8/12/16/24px 边距、4/6/8/12px 间距、五级圆角与阴影。默认不使用大幅图标放大效果。
 
 ## 06  浮层机制一：一级导航自身展开
-行为 expand-primary：点击固定条的一级模块（无独立路由或未配置默认路由）时，导航条自身向右扩展，只展示一级菜单。不得混入二级菜单或完整树形。默认悬停只显示 tooltip；配置 `interaction.trigger: hover` 后悬停即按 `openDelay` 打开浮层。
+行为 expand-primary：悬停（`interaction.trigger: hover`）或点击固定条的一级模块（无独立路由或未配置默认路由）时，导航条自身向右扩展，只展示一级菜单。不得混入二级菜单或完整树形；撑开是悬浮覆盖，页面内容矩形不变。trigger: click（默认）时悬停只显示 tooltip 与高亮。
 
 ![图 07  全高与 Dock 的一级自身展开；页面内容位置固定](assets/06-primary-hover.svg)
 *图 07  全高与 Dock 的一级自身展开；页面内容位置固定*
@@ -133,7 +133,7 @@ Dock 默认内边距 8px、间距 6px；高度 H = 2P + Σ按钮高度 + (n−1)
 | 点击外部 / Esc | 关闭浮层并回归触发项焦点，保留原业务状态 |
 | Dock 展开 | 高度、垂直位置和圆角保持稳定；仅扩展宽度 |
 
-实现：浮层默认由点击展开；`interaction.trigger: hover` 切换为悬停展开（打开延迟 openDelay 默认 150ms，浮层间切换取 min(openDelay, 50)；指针离开导航与浮层面板后按 closeDelay 默认 250ms 关闭）。保留基础宽度占位，临时面板在独立 Overlay 层中向右扩展。图文方向变化时保持原按钮高度和位置，避免鼠标目标跳动。顶部、底部区域可配置 primaryExpanded 展示，但点击功能项不应触发浮层。
+实现：浮层默认由点击展开；`interaction.trigger: hover` 切换为悬停展开（打开延迟 openDelay 默认 150ms，浮层间切换取 min(openDelay, 50)；指针离开导航与浮层面板后按 closeDelay 默认 250ms 关闭）。保留基础宽度占位，导航条视觉容器（surface）在独立 Overlay 层中向右撑开。图文方向变化时保持原按钮高度和位置，避免鼠标目标跳动。顶部、底部区域可配置 primaryExpanded 展示，但点击功能项不应触发浮层。
 
 示例：全高 64px 图标条悬浮扩展至 240px 图文一级列表，点击风险管理进入 /risk/overview，浮层收起；页面自身可保留风险管理侧栏。
 
@@ -172,6 +172,8 @@ Card 指一个模块的完整二级菜单容器，并非每个子菜单都使用
 | XL | 80 | 96 | 96 | 176 | 304 |
 
 单位：px；五个语义规格独立控制收起宽度和展开宽度。仅文字不保留图标占位；图文上下居中、左右排列默认起始对齐。支持单行截断、双行、Tooltip、简短名称和辅助状态（数量、状态点、快捷键）。
+
+角标（badge）位置随排列变化：图文左右排列时数字角标内联在行尾；图文上下排列（收起 / 固定条竖排）时数字角标吸附在菜单项右上角；仅图标时退化为右上角状态点，数量语义保留在可访问名称中。
 
 仅图标必须提供可访问名称与焦点提示。展开时可独立设置 icon / icon-label / label；二级浮层不改变一级展示。
 
@@ -255,7 +257,19 @@ ProfileTrigger 独立于业务菜单。支持仅头像、头像+用户名、双�
 
 五级独立图标尺寸 12/16/20/24/28px；文字 11/12/14/15/16px。显式配置 > 密度默认 > 组件默认；实际控件应保证触控可用性与文字不裁切。
 
-背景 surface/subtle/transparent/brand/glass；圆角 none/sm/md/lg/xl/full；阴影 none/sm/md/lg/xl；边框、线性/填充/双色图标（以实际图标库为准），选中 soft/indicator/solid/outline/plain/pill；动效 none/fade/slide。
+### 导航容器背景
+
+容器背景是独立的视觉配置项（DSL `navigation.appearance.background`），与主题、密度、选中样式正交；展开式、收起态、固定条（全高 / Dock）与浮层面板统一生效。
+
+| 取值 | 效果 | 适用场景 |
+| --- | --- | --- |
+| `surface`（默认） | 应用表面色（`--sidebar` 系令牌） | 常规后台、Console |
+| `subtle` | 弱强调灰底（`--muted`），与页面内容区形成层级 | 内容区为白底的轻量工作台 |
+| `transparent` | 背景与边框完全透明 | 悬浮 Dock 叠加在画布 / 沉浸式页面上 |
+| `brand` | 品牌主色底（`--primary`）+ 主色前景，悬停 / 选中自动派生 | 品牌门户、运营平台 |
+| `glass` | 半透明底 + 背景模糊（backdrop-filter） | 悬浮 Dock、沉浸式工作台 |
+
+圆角 none/sm/md/lg/xl/full；阴影 none/sm/md/lg/xl；边框、线性/填充/双色图标（以实际图标库为准），选中 soft/indicator/solid/outline/plain/pill；动效 none/fade/slide。容器背景之外的自定义色值可通过覆盖 `--navigation-background` / `--navigation-panel-background` 等 `--navigation-*` 语义令牌实现。
 
 ## 13  导航配置中心与预设
 Navigation Studio 面向应用管理员和允许调整偏好的用户。分类表单 + 实时预览，预设可一键切换，不必手动组合所有配置。
@@ -270,7 +284,7 @@ Navigation Studio 面向应用管理员和允许调整偏好的用户。分类�
 | 展示与交互 | 菜单结构、ItemDisplay、密度、浮层展开模式 |
 | 区域 | Header / Footer 排列、动作注册、菜单引用、控制位置 |
 | 页面导航 | 位置、结构、尺寸、模块覆盖 |
-| 视觉与高级 | 主题 Token、状态记忆、响应式、权限允许范围 |
+| 视觉与高级 | 导航容器背景（surface/subtle/transparent/brand/glass）、主题 Token、状态记忆、响应式、权限允许范围 |
 
 表单联动：仅树形显示树形细项；仅 expand-secondary 显示二级浮层类型；仅 Dock 显示间距/圆角等；收起态配置仅在 collapse.enabled 时生效。支持重置默认、预览、保存、校验、取消。
 
@@ -334,6 +348,7 @@ navigation:
     dock: {align: center, offset: 12, padding: 8, gap: 6, maxHeight: 90%}
   interaction: {behavior: expand-secondary}  # 浮层点击展开
   secondaryPanel: {variant: card, size: md, presentation: group}
+  appearance: {background: glass}       # 导航容器背景：surface/subtle/transparent/brand/glass
   pageNavigation: {position: none}
 ```
 
@@ -398,7 +413,7 @@ navigation/
   layouts/     shell, expanded, rail, dock
   regions/     header, body, footer, region-renderer
   menus/       tree, accordion, group, rail-menu, menu-item
-  overlays/    primary, navigation, secondary-card, secondary-panel
+  overlays/    primary（仅 Expanded 收起态）, navigation, secondary-card, secondary-panel
   actions/     action-item, toolbar, menu, dispatcher, profile, collapse
   secondary/   page-sidebar, horizontal-menu
   presets/     nine presets + tokens/

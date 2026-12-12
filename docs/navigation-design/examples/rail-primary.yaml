@@ -17,7 +17,7 @@ navigation:
       maxHeight: 90%
       reserveSpace: true
   interaction:
-    behavior: expand-primary  # 浮层点击展开；trigger / openDelay / closeDelay 已废弃
+    behavior: expand-primary  # 导航条自身向右撑开（仅一级菜单，悬浮覆盖）；trigger: hover 时悬停按 openDelay/closeDelay 开合
     closeOnSelect: true
   pageNavigation:
     position: sidebar

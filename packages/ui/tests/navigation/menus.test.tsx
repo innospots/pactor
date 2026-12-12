@@ -512,3 +512,50 @@ function OverlayProbe() {
     </span>
   );
 }
+
+describe('菜单项角标', () => {
+  const BADGE_ITEMS: NavigationItem[] = [
+    { id: 'm1', label: '模块一', icon: 'home', route: '/a', badge: 3 },
+  ];
+
+  it('横排列：数字角标内联在行尾', () => {
+    renderMenu({ items: BADGE_ITEMS });
+    const badge = document.querySelector<HTMLElement>(
+      '[data-slot="navigation-badge"]',
+    )!;
+    expect(badge.textContent).toBe('3');
+    expect(badge.className).toContain('ms-auto');
+    expect(badge.className).not.toContain('absolute');
+  });
+
+  it('图文上下排列（收起 / Rail 竖排）：数字角标吸附在菜单项右上角', () => {
+    renderMenu({
+      items: BADGE_ITEMS,
+      structure: 'rail',
+      navigation: {
+        rail: { item: { display: 'icon-label', direction: 'vertical' } },
+      },
+    });
+    const badge = document.querySelector<HTMLElement>(
+      '[data-slot="navigation-badge"]',
+    )!;
+    expect(badge.textContent).toBe('3');
+    expect(badge.className).toContain('absolute');
+    expect(badge.className).toContain('end-1');
+    expect(badge.className).toContain('top-1');
+    // 名称仍在可访问树中（角标 aria-hidden，语义走 sr-only 描述）
+    expect(screen.getByRole('link', { name: /模块一/ })).toBeTruthy();
+    expect(
+      document.querySelector('[data-slot="navigation-badge-description"]')
+        ?.textContent,
+    ).toBe('3 pending');
+  });
+
+  it('仅图标：角标退化为右上角状态点', () => {
+    renderMenu({ items: BADGE_ITEMS, structure: 'rail' });
+    expect(document.querySelector('[data-slot="navigation-badge"]')).toBeNull();
+    expect(
+      document.querySelector('[data-slot="navigation-badge-dot"]'),
+    ).not.toBeNull();
+  });
+});

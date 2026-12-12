@@ -197,8 +197,13 @@ export function NavigationMenuItem({
     overlayTarget !== null &&
     overlayState === overlayTarget &&
     overlayModuleId === item.id;
-  const overlayPanelId =
-    overlayTarget === 'navigation'
+  // Rail 的 expand-primary 由导航条自身撑开（layouts/rail.tsx），不存在独立
+  // 面板：不报 aria-haspopup，aria-controls 指向 surface 容器
+  const railSelfExpand =
+    variant === 'rail' && overlayTarget === 'primary' && config.layout === 'rail';
+  const overlayPanelId = railSelfExpand
+    ? `${domIdPrefix}-rail-surface`
+    : overlayTarget === 'navigation'
       ? `${domIdPrefix}-navigation-panel`
       : overlayTarget === 'secondary'
         ? `${domIdPrefix}-secondary-panel`
@@ -237,8 +242,25 @@ export function NavigationMenuItem({
           ? labels.badgeCount.replace('{{count}}', String(badgeValue))
           : undefined));
 
+  // 角标三态：仅图标 → 右上角状态点；图文上下（收起 / Rail 竖排）→ 数字
+  // 角标吸附到菜单项右上角；其余 → 行尾内联数字角标
+  const cornerBadge = showLabel && resolvedDirection === 'vertical';
   const badgeNode: ReactNode =
-    badgeValue === undefined ? null : showLabel ? (
+    badgeValue === undefined ? null : !showLabel ? (
+      <span
+        data-slot="navigation-badge-dot"
+        aria-hidden="true"
+        className="absolute end-1 top-1 size-1.5 rounded-full bg-(--navigation-item-active-indicator)"
+      />
+    ) : cornerBadge ? (
+      <span
+        data-slot="navigation-badge"
+        aria-hidden="true"
+        className="absolute end-1 top-1 inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-(--navigation-item-active-background) px-1 text-[10px] leading-none font-medium text-(--navigation-item-active-foreground)"
+      >
+        {badgeValue}
+      </span>
+    ) : (
       <span
         data-slot="navigation-badge"
         aria-hidden="true"
@@ -246,12 +268,6 @@ export function NavigationMenuItem({
       >
         {badgeValue}
       </span>
-    ) : (
-      <span
-        data-slot="navigation-badge-dot"
-        aria-hidden="true"
-        className="absolute end-1 top-1 size-1.5 rounded-full bg-(--navigation-item-active-indicator)"
-      />
     );
 
   const badgeDescriptionNode =
@@ -332,7 +348,8 @@ export function NavigationMenuItem({
     'aria-disabled': disabled ? 'true' : undefined,
     'aria-label': accessibleLabel,
     'aria-expanded': ariaExpanded,
-    'aria-haspopup': overlayTarget === null ? undefined : ('dialog' as const),
+    'aria-haspopup':
+      overlayTarget === null || railSelfExpand ? undefined : ('dialog' as const),
     'aria-controls':
       overlayOpen && overlayPanelId !== undefined ? overlayPanelId : undefined,
   } as const;
@@ -498,7 +515,14 @@ export function NavigationMenuItem({
         </button>
       </div>
     );
-    return maybeTooltip(element, showLabel, fullLabel, overlayOpen, tooltipMode);
+    return maybeTooltip(
+      element,
+      showLabel,
+      fullLabel,
+      overlayOpen,
+      tooltipMode,
+      variant === 'rail',
+    );
   }
 
   const element =
@@ -528,24 +552,35 @@ export function NavigationMenuItem({
       </div>
     );
 
-  return maybeTooltip(element, showLabel, fullLabel, overlayOpen, tooltipMode);
+  return maybeTooltip(
+    element,
+    showLabel,
+    fullLabel,
+    overlayOpen,
+    tooltipMode,
+    variant === 'rail',
+  );
 }
 
-/** 仅图标项：Tooltip（含完整 label）+ aria-label；浮层打开时抑制气泡；never 仅保留 aria-label */
+/** 仅图标项：Tooltip（含完整 label）+ aria-label；浮层打开时抑制气泡；never 仅保留 aria-label。
+ *  force（Rail 专用）：一级撑开会切换 display（图标 ⇄ 图文），强制保持
+ *  Tooltip 树结构不变、仅禁用气泡，避免重挂载触发按钮导致焦点丢失。 */
 function maybeTooltip(
   element: ReactElement,
   showLabel: boolean,
   fullLabel: string,
   suppressed = false,
   mode: NavigationTooltipMode = 'auto',
+  force = false,
 ): ReactNode {
-  if (showLabel || mode === 'never') {
+  if (mode === 'never') {
     return element;
   }
-  // 浮层打开时保持 Tooltip 树结构不变、仅禁用气泡：结构切换会重挂载
-  // 触发按钮，导致关闭浮层后的焦点回归落到 body。
+  if (showLabel && !force) {
+    return element;
+  }
   return (
-    <Tooltip disabled={suppressed}>
+    <Tooltip disabled={suppressed || showLabel}>
       <TooltipTrigger render={element} delay={0} />
       <TooltipContent side="right" sideOffset={8}>
         {fullLabel}
