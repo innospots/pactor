@@ -400,6 +400,7 @@ createPactorApplication({
 - 浮层：默认点击触发，`interaction.trigger: hover` 时悬停按 `openDelay` 打开、离开后按 `closeDelay` 关闭；Rail 的 `expand-primary` 是导航条自身向右撑开（只展示一级菜单，悬浮覆盖、不改变页面宽度），`expand-secondary` 渲染当前模块子菜单（card 锚定触发项、full-height 全高贴条），无子级不渲染空面板。`rail.dock` 的 offset / padding / gap / maxHeight / align 直接参与 Dock 几何。
 - 皮肤：颜色全部走 `--navigation-*` 令牌，默认回退 `--sidebar-*` / `--menu-*` / `--popover-*` / `--card-shadow`；`activeStyle: solid` 使用 `--navigation-item-active-indicator` 作背景、`--navigation-item-active-indicator-foreground` 作前景。皮肤只需覆盖语义令牌，也可在根节点 `style` 上覆盖单个 `--navigation-*`。
 - 导航容器背景：`appearance.background` 控制整个导航容器（含浮层面板）的底色——`surface` 默认表面色、`subtle` 弱强调灰底、`transparent` 背景与边框全透明（适合悬浮 Dock 叠加画布）、`brand` 品牌主色底（悬停/选中自动派生）、`glass` 半透明 + 背景模糊。五档之外的自定义色值用根节点 `style` 覆盖 `--navigation-background` / `--navigation-panel-background`。
+- 竖排标签：`direction: vertical`（图文上下，收起 / Rail 常用）的名称不截断，按菜单项可用宽度对文字做 `transform: scale` 等比缩小，长文案在窄轨道下保持完整可见；横排仍为单行截断 / `labelLines: 2` 双行折行。
 - i18n：`items[].labelKey` / `shortLabelKey` 由 `useI18n()` 按 locale 解析，未命中回退 `label` / `shortLabel`；地标名与展开/收起等内置文案使用 `pactor.navigation.*` 键，无需页面配置。`brand.title` 与 `items` 文案已在默认可翻译字段注册表登记。
 
 ## 8. 反馈与浮层

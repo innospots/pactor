@@ -459,6 +459,26 @@ describe('选中样式 / 图标范围 / 菜单范围', () => {
     expect(menu?.getAttribute('data-direction')).toBe('vertical');
     expect(screen.getByText('模块一')).toBeTruthy();
   });
+
+  it('竖排标签不截断：单行缩放结构（transform: scale 适配可用宽度）', () => {
+    renderMenu({
+      structure: 'rail',
+      navigation: {
+        rail: { item: { display: 'icon-label', direction: 'vertical' } },
+      },
+    });
+    const label = document.querySelector<HTMLElement>(
+      '[data-slot="navigation-item-label"]',
+    )!;
+    expect(label.className).not.toContain('truncate');
+    const text = label.querySelector<HTMLElement>(
+      '[data-slot="navigation-item-label-text"]',
+    )!;
+    expect(text.className).toContain('whitespace-nowrap');
+    // jsdom 无布局（可用宽度为 0）：不缩放，保留完整文案
+    expect(text.style.transform).toBe('');
+    expect(text.textContent).toBe('模块一');
+  });
 });
 
 describe('Rail 一级菜单', () => {
