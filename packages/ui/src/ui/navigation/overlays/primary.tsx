@@ -2,6 +2,10 @@
  * `expand-primary` 一级自身展开浮层：在固定条右侧覆盖一级菜单，宽度取
  * `--navigation-panel-width`，不改变页面内容宽度，也不因打开浮层触发路由。
  * 顶部/底部固定区域不参与本浮层；点击一级项才进入模块入口。
+ *
+ * 注意：本面板只服务 Expanded 收起态（collapsed.behavior='expand-primary'）。
+ * Rail 布局的 expand-primary 由导航条自身撑开实现（见 layouts/rail.tsx），
+ * 不渲染本面板。
  */
 import { createPortal } from 'react-dom';
 
@@ -23,7 +27,7 @@ export function NavigationPrimaryOverlay({
   const active = overlayState === 'primary';
   const rect = useNavigationRect(active);
 
-  if (!active || rect === null) {
+  if (!active || rect === null || config.layout === 'rail') {
     return null;
   }
 

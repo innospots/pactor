@@ -23,13 +23,17 @@ export function NavigationRegion({
   reserved,
   className,
 }: NavigationRegionProps) {
-  const { config, displayState } = useNavigation();
+  const { config, displayState, overlayState } = useNavigation();
   const region = config.regions[area];
   if (region === undefined) {
     return null;
   }
-  // Rail 与收起态共用 collapsed 列表；未配置的状态回退另一状态
-  const compact = config.layout === 'rail' || displayState !== 'expanded';
+  // Rail 与收起态共用 collapsed 列表；未配置的状态回退另一状态。
+  // Rail 一级自身撑开（overlayState='primary'）时按展开态排列（设计规范
+  // §06 的 primaryExpanded 区域配置）。
+  const compact =
+    displayState !== 'expanded' ||
+    (config.layout === 'rail' && overlayState !== 'primary');
   const nodes = (compact ? region.collapsed : region.expanded) ??
     (compact ? region.expanded : region.collapsed);
   if (nodes === undefined || nodes.length === 0) {

@@ -331,7 +331,7 @@ createPactorApplication({
         variant: dock                  # full-height | dock
         item: { display: icon-label, direction: vertical }
         dock: { align: center, offset: 12, padding: 8, gap: 6, maxHeight: 90% }
-      interaction: { closeOnSelect: true }  # 浮层点击展开；trigger / openDelay / closeDelay 已废弃
+      interaction: { trigger: click, closeOnSelect: true }  # trigger: click | hover；hover 时悬停按 openDelay(150ms) 打开、closeDelay(250ms) 关闭
       primaryPanel: { item: { display: icon-label, direction: horizontal } }
       secondaryPanel: { variant: card, item: { display: icon-label, direction: horizontal } }
       appearance:
@@ -341,6 +341,7 @@ createPactorApplication({
         density: normal                # compact | normal | comfortable
         iconScope: all                 # all | parent | root | none
         indicatorSide: left            # indicator 样式的指示条位置：left | right
+        background: surface            # 导航容器背景：surface | subtle | transparent | brand | glass
       responsive: { mobile: drawer, tablet: true }
     items:
       - id: dashboard
@@ -396,8 +397,9 @@ createPactorApplication({
 - `content` 槽优先于 `items` 渲染 Body（自定义导航内容）；`footer` 是固定底栏插槽。`items` 与 `content` 都省略时 Body 为空且不报错。
 - `userMenu` 是账户菜单的纯数据配置（同 `UserMenu` 的 user / items / status / theme / language / size 等字段，不含回调）：固定在 Footer 固定区、排在 `footer` 槽之后贴底显示，展开态为整行账户行，收起态与 Rail 布局自动收成 32px 头像圆钮；浮层方向随布局自适应（`align: start`，展开态 `side: top` 向上展开，收起态 / Rail `side: right` 与导航并排），也可显式传 `side` / `align` 覆盖。交互经 `onUserMenuSelect`（传 value）/ `onUserMenuSignOut` / `onUserMenuStatusChange` / `onUserMenuThemeChange` / `onUserMenuLanguageChange` / `onUserMenuSizeChange` 回传；不要为此手拼 `footer` + `UserMenu`。
 - 尺寸与密度独立：`size` 映射根节点 `data-size`，只决定面板 / Rail 宽度（216 / 240 / 272、56 / 64 / 72；图文上下按 72 / 80 / 88）；`navigation.appearance.density` 映射 `data-density`，决定行高 / 字号 / 图标 / 内边距 / 间距（compact 32px / normal 40px / comfortable 48px）。导航不随 `<html data-pactor-size>` 的全局控件密度缩放，需要更紧凑时显式配置 `density: compact`。
-- 浮层：所有浮层只由点击触发，悬停仅显示 tooltip；`expand-primary` 仅展开一级菜单，`expand-secondary` 渲染当前模块子菜单（card 锚定触发项、full-height 全高贴条），无子级不渲染空面板。`rail.dock` 的 offset / padding / gap / maxHeight / align 直接参与 Dock 几何。
+- 浮层：默认点击触发，`interaction.trigger: hover` 时悬停按 `openDelay` 打开、离开后按 `closeDelay` 关闭；Rail 的 `expand-primary` 是导航条自身向右撑开（只展示一级菜单，悬浮覆盖、不改变页面宽度），`expand-secondary` 渲染当前模块子菜单（card 锚定触发项、full-height 全高贴条），无子级不渲染空面板。`rail.dock` 的 offset / padding / gap / maxHeight / align 直接参与 Dock 几何。
 - 皮肤：颜色全部走 `--navigation-*` 令牌，默认回退 `--sidebar-*` / `--menu-*` / `--popover-*` / `--card-shadow`；`activeStyle: solid` 使用 `--navigation-item-active-indicator` 作背景、`--navigation-item-active-indicator-foreground` 作前景。皮肤只需覆盖语义令牌，也可在根节点 `style` 上覆盖单个 `--navigation-*`。
+- 导航容器背景：`appearance.background` 控制整个导航容器（含浮层面板）的底色——`surface` 默认表面色、`subtle` 弱强调灰底、`transparent` 背景与边框全透明（适合悬浮 Dock 叠加画布）、`brand` 品牌主色底（悬停/选中自动派生）、`glass` 半透明 + 背景模糊。五档之外的自定义色值用根节点 `style` 覆盖 `--navigation-background` / `--navigation-panel-background`。
 - i18n：`items[].labelKey` / `shortLabelKey` 由 `useI18n()` 按 locale 解析，未命中回退 `label` / `shortLabel`；地标名与展开/收起等内置文案使用 `pactor.navigation.*` 键，无需页面配置。`brand.title` 与 `items` 文案已在默认可翻译字段注册表登记。
 
 ## 8. 反馈与浮层

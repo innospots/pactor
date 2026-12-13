@@ -28,6 +28,8 @@ export interface NavigationRailMenuProps {
   tooltip?: NavigationTooltipMode;
   /** 菜单范围：仅模块 / 全部根级项（缺省取 collapsed.menuScope） */
   menuScope?: NavigationMenuScope;
+  /** 项对齐：center 固定条居中（默认）；start 一级撑开态按设计规范起始对齐 */
+  itemAlign?: 'center' | 'start';
 }
 
 export function NavigationRailMenu({
@@ -38,6 +40,7 @@ export function NavigationRailMenu({
   direction,
   tooltip,
   menuScope,
+  itemAlign = 'center',
 }: NavigationRailMenuProps) {
   const { actions, config, highlightedModuleId } = useNavigation();
   const resolvedDisplay = display ?? config.rail.item.display;
@@ -91,9 +94,10 @@ export function NavigationRailMenu({
               overlayOnActivate={overlayOnActivate}
               showExpandIndicator={false}
               className={cn(
-                resolvedDisplay === 'icon'
-                  ? 'justify-center px-0'
-                  : 'justify-center text-center',
+                resolvedDisplay === 'icon' || itemAlign === 'center'
+                  ? 'justify-center text-center'
+                  : null,
+                resolvedDisplay === 'icon' ? 'px-0' : null,
                 highlightedModuleId === item.id &&
                   'bg-(--navigation-item-hover-background) text-(--navigation-item-hover-foreground)',
               )}

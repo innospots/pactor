@@ -9,15 +9,18 @@ import '../components/setup.js';
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { NavigationExpandedLayout } from '../../src/ui/navigation/layouts/expanded.js';
 import { NavigationRailLayout } from '../../src/ui/navigation/layouts/rail.js';
+import { NavigationPrimaryOverlay } from '../../src/ui/navigation/overlays/primary.js';
+import { NavigationSecondaryOverlay } from '../../src/ui/navigation/overlays/secondary.js';
 import {
   NavigationProvider,
   useNavigation,
 } from '../../src/ui/navigation/provider.js';
 import type {
+  NavigationAction,
   NavigationConfig,
   NavigationDisplayState,
   NavigationItem,
@@ -94,22 +97,29 @@ function renderExpanded(options: {
 }
 
 function renderRail(options: {
+  items?: NavigationItem[];
   navigation?: NavigationConfig;
   header?: boolean;
   footer?: boolean;
+  onNavigate?: (payload: { item: NavigationItem; route: string }) => void;
+  actions?: Record<string, NavigationAction>;
 } = {}) {
-  const { navigation, header = true, footer = true } = options;
+  const { items = ITEMS, navigation, header = true, footer = true, onNavigate, actions } = options;
   return render(
     <NavigationProvider
-      items={ITEMS}
+      items={items}
       navigation={navigation}
       labels={{ label: '主导航' }}
       renderIcon={(name) => <svg data-icon={name} />}
+      onNavigate={onNavigate}
+      actions={actions}
     >
       <NavigationRailLayout
         header={header ? <span>Logo</span> : undefined}
         footer={footer ? <span>用户</span> : undefined}
       />
+      <NavigationPrimaryOverlay />
+      <NavigationSecondaryOverlay />
     </NavigationProvider>,
   );
 }
@@ -399,13 +409,16 @@ describe('Rail 布局', () => {
     renderRail({ navigation: { rail: { variant: 'dock' } } });
     const nav = screen.getByRole('navigation', { name: '主导航' });
     expect(nav.getAttribute('data-variant')).toBe('dock');
-    // Dock 几何来自配置：offset 12 / maxHeight 90%
+    // Dock 几何：布局槽承载 offset / 对齐，视觉容器（surface）承载限高
     expect(nav.style.margin).toBe('12px');
-    expect(nav.style.maxHeight).toBe('calc(90% - 24px)');
     expect(nav.style.alignSelf).toBe('center');
+    const surface = nav.querySelector<HTMLElement>(
+      '[data-slot="navigation-surface"]',
+    )!;
+    expect(surface.style.maxHeight).toBe('calc(90% - 24px)');
     // 圆角 / 阴影走 data 属性（样式见 styles.css 的 data-dock-radius/shadow 规则）
-    expect(nav.getAttribute('data-dock-radius')).toBe('lg');
-    expect(nav.getAttribute('data-dock-shadow')).toBe('lg');
+    expect(surface.getAttribute('data-dock-radius')).toBe('lg');
+    expect(surface.getAttribute('data-dock-shadow')).toBe('lg');
     expect(nav.className).not.toContain('h-full');
     expect(screen.getByText('用户')).toBeTruthy();
   });
@@ -429,8 +442,11 @@ describe('Rail 布局', () => {
     const nav = screen.getByRole('navigation', { name: '主导航' });
     expect(nav.getAttribute('data-rail-display')).toBe('icon-label');
     expect(nav.style.margin).toBe('16px');
-    expect(nav.style.maxHeight).toBe('calc(80% - 32px)');
     expect(nav.style.alignSelf).toBe('flex-end');
+    const surface = nav.querySelector<HTMLElement>(
+      '[data-slot="navigation-surface"]',
+    )!;
+    expect(surface.style.maxHeight).toBe('calc(80% - 32px)');
     expect(nav.style.getPropertyValue('--navigation-padding-x')).toBe('12px');
     expect(nav.style.getPropertyValue('--navigation-rail-gap')).toBe('8px');
     expect(screen.getByText('模块一')).toBeTruthy();
@@ -443,5 +459,165 @@ describe('Rail 布局', () => {
     expect(
       container.querySelector('[data-slot="navigation-rail-menu"]'),
     ).not.toBeNull();
+  });
+});
+
+describe('Rail expand-primary 自身撑开', () => {
+  const PRIMARY_CONFIG: NavigationConfig = {
+    layout: 'rail',
+    interaction: { behavior: 'expand-primary' },
+  };
+
+  function surface(): HTMLElement {
+    const element = document.querySelector<HTMLElement>(
+      '[data-slot="navigation-surface"]',
+    );
+    if (element === null) {
+      throw new Error('navigation surface not found');
+    }
+    return element;
+  }
+
+  it('点击无路由模块：导航条自身撑开，只展示一级菜单，不渲染独立浮层', () => {
+    renderRail({ navigation: PRIMARY_CONFIG });
+    const nav = screen.getByRole('navigation', { name: '主导航' });
+    // 常态：仅图标（一级名称不可见），布局槽为 Rail 宽度
+    expect(nav.getAttribute('data-primary-expanded')).toBeNull();
+    expect(screen.queryByText('模块一')).toBeNull();
+    expect(nav.className).toContain('w-(--navigation-rail-width-value)');
+
+    fireEvent.click(screen.getByRole('button', { name: '模块一' }));
+
+    // 撑开：同一导航容器变宽（surface），布局槽宽度不变，无独立浮层面板
+    expect(nav.getAttribute('data-primary-expanded')).toBe('');
+    expect(nav.className).toContain('w-(--navigation-rail-width-value)');
+    expect(surface().className).toContain('w-(--navigation-panel-width)');
+    expect(
+      document.querySelector(
+        '[data-slot="navigation-panel"][data-overlay="primary"]',
+      ),
+    ).toBeNull();
+    // 只展示一级菜单（icon-label），不混入二级菜单
+    expect(screen.getByText('模块一')).toBeTruthy();
+    expect(screen.getByText('模块二')).toBeTruthy();
+    expect(screen.queryByText('子一')).toBeNull();
+  });
+
+  it('再次点击同一模块收起；Esc 关闭并回归触发项焦点', () => {
+    renderRail({ navigation: PRIMARY_CONFIG });
+    const nav = screen.getByRole('navigation', { name: '主导航' });
+    const trigger = screen.getByRole('button', { name: '模块一' });
+
+    fireEvent.click(trigger);
+    expect(nav.getAttribute('data-primary-expanded')).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: '模块一' }));
+    expect(nav.getAttribute('data-primary-expanded')).toBeNull();
+
+    fireEvent.click(trigger);
+    expect(nav.getAttribute('data-primary-expanded')).toBe('');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(nav.getAttribute('data-primary-expanded')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('外部点击关闭撑开态', () => {
+    render(
+      <div>
+        <NavigationProvider
+          items={ITEMS}
+          navigation={PRIMARY_CONFIG}
+          labels={{ label: '主导航' }}
+          renderIcon={(name) => <svg data-icon={name} />}
+        >
+          <NavigationRailLayout />
+        </NavigationProvider>
+        <button type="button">外部</button>
+      </div>,
+    );
+    const nav = screen.getByRole('navigation', { name: '主导航' });
+    fireEvent.click(screen.getByRole('button', { name: '模块一' }));
+    expect(nav.getAttribute('data-primary-expanded')).toBe('');
+
+    fireEvent.pointerDown(screen.getByRole('button', { name: '外部' }));
+    expect(nav.getAttribute('data-primary-expanded')).toBeNull();
+  });
+
+  it('有路由模块直接导航，不触发撑开', () => {
+    const onNavigate = vi.fn();
+    renderRail({
+      items: [
+        { id: 'm3', type: 'module', label: '模块三', icon: 'leaf', route: '/m3' },
+      ],
+      navigation: PRIMARY_CONFIG,
+      onNavigate,
+    });
+    fireEvent.click(screen.getByRole('link', { name: '模块三' }));
+    expect(onNavigate).toHaveBeenCalledWith(
+      expect.objectContaining({ route: '/m3' }),
+    );
+    expect(
+      screen
+        .getByRole('navigation', { name: '主导航' })
+        .getAttribute('data-primary-expanded'),
+    ).toBeNull();
+  });
+
+  it('撑开宽度取 primaryPanel 尺寸档位，显式 width 优先', () => {
+    renderRail({
+      navigation: {
+        ...PRIMARY_CONFIG,
+        primaryPanel: { size: 'lg' },
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '模块一' }));
+    expect(surface().getAttribute('data-size')).toBe('lg');
+    cleanup();
+
+    renderRail({
+      navigation: {
+        ...PRIMARY_CONFIG,
+        primaryPanel: { size: 'lg', width: '300px' },
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '模块一' }));
+    expect(surface().style.width).toBe('300px');
+  });
+
+  it('撑开时区域按展开态排列（regions 的 expanded 列表）', () => {
+    renderRail({
+      navigation: {
+        ...PRIMARY_CONFIG,
+        regions: {
+          footer: {
+            expanded: [{ ref: 'profile', display: 'full' }],
+            collapsed: [{ ref: 'profile', display: 'avatar' }],
+          },
+        },
+      },
+      actions: { profile: { type: 'profile', label: '个人中心' } },
+    });
+    const region = () =>
+      document.querySelector<HTMLElement>(
+        '[data-slot="navigation-region"][data-area="footer"]',
+      );
+    expect(region()?.getAttribute('data-state')).toBe('collapsed');
+
+    fireEvent.click(screen.getByRole('button', { name: '模块一' }));
+    expect(region()?.getAttribute('data-state')).toBe('expanded');
+  });
+
+  it('appearance.background 映射导航容器背景 data 属性', () => {
+    renderRail({
+      navigation: { layout: 'rail', appearance: { background: 'brand' } },
+    });
+    expect(
+      screen.getByRole('navigation', { name: '主导航' }).getAttribute('data-background'),
+    ).toBe('brand');
+    cleanup();
+
+    renderExpanded({ navigation: { appearance: { background: 'glass' } } });
+    expect(
+      screen.getByRole('navigation', { name: '主导航' }).getAttribute('data-background'),
+    ).toBe('glass');
   });
 });

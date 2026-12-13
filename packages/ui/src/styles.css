@@ -442,6 +442,16 @@
   -webkit-backdrop-filter: blur(12px) saturate(1.4);
 }
 
+/* Rail 的玻璃效果落在视觉容器 surface 上（外层 nav 是透明布局槽） */
+[data-slot='navigation'][data-layout='rail'][data-background='glass'] {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+[data-slot='navigation'][data-layout='rail'][data-background='glass'] [data-slot='navigation-surface'] {
+  backdrop-filter: blur(12px) saturate(1.4);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+}
+
 /* 菜单项圆角（appearance.itemRadius，默认 md） */
 [data-slot='navigation'][data-item-radius='none'],
 [data-slot='navigation-panel'][data-item-radius='none'] {
@@ -468,19 +478,34 @@
   --navigation-item-radius: 9999px;
 }
 
-/* Dock 容器圆角与阴影（rail.dock.radius / shadow，默认 lg） */
-[data-slot='navigation'][data-variant='dock'][data-dock-radius='none'] { border-radius: 0; }
-[data-slot='navigation'][data-variant='dock'][data-dock-radius='sm'] { border-radius: var(--radius-sm); }
-[data-slot='navigation'][data-variant='dock'][data-dock-radius='md'] { border-radius: var(--radius-md); }
-[data-slot='navigation'][data-variant='dock'][data-dock-radius='lg'] { border-radius: var(--radius-xl); }
-[data-slot='navigation'][data-variant='dock'][data-dock-radius='xl'] { border-radius: var(--radius-2xl); }
-[data-slot='navigation'][data-variant='dock'][data-dock-radius='full'] { border-radius: 9999px; }
+/* Dock 容器圆角与阴影（rail.dock.radius / shadow，默认 lg）；
+   作用在 Rail 的视觉容器 surface 上（外层 nav 是恒宽布局槽） */
+[data-slot='navigation-surface'][data-variant='dock'][data-dock-radius='none'] { border-radius: 0; }
+[data-slot='navigation-surface'][data-variant='dock'][data-dock-radius='sm'] { border-radius: var(--radius-sm); }
+[data-slot='navigation-surface'][data-variant='dock'][data-dock-radius='md'] { border-radius: var(--radius-md); }
+[data-slot='navigation-surface'][data-variant='dock'][data-dock-radius='lg'] { border-radius: var(--radius-xl); }
+[data-slot='navigation-surface'][data-variant='dock'][data-dock-radius='xl'] { border-radius: var(--radius-2xl); }
+[data-slot='navigation-surface'][data-variant='dock'][data-dock-radius='full'] { border-radius: 9999px; }
 
-[data-slot='navigation'][data-variant='dock'][data-dock-shadow='none'] { box-shadow: none; }
-[data-slot='navigation'][data-variant='dock'][data-dock-shadow='sm'] { box-shadow: var(--shadow-sm); }
-[data-slot='navigation'][data-variant='dock'][data-dock-shadow='md'] { box-shadow: var(--shadow-md); }
-[data-slot='navigation'][data-variant='dock'][data-dock-shadow='lg'] { box-shadow: var(--shadow-lg); }
-[data-slot='navigation'][data-variant='dock'][data-dock-shadow='xl'] { box-shadow: var(--shadow-xl); }
+[data-slot='navigation-surface'][data-variant='dock'][data-dock-shadow='none'] { box-shadow: none; }
+[data-slot='navigation-surface'][data-variant='dock'][data-dock-shadow='sm'] { box-shadow: var(--shadow-sm); }
+[data-slot='navigation-surface'][data-variant='dock'][data-dock-shadow='md'] { box-shadow: var(--shadow-md); }
+[data-slot='navigation-surface'][data-variant='dock'][data-dock-shadow='lg'] { box-shadow: var(--shadow-lg); }
+[data-slot='navigation-surface'][data-variant='dock'][data-dock-shadow='xl'] { box-shadow: var(--shadow-xl); }
+
+/* Rail 视觉容器：expand-primary 撑开时的宽度过渡；撑开宽度由 surface 自身
+   data-size（primaryPanel 尺寸档位）映射面板宽度令牌 */
+[data-slot='navigation-surface'] {
+  transition:
+    width 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+[data-slot='navigation-surface'][data-size='xs'] { --navigation-panel-width: var(--navigation-width-xs); }
+[data-slot='navigation-surface'][data-size='sm'] { --navigation-panel-width: var(--navigation-width-sm); }
+[data-slot='navigation-surface'][data-size='md'] { --navigation-panel-width: var(--navigation-width-md); }
+[data-slot='navigation-surface'][data-size='lg'] { --navigation-panel-width: var(--navigation-width-lg); }
+[data-slot='navigation-surface'][data-size='xl'] { --navigation-panel-width: var(--navigation-width-xl); }
 
 /* 显式图标 / 文字尺寸档位（appearance.iconSize / fontSize），优先于密度默认 */
 [data-slot='navigation'][data-icon-size='xs'],
@@ -522,23 +547,24 @@
 
 /* 收起态 / Rail 品牌：只保留 logo 或首字标记，标题对视觉隐藏但仍可被
    辅助技术读取（收起的是视觉，不是名称）。收起态 Header 纵向排列，
-   让品牌与折叠控制都能落在 64px 轨道内；Footer 收紧为单行省略。 */
+   让品牌与折叠控制都能落在 64px 轨道内；Footer 收紧为单行省略。
+   Rail 一级自身撑开（data-primary-expanded）时恢复展开态排列。 */
 [data-slot='navigation'][data-state='collapsed'] [data-slot='navigation-header'],
-[data-slot='navigation'][data-layout='rail'] [data-slot='navigation-header'] {
+[data-slot='navigation'][data-layout='rail']:not([data-primary-expanded]) [data-slot='navigation-header'] {
   flex-direction: column;
   align-items: center;
   padding-inline: 0.375rem;
 }
 
 [data-slot='navigation'][data-state='collapsed'] [data-slot='navigation-brand'],
-[data-slot='navigation'][data-layout='rail'] [data-slot='navigation-brand'] {
+[data-slot='navigation'][data-layout='rail']:not([data-primary-expanded]) [data-slot='navigation-brand'] {
   width: 100%;
   justify-content: center;
   padding-inline: 0;
 }
 
 [data-slot='navigation'][data-state='collapsed'] [data-slot='navigation-brand-title'],
-[data-slot='navigation'][data-layout='rail'] [data-slot='navigation-brand-title'] {
+[data-slot='navigation'][data-layout='rail']:not([data-primary-expanded]) [data-slot='navigation-brand-title'] {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -555,7 +581,7 @@
 }
 
 [data-slot='navigation'][data-state='collapsed'] [data-slot='navigation-brand-monogram'],
-[data-slot='navigation'][data-layout='rail'] [data-slot='navigation-brand-monogram'] {
+[data-slot='navigation'][data-layout='rail']:not([data-primary-expanded]) [data-slot='navigation-brand-monogram'] {
   display: inline-flex;
 }
 
@@ -565,14 +591,14 @@
   padding-inline: 0;
 }
 
-[data-slot='navigation'][data-layout='rail'] [data-slot='navigation-footer'],
+[data-slot='navigation'][data-layout='rail']:not([data-primary-expanded]) [data-slot='navigation-footer'],
 [data-slot='navigation'][data-state='collapsed'] [data-slot='navigation-footer'] {
   align-items: center;
   overflow: hidden;
   padding-inline: 0.375rem;
 }
 
-[data-slot='navigation'][data-layout='rail'] [data-slot='navigation-footer'] > *,
+[data-slot='navigation'][data-layout='rail']:not([data-primary-expanded]) [data-slot='navigation-footer'] > *,
 [data-slot='navigation'][data-state='collapsed'] [data-slot='navigation-footer'] > * {
   min-width: 0;
   max-width: 100%;
