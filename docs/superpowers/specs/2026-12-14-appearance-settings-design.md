@@ -347,3 +347,9 @@ export function fileSettingsStore(path: string): AppearanceSettingsStore;
   `ShellAppearanceProvider` 优先使用预览，导航布局 / 密度 / 选中样式随编辑实时变化，不需要先保存。
 - 离开设置页或卸载时发布 `null`，外壳回落到已保存配置，未保存的改动自然丢弃。
 - 保存仍然写整份 JSON，并额外广播 `pactor:appearance-settings-change` 让外壳拉取已落库版本。
+
+## 四次调整：居中与「自定义」补齐
+
+- 设置页容器改为居中（`max-width: 980px; margin: 0 auto`），不再贴着内容区左侧。
+- 形态下方新增「样式」分组标题，预设条改为自适应宽度并留出上下间距。
+- 补齐自定义入口：展开式在「布局」里可直接选结构（树形 / 手风琴 / 分组）；轨式与 Dock 在二级浮层下可选浮层结构（列表 / 树形 / 手风琴 / 分组）。手动改任一项后预设高亮转为「自定义」。
