@@ -10,7 +10,7 @@
 
 ## 宿主与模块边界
 
-- **Shell（本工程）**：Next 路由骨架、AppShell / PactorShellHost、Runtime DSL API（bootstrap / pages / fragments / modules 分发）、会话占位、模块装配配置、基础皮肤与预置皮肤。
+- **Shell（本工程）**：Next 路由骨架、AppShell / PactorShellHost、Runtime DSL API（bootstrap / pages / fragments / modules 分发）、会话占位、模块装配配置、外观设置端点与预置皮肤。
 - **模块（`pactor-apps/*`）**：页面 DSL、自定义组件 / Actions、业务 API（server entry）、演示数据、i18n 语言包与可翻译字段；以 tgz 交付，`pactor.module.json` 声明 `id` / `basePath` / `apiPrefixes`。
 - 装配器把模块页面按 `basePath` 拼成公开路径、把模块 API 挂到 `/api/modules/<moduleId>/*`；Shell 不复制任何业务页面或数据实现。
 
@@ -149,6 +149,7 @@
 | 项 | 现状 | 影响 |
 | --- | --- | --- |
 | 模块样式 | 三个 tgz 都在 `module/client.ts` 中 import 页面 CSS，构建后 manifest 声明 `styles`；装配器生成 `.generated/pactor/module-styles.ts`，layout 固定引入该文件 | 新模块需在 `module/client.ts` import 自己的 CSS，并在 `package.json` 声明 `exports["./styles.css"]`；Shell 不再手工补齐模块页面样式 |
+| 导航 | `@pactor-app/shell` 的 `ShellNavigation`（Pactor `Navigation`）渲染会话菜单，布局 / 结构 / 密度取自外观设置（`GET /api/settings/appearance`） |
 | 皮肤 / 主题 | 默认无基础皮肤（Pactor 中性基座）；预置皮肤切换、light/dark 模式与持久化由 `@pactor-app/shell` 提供（SkinHeadScript 首屏恢复 + 侧栏底部 SkinSwitcher，DSL 组件名 `SkinSwitcher`） | 预置皮肤由 `src/app/themes/[skin]/route.ts` 从 `@pactor-app/theme` 按需读取（构建期预渲染），无需同步副本 |
 | Pactor 版本 | Shell `package.json` 与模块 `peerDependencies` 需人工对齐 | 版本漂移可能导致运行时异常 |
 | 组件/动作重名 | 多模块同名时先注册者占用短名，后续模块只保留命名空间键并 `console.warn` | 缺少构建期硬失败与白名单策略 |
@@ -291,7 +292,8 @@ web-shell/
 │   │   └── api/
 │   │       ├── runtime/           # bootstrap / pages（按模块语言包本地化）/ fragments
 │   │       ├── auth/              # 演示会话（admin / admin123，cookie）
-│   │       └── modules/[moduleId]/ # createModuleDispatcher(moduleServers) 分发
+│   │       ├── modules/[moduleId]/ # createModuleDispatcher(moduleServers) 分发
+│   │       └── settings/appearance/ # 外观设置读取（与模块 handler 共用 .data/appearance.json）
 │   ├── frontend/WorkspaceShell.tsx # AppShell + PactorShellHost 装配（client）
 │   ├── backend/                   # session.ts / cors.ts（演示会话与 CORS）
 │   ├── shared/types/pactor-modules.d.ts # 模块 client/server 入口的通配类型声明

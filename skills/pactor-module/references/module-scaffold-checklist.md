@@ -17,7 +17,7 @@ Agent 在 **新建模块** 或 **改造为可 pack** 时，按序勾选。
 ## 内容与契约
 
 - [ ] 模块 sitemap 的每个 `pages[].id` 在 `yamlRoot` 下有 `*.page.yaml` 或 `*.yaml`
-- [ ] 布局适合 Shell（content-only，无重复 NavigationShell / 登录流）
+- [ ] 布局适合 Shell（content-only，无重复 NavigationShell / Navigation / 登录流）
 - [ ] DSL 内 `/api/...` 命中已声明 `apiPrefixes`，或走 Shell 宿主 BFF
 - [ ] `module/server.ts` 的 `handlers` 覆盖 mock/真实逻辑路径（含多段路径策略）
 - [ ] 页面 i18n（如需要）：`public/i18n/<locale>/app.yaml` + `fields.json`；组件文案在 `src/frontend/i18n`
@@ -57,5 +57,5 @@ Agent 在 **新建模块** 或 **改造为可 pack** 时，按序勾选。
 | `basePath: "/"` | 改为 `/<id>` |
 | serverEntry 与 @2 profile | 升到 `innospots-web-shell@3` |
 | `sitemap.module.yaml` 被当成页面 id `module` | 升级 module-pack（排除 `sitemap.*`）或改名遵循 collect 规则 |
-| Shell 双导航 | 模块 sitemap 去掉 NavigationShell 布局 |
+| Shell 双导航 | 模块 sitemap 去掉 NavigationShell / Navigation 布局 |
 | 改模块后 Shell 仍旧版 | 重 `pack:module` + `assemble:modules` |

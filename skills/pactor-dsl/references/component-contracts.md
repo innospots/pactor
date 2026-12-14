@@ -292,6 +292,53 @@ createPactorApplication({
 | `Pagination` | `total`、`page`、`pageSize`、`pageSizeOptions` | `onChange(page)` / `onPageSizeChange(size)`；切换 pageSize 后还会固定触发 `onChange(1)`，只在一侧执行 `reload` 以避免双请求 |
 | `Steps` | `items`、`current`、`direction` | 流程阶段，不是导航菜单 |
 
+### 7.2 外观与导航设置（AppearanceStudio）
+
+来自宿主注册的 `@pactor-app/appearance/react`，按 Form 组件的数据契约工作：**dataSources 读、onSubmit 写**，组件本身不发请求。
+
+| 项 | 形态 |
+| --- | --- |
+| `initialValues` | 整份设置文档，通常绑 `${data.appearance}` |
+| `onValuesChange` | 编辑中回传草稿（可接 `setState`） |
+| `onSubmit` | 点击保存时回传整份文档，由页面 `request` 动作提交 |
+| `availableActions` | 区域设置里可引用的动作资源（可选） |
+| `userMenu` | 账户菜单显隐（可选，`{ enabled, onChange }`） |
+
+```yaml
+dataSources:
+  appearance:
+    type: http
+    autoLoad: true
+    request: { method: GET, url: /api/general-app/appearance }
+
+- type: AppearanceStudio
+  props:
+    initialValues: "${data.appearance}"
+  events:
+    onSubmit:
+      - id: saveAppearance
+        action: request
+        params:
+          method: POST
+          url: /api/general-app/appearance
+          body: "${event}"
+      - action: if
+        params:
+          condition: ${actions.saveAppearance != null && actions.saveAppearance.ok != false}
+          then:
+            - action: reload
+              params: { dataSource: appearance }
+            - action: message
+              params: { text: 已保存, messageType: success }
+          else:
+            - action: message
+              params: { text: 保存失败，请重试, messageType: error }
+```
+
+- 外观：颜色模式 / 主题 / 布局密度 / 字体族 / 字号；`theme: null` 走中性基座。
+- 导航：三种顶层形态（展开式 / 轨式 / Dock），每种形态有独立结构（树形·手风琴·分组 / 全高一级·卡片·面板 / Dock 一级·卡片·面板）与布局项。
+- 编辑中的草稿会实时作用于宿主导航；保存后由页面 `reload` 数据源，宿主导航从服务端配置重新渲染。
+
 选择规则：
 
 - 进入另一个路由：`NavigationMenu`、`Menu + navigate`、`Breadcrumb`。

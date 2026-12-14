@@ -66,6 +66,16 @@ export const GET = dispatch;
 // POST, PUT, …
 ```
 
+## 外壳导航与外观设置
+
+`PactorShellHost` 内置 `ShellNavigation`，默认 admin 布局（`packages/shell/assets/site/layouts/admin.layout.yaml`）用它渲染会话菜单：
+
+- 导航资源：sitemap 菜单树（`{ key, label, icon, children }`）映射为 ui `NavigationItem`；分组（有子级无路径）在展开式「分组」结构下保留，tree / accordion / rail / dock 下按模块处理。
+- 外观来源：`ShellAppearanceProvider` 拉取 `GET /api/settings/appearance`（宿主提供，返回整份外观 JSON），应用到 `data-pactor-theme` / `data-pactor-size` / `--font-sans` 并驱动导航布局与密度；`appearance.theme === null` 时清除本地旧皮肤，走中性基座。
+- 实时刷新：设置页编辑时广播草稿（`pactor:appearance-preview-change`），保存后广播 `pactor:appearance-settings-change`；provider 据此重新拉取，导航即时更新。
+
+宿主端点参考 `starters/apps-shell-starter/web-shell/src/app/api/settings/appearance/route.ts`（`fileSettingsStore` 与模块写同一份 `.data/appearance.json`）。
+
 ## 装配器行为（摘要）
 
 `assembleModules()`（[`src/assemble/assemble.ts`](src/assemble/assemble.ts)）：

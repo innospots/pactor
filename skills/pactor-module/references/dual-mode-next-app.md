@@ -42,7 +42,7 @@ src/backend/pages/yaml/
 ## `sitemap.module.yaml` 编写要点
 
 - **去掉**：`login` / `register`、`auth.loginPath`（Shell 统一会话时）
-- **布局**：不要用 `NavigationShell` + `${data.session.menus}`（避免与 Shell 双导航）
+- **布局**：不要用 `NavigationShell` / `Navigation` + `${data.session.menus}`（Shell 主导航由 `ShellNavigation` 统一渲染，避免双导航）
 - **菜单**：模块内 `menus` 可设 **`hidden: true`**，由 Shell 一级菜单指向 `moduleId:pageId`
 - **lazy**：与 `target` @2/@3 配合；旧 Shell 才考虑 @1 强内联
 

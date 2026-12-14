@@ -336,9 +336,10 @@ DSL `Text` 的 `size`、按钮/输入框/表格/菜单文本都读这套；`Text
 
 `@pactor-app/appearance` 把上面几节的可调项收敛成一份 JSON 文档，并给出可直接嵌入的设置面板：
 
-- 外观：颜色模式 / 主题（皮肤）/ 布局密度（`data-pactor-size`）/ 字体族（`--font-sans`）/ 字号档位（只覆盖 `--text-*`，倍率 0.9375 / 1 / 1.0625，不影响控件高度）；
-- 导航：直接生成 ui 的 `NavigationConfig`，按依赖矩阵灰显当前形态下不生效的项（切到轨式后展开式专属项灰显、选 Dock 后 Dock 项可用、触发方式切悬停后延迟输入才可用等），内建实时预览；
-- 持久化：整份 JSON `POST` 到宿主提供的地址，不写本文件的 localStorage 契约（`pactor.theme` / `pactor.mode` / `pactor.size` 仍只属于 shell 的本地偏好）。
+- 外观：颜色模式 / 主题（皮肤，`null` 表示不使用皮肤、走 Pactor 中性基座）/ 布局密度（`data-pactor-size`）/ 字体族（`--font-sans`）/ 字号档位（只覆盖 `--text-*`，倍率 0.9375 / 1 / 1.0625，不影响控件高度）；
+- 导航：直接生成 ui 的 `NavigationConfig`。顶层按三种形态组织——展开式 / 轨式 / Dock，每种形态有自己的结构与设置项（展开式结构：树形 / 手风琴 / 分组；轨式：全高一级 / 全高卡片 / 全高面板；Dock：Dock 一级 / Dock 卡片 / Dock 面板），并灰显当前形态不适用的项；
+- 实时预览：编辑中的草稿经 `publishAppearancePreview` 广播，Shell 导航与外观即时跟随；离开页面自动回落到已保存配置；
+- 持久化：沿用 Form 组件的数据契约——`dataSources` 读取文档经 `initialValues` 注入，保存触发 `onSubmit(settings)`，由页面 `request` 动作 POST 整份 JSON，成功后 `reload` 数据源并 `message` 提示。不写本文件的 localStorage 契约（`pactor.theme` / `pactor.mode` / `pactor.size` 仍只属于 shell 的本地偏好）。
 
 入口划分：根入口（`@pactor-app/appearance`）框架无关，只有类型、默认值、归一化、预设、依赖矩阵与 apply；面板等 React 组件在 `./react` 子入口，服务端 handler 在 `./server`，样式走 `./styles.css`。
 

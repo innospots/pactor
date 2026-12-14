@@ -116,7 +116,7 @@ pnpm dev      # http://localhost:8030
 
 | 模块 | 公开路径 | 说明 |
 | --- | --- | --- |
-| general-app | `/general-app/*` | 工作台 / 数据概览 / 系统管理（系统设置 / 字典 / 审计 / 角色 / 用户），含 `/api/general-app/*` 服务端 API 与中英文语言包 |
+| general-app | `/general-app/*` | 工作台 / 数据概览 / 系统管理（系统设置 / 字典 / 审计 / 角色 / 用户 / 外观设置），含 `/api/general-app/*` 服务端 API 与中英文语言包 |
 | data-analysis | `/data-analysis/*` | 数据看板 / 数据报表 / 用户分析 / 数据详情 |
 | product-center | `/product-center/*` | 产品管理 / 产品配置设置 / 产品状态任务看板 |
 
@@ -366,6 +366,14 @@ Shell 按当前 locale（`<html lang>` 对应的 cookie / Accept-Language）把�
 2. Shell 路由的 `LOCALE_CONFIG.supportedLocales` 增加该 locale（如 `ja-JP`）；
 3. 组件的 `messages.ts` / `locale.tsx` 增加该语言分支（如使用组件文案）；
 4. 重新 `build:module`、`pack:module`、`install`、`assemble`。
+
+## 外观与导航设置
+
+- 页面：`general-app` 的 `/general-app/appearance`（`AppearanceStudio`），**不含自建导航**——作用于 Shell 的导航与整页外观。
+- 读取：页面 `dataSources.appearance` → `GET /api/general-app/appearance`；保存：`onSubmit` → `request POST` 整份 JSON → `reload` 数据源 + `message`。组件契约与 `Form` 一致，详见 `skills/pactor-dsl/references/component-contracts.md` 7.2。
+- Shell 侧读取：`GET /api/settings/appearance`（`web-shell/src/app/api/settings/appearance/route.ts`），与模块 handler 共用 `.data/appearance.json`（`fileSettingsStore`，已 gitignore）。
+- Shell 导航：默认 admin 布局使用 `@pactor-app/shell` 的 `ShellNavigation`（Pactor `Navigation`）：三种形态（展开式 / 轨式 / Dock）与结构（树形·手风琴·分组 / 全高一级·卡片·面板 / Dock 一级·卡片·面板）都由外观设置驱动。
+- 默认无基础皮肤：`appearance.theme = null` 时走 Pactor 中性基座；需要品牌底色时在 `web-shell/src/app/(workspace)/layout.tsx` 重新 import 一份自定义 `theme.css`，或在设置里选预置皮肤。
 
 ## 其他宿主配置
 
