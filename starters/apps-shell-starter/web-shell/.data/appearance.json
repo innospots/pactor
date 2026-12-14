@@ -10,10 +10,32 @@
     }
   },
   "navigation": {
+    "layout": "expanded",
+    "expanded": {
+      "presentation": {
+        "type": "group",
+        "group": {
+          "collapsible": true,
+          "style": "divider"
+        }
+      },
+      "defaultExpanded": "active-path"
+    },
+    "interaction": {
+      "behavior": "expand-secondary"
+    },
     "appearance": {
+      "display": "icon-label",
+      "direction": "horizontal",
       "density": "normal"
     },
-    "layout": "expanded"
+    "rail": {
+      "variant": "dock",
+      "item": {
+        "display": "icon",
+        "direction": "vertical"
+      }
+    }
   },
   "meta": {
     "presetId": "custom"

@@ -17,7 +17,11 @@ import { resolveNavigationVisibility } from '../visibility.js';
 import { LayoutSection } from './navigation/LayoutSection.js';
 import { StyleSection } from './navigation/StyleSection.js';
 import { RegionsSection } from './navigation/RegionsSection.js';
-import { setIn, type NavigationTab } from './navigation/shared.js';
+import {
+  readNavigationMode,
+  setIn,
+  type NavigationTab,
+} from './navigation/shared.js';
 
 const TABS: ReadonlyArray<{ id: NavigationTab; label: string }> = [
   { id: 'layout', label: '布局' },
@@ -61,6 +65,11 @@ export function NavigationSettings({
   const config = controlled ? value : internal;
   const resolved = useMemo(() => normalizeNavigationConfig(config), [config]);
   const visibility = useMemo(() => resolveNavigationVisibility(config), [config]);
+  const mode = readNavigationMode(config);
+  const presets = useMemo(
+    () => NAVIGATION_PRESETS.filter((preset) => preset.mode === mode),
+    [mode],
+  );
 
   function commit(next: NavigationConfig) {
     if (!controlled) setInternal(next);
@@ -94,7 +103,7 @@ export function NavigationSettings({
   return (
     <div className={`pactor-appearance ${className ?? ''}`.trim()}>
       <div className="pactor-appearance-presets" role="group" aria-label="导航预设">
-        {NAVIGATION_PRESETS.map((preset) => (
+        {presets.map((preset) => (
           <button
             key={preset.id}
             type="button"

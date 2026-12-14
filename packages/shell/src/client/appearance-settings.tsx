@@ -8,6 +8,7 @@ import {
   type AppearanceSettings,
 } from '@pactor-app/appearance';
 import type { NavigationConfig } from '@pactor-app/ui/ui';
+import { clearShellSkin } from './skin.js';
 import {
   createContext,
   useContext,
@@ -72,7 +73,10 @@ export function ShellAppearanceProvider({
   }, [endpoint]);
 
   useEffect(() => {
-    if (settings) applyAppearanceSettings(settings);
+    if (!settings) return;
+    applyAppearanceSettings(settings);
+    // 明确「不使用任何皮肤」时清掉旧的本地皮肤偏好，避免下次首屏又套上
+    if (settings.appearance.theme === null) clearShellSkin();
   }, [settings]);
 
   const value = useMemo<ShellAppearanceContextValue>(

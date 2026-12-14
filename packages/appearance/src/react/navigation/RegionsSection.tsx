@@ -1,7 +1,7 @@
 'use client';
 
 import { OptionGroup, SectionTitle } from '../controls.js';
-import type { NavigationDraftApi } from './shared.js';
+import { readNavigationMode, type NavigationDraftApi } from './shared.js';
 
 const COLLAPSE_CONTROL_OPTIONS = [
   { value: 'header', label: '顶部' },
@@ -11,19 +11,25 @@ const COLLAPSE_CONTROL_OPTIONS = [
 ] as const;
 
 export function RegionsSection({ api }: { api: NavigationDraftApi }) {
-  const { resolved: c, visibility: v, update, userMenu } = api;
-  const expanded = c.layout === 'expanded';
+  const { config, resolved: c, update, userMenu } = api;
+  const mode = readNavigationMode(config);
 
   return (
     <div className="pactor-appearance-stack">
-      <SectionTitle title="折叠控制" hint="仅展开式" />
-      <OptionGroup
-        label="控制位置"
-        value={c.expanded.collapse.control.position}
-        options={COLLAPSE_CONTROL_OPTIONS}
-        disabled={!expanded || !v['expanded.collapse.control'].enabled}
-        onChange={(value) => update(['expanded', 'collapse', 'control', 'position'], value)}
-      />
+      {mode === 'expanded' ? (
+        <>
+          <SectionTitle title="折叠控制" hint="展开式" />
+          <OptionGroup
+            label="控制位置"
+            value={c.expanded.collapse.control.position}
+            options={COLLAPSE_CONTROL_OPTIONS}
+            disabled={!c.expanded.collapse.enabled}
+            onChange={(value) => update(['expanded', 'collapse', 'control', 'position'], value)}
+          />
+        </>
+      ) : (
+        <SectionTitle title="固定区域" hint="轨式 / Dock" />
+      )}
 
       {userMenu ? (
         <>

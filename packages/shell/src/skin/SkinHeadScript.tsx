@@ -11,6 +11,13 @@ export interface SkinHeadScriptProps {
   themesPath?: string;
   /** 允许的皮肤名单，缺省主题包全部预置 */
   allowedSkins?: string[];
+  /**
+   * 服务端下发的皮肤：`null` 表示明确不使用任何皮肤（走宿主基础样式），
+   * 会覆盖 localStorage 里的旧偏好；不传则沿用持久化值。
+   */
+  skin?: string | null;
+  /** 服务端下发的颜色模式；提供时忽略 localStorage 的 pactor.mode */
+  mode?: 'light' | 'dark' | 'system';
 }
 
 /**
@@ -25,7 +32,11 @@ export function SkinHeadScript({
   modeStorageKey = 'pactor.mode',
   themesPath = '/themes',
   allowedSkins,
+  skin: skinOverride,
+  mode: modeOverride,
 }: SkinHeadScriptProps) {
-  const js = `(function(){var root=document.documentElement;var allowed=${JSON.stringify(allowedSkins ?? [...THEME_NAMES])};var skin=null;try{skin=localStorage.getItem(${JSON.stringify(storageKey)})}catch(e){}if(allowed.indexOf(skin)<0){skin=${defaultSkin === undefined ? 'null' : JSON.stringify(defaultSkin)}}if(skin){root.setAttribute("data-requested-skin",skin);root.setAttribute("data-pactor-skin",skin);var link=document.createElement("link");link.rel="stylesheet";link.href=${JSON.stringify(themesPath)}+"/"+skin+".css";link.setAttribute("data-pactor-skin",skin);document.head.appendChild(link)}var m=window.matchMedia("(prefers-color-scheme: dark)");function apply(){var mode;try{mode=localStorage.getItem(${JSON.stringify(modeStorageKey)})}catch(e){}var dark=mode==="dark"||(mode!=="light"&&m.matches);if(dark){root.setAttribute("data-pactor-theme","dark")}else{root.removeAttribute("data-pactor-theme")}}apply();m.addEventListener("change",apply)})()`;
+  const overrideJs = skinOverride === undefined ? 'undefined' : JSON.stringify(skinOverride);
+  const modeJs = modeOverride === undefined ? 'undefined' : JSON.stringify(modeOverride);
+  const js = `(function(){var root=document.documentElement;var allowed=${JSON.stringify(allowedSkins ?? [...THEME_NAMES])};var override=${overrideJs};var skin=null;if(override!==undefined){skin=override}else{try{skin=localStorage.getItem(${JSON.stringify(storageKey)})}catch(e){}if(allowed.indexOf(skin)<0){skin=${defaultSkin === undefined ? 'null' : JSON.stringify(defaultSkin)}}}if(skin){root.setAttribute("data-requested-skin",skin);root.setAttribute("data-pactor-skin",skin);var link=document.createElement("link");link.rel="stylesheet";link.href=${JSON.stringify(themesPath)}+"/"+skin+".css";link.setAttribute("data-pactor-skin",skin);document.head.appendChild(link)}var m=window.matchMedia("(prefers-color-scheme: dark)");var modeOverride=${modeJs};function apply(){var mode=modeOverride;if(mode===undefined){try{mode=localStorage.getItem(${JSON.stringify(modeStorageKey)})}catch(e){}}var dark=mode==="dark"||(mode!=="light"&&m.matches);if(dark){root.setAttribute("data-pactor-theme","dark")}else{root.removeAttribute("data-pactor-theme")}}apply();m.addEventListener("change",apply)})()`;
   return <script dangerouslySetInnerHTML={{ __html: js }} />;
 }

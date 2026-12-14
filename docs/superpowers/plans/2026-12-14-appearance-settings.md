@@ -4521,3 +4521,11 @@ git commit -m "docs(appearance): document settings package and acceptance checkl
 - 新增 `packages/shell/src/client/ShellNavigation.tsx` 与 `appearance-settings.tsx`，默认 `admin` 布局改用 `ShellNavigation`；shell starter 新增 `/api/settings/appearance` 与 `.data/appearance.json` 共享存储。
 - `NavigationSettings` 收敛为 14 个设置项（见 spec 的实现后调整），`LayoutSection` / `StyleSection` / `RegionsSection` 重写。
 - 布局密度联动导航密度（`withNavigationDensity`），主题选择改为色卡。
+
+## 三次修正（导航形态 + 默认主题）
+
+- 导航设置改为形态优先：`expanded` / `rail`（全高）/ `dock` 三张卡片，预设按形态过滤，设置项随形态切换。
+- `LayoutSection` 重写为形态选择 + 各形态专属项；`RegionsSection` 只在展开式显示折叠控制。
+- `SkinHeadScript` 增加 `skin` / `mode` 覆盖参数：服务端保存的设置为准，`skin=null` 表示不使用皮肤并覆盖 localStorage。
+- shell starter 根 layout 改为 async，读取 `.data/appearance.json` 后下发首屏皮肤。
+- web-shell `tsconfig` 增加 `next` / `next/*` paths，消除根目录与 starter 两份 next 导致的类型冲突（`pnpm build` 恢复通过）。

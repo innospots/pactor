@@ -60,3 +60,49 @@ export function sizeValue(size: NavigationSize | undefined): string {
 export function parseSize(value: string): NavigationSize | undefined {
   return value ? (value as NavigationSize) : undefined;
 }
+
+/**
+ * 三种顶层导航形态：展开式 / 轨式（全高）/ Dock（悬浮轨）。
+ * 与配置的对应关系：expanded → layout=expanded；rail/dock → layout=rail
+ * 且 rail.variant 分别为 full-height / dock。
+ */
+export type NavigationMode = 'expanded' | 'rail' | 'dock';
+
+export function readNavigationMode(config: NavigationConfig): NavigationMode {
+  if (config.layout === 'rail') {
+    return config.rail?.variant === 'dock' ? 'dock' : 'rail';
+  }
+  return 'expanded';
+}
+
+/** 切换形态：写回 layout/variant，并补齐该形态的默认展示方式。 */
+export function applyNavigationMode(
+  config: NavigationConfig,
+  mode: NavigationMode,
+): NavigationConfig {
+  if (mode === 'expanded') {
+    return {
+      ...config,
+      layout: 'expanded',
+      appearance: {
+        display: 'icon-label',
+        direction: 'horizontal',
+        ...config.appearance,
+      },
+    };
+  }
+
+  return {
+    ...config,
+    layout: 'rail',
+    rail: {
+      ...config.rail,
+      variant: mode === 'dock' ? 'dock' : 'full-height',
+      item: {
+        display: 'icon',
+        direction: 'vertical',
+        ...config.rail?.item,
+      },
+    },
+  };
+}

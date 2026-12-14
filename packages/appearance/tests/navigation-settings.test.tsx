@@ -15,7 +15,7 @@ afterEach(() => {
 });
 
 describe('LayoutSection', () => {
-  it('swaps layout-specific controls when switching to rail', async () => {
+  it('offers three modes and swaps per-mode settings', async () => {
     let config: NavigationConfig = { layout: 'expanded' };
     const api = () => ({
       config,
@@ -27,27 +27,36 @@ describe('LayoutSection', () => {
     });
 
     const { rerender } = render(<LayoutSection api={api()} />);
+    expect(screen.getByRole('radio', { name: /展开式/ })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /Dock/ })).toBeTruthy();
     expect(screen.getByText('收起行为')).toBeTruthy();
-    expect(screen.queryByText('轨道容器')).toBeNull();
+    expect(screen.queryByText('浮层行为')).toBeNull();
 
-    await userEvent.click(renderedButton('轨式'));
+    await userEvent.click(screen.getByRole('radio', { name: /轨式/ }));
     expect(config.layout).toBe('rail');
+    expect(config.rail?.variant).toBe('full-height');
 
     rerender(<LayoutSection api={api()} />);
-    expect(screen.getByText('轨道容器')).toBeTruthy();
-    expect(screen.getByText('触发方式')).toBeTruthy();
+    expect(screen.getByText('浮层行为')).toBeTruthy();
     expect(screen.queryByText('收起行为')).toBeNull();
   });
 });
 
 describe('NavigationSettings', () => {
-  it('highlights the active preset and switches tabs', async () => {
-    const onChange = vi.fn();
-    render(<NavigationSettings defaultValue={{}} presetId="n01-tree" onChange={onChange} />);
+  it('filters presets by the current navigation mode', () => {
+    const expanded = render(<NavigationSettings defaultValue={{ layout: 'expanded' }} />);
+    expect(screen.getByRole('button', { name: '树形' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Dock 面板' })).toBeNull();
+    expanded.unmount();
 
-    expect(screen.getByRole('button', { name: '树形' }).getAttribute('aria-pressed')).toBe('true');
-    await userEvent.click(screen.getByRole('tab', { name: '样式' }));
-    expect(screen.getByText('菜单展示')).toBeTruthy();
+    render(
+      <NavigationSettings
+        value={{ layout: 'rail', rail: { variant: 'dock' } }}
+        onChange={() => {}}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Dock 面板' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '手风琴' })).toBeNull();
   });
 
   it('only exposes a curated set of fields', () => {
@@ -60,13 +69,11 @@ describe('NavigationSettings', () => {
 
   it('does not write any field when custom is chosen', async () => {
     const onPresetChange = vi.fn();
-    const onSettingsChange = vi.fn();
     render(
       <NavigationSettings
         defaultValue={{ layout: 'rail' }}
         presetId="n01-tree"
         onPresetChange={onPresetChange}
-        onSettingsChange={onSettingsChange}
       />,
     );
 
@@ -74,11 +81,3 @@ describe('NavigationSettings', () => {
     expect(onPresetChange).toHaveBeenCalledWith('custom');
   });
 });
-
-function renderedButton(name: string): HTMLButtonElement {
-  const button = Array.from(document.querySelectorAll('button')).find(
-    (item) => item.textContent === name,
-  );
-  if (!button) throw new Error(`button ${name} not found`);
-  return button as HTMLButtonElement;
-}

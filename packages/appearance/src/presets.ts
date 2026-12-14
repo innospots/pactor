@@ -52,10 +52,14 @@ export const APPEARANCE_PRESETS: readonly AppearancePreset[] = [
   },
 ];
 
+export type NavigationMode = 'expanded' | 'rail' | 'dock';
+
 export interface NavigationPreset {
   id: string;
   label: string;
   labelEn: string;
+  /** 所属导航形态：预设只在该形态下出现 */
+  mode: NavigationMode;
   navigation: NavigationConfig;
 }
 
@@ -64,6 +68,7 @@ const EXPANDED_RAIL_ITEM = { display: 'icon', direction: 'vertical' } as const;
 export const NAVIGATION_PRESETS: readonly NavigationPreset[] = [
   {
     id: 'n01-tree',
+    mode: 'expanded',
     label: '树形',
     labelEn: 'Tree',
     navigation: {
@@ -87,6 +92,7 @@ export const NAVIGATION_PRESETS: readonly NavigationPreset[] = [
   },
   {
     id: 'n02-accordion',
+    mode: 'expanded',
     label: '手风琴',
     labelEn: 'Accordion',
     navigation: {
@@ -103,6 +109,7 @@ export const NAVIGATION_PRESETS: readonly NavigationPreset[] = [
   },
   {
     id: 'n03-group',
+    mode: 'expanded',
     label: '分组',
     labelEn: 'Group',
     navigation: {
@@ -119,6 +126,7 @@ export const NAVIGATION_PRESETS: readonly NavigationPreset[] = [
   },
   {
     id: 'n04-rail-primary',
+    mode: 'rail',
     label: '全高一级',
     labelEn: 'Full-height primary',
     navigation: {
@@ -130,6 +138,7 @@ export const NAVIGATION_PRESETS: readonly NavigationPreset[] = [
   },
   {
     id: 'n05-rail-card',
+    mode: 'rail',
     label: '全高 Card',
     labelEn: 'Full-height card',
     navigation: {
@@ -141,6 +150,7 @@ export const NAVIGATION_PRESETS: readonly NavigationPreset[] = [
   },
   {
     id: 'n06-rail-panel',
+    mode: 'rail',
     label: '全高面板',
     labelEn: 'Full-height panel',
     navigation: {
@@ -152,6 +162,7 @@ export const NAVIGATION_PRESETS: readonly NavigationPreset[] = [
   },
   {
     id: 'n07-dock-primary',
+    mode: 'dock',
     label: 'Dock 一级',
     labelEn: 'Dock primary',
     navigation: {
@@ -163,6 +174,7 @@ export const NAVIGATION_PRESETS: readonly NavigationPreset[] = [
   },
   {
     id: 'n08-dock-card',
+    mode: 'dock',
     label: 'Dock Card',
     labelEn: 'Dock card',
     navigation: {
@@ -174,6 +186,7 @@ export const NAVIGATION_PRESETS: readonly NavigationPreset[] = [
   },
   {
     id: 'n09-dock-panel',
+    mode: 'dock',
     label: 'Dock 面板',
     labelEn: 'Dock panel',
     navigation: {

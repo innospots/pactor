@@ -326,3 +326,17 @@ export function fileSettingsStore(path: string): AppearanceSettingsStore;
 4. **密度联动**：全局布局密度（`appearance.density`）经 `withNavigationDensity` 写入导航密度，导航面板不再重复暴露密度设置；`布局密度` 现在同时改变控件高度与导航行距。
 5. **主题选择**：外观面板改为色卡网格（`THEMES[].color` 圆点 + 名称），可直接看出配色。
 6. **界面布局**：设置页改为「页头 + 分段 tab + 卡片面板 + 底部保存状态」，不再使用嵌套预览框。
+
+## 二次调整：导航形态是顶层分组
+
+导航设置改为「形态优先」的三段式：
+
+| 形态 | 配置映射 | 专属设置 |
+| --- | --- | --- |
+| 展开式 | `layout=expanded` | 宽度（expanded.size）、允许收起、收起行为 |
+| 轨式 | `layout=rail` + `rail.variant=full-height` | 宽度（rail.size）、浮层行为、浮层形态、触发方式 |
+| Dock | `layout=rail` + `rail.variant=dock` | 宽度、Dock 对齐、浮层行为、浮层形态、触发方式 |
+
+- 形态用三张带示意图的卡片切换；预设行按形态过滤（展开式只出树形/手风琴/分组，轨式出全高三种，Dock 出 Dock 三种）。
+- 「样式」tab（菜单展示、图文排列、选中样式、容器背景）三种形态共用；「区域」tab 在展开式下才有折叠控制位置。
+- 默认主题（`theme: null`）表示**不使用任何皮肤**：首屏 `SkinHeadScript` 接收服务端保存的设置，`skin=null` 时不再读取 localStorage 的旧皮肤；运行时也会清掉旧的 `pactor.theme`。
