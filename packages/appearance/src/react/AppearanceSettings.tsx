@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 
 import { DEFAULT_APPEARANCE } from '../defaults.js';
 import { FONT_FAMILIES } from '../fonts.js';
+import { APPEARANCE_PRESETS, CUSTOM_PRESET } from '../presets.js';
 import type { AppearanceSection, ColorMode, Density, FontFamilyId, FontScale } from '../schema.js';
 import { OptionGroup, SectionTitle, TextField } from './controls.js';
 
@@ -39,6 +40,10 @@ export interface AppearanceSettingsProps {
   onChange?: (next: AppearanceSection) => void;
   /** 限定可选皮肤；缺省展示主题包全部预置 */
   themes?: readonly ThemeName[];
+  /** 当前预设 id（仅用于高亮；custom / 空表示自定义） */
+  presetId?: string;
+  /** 选择外观预设；不回写 appearance 字段，由宿主决定如何套用 */
+  onPresetSelect?: (presetId: string) => void;
   className?: string;
 }
 
@@ -55,6 +60,8 @@ export function AppearanceSettings({
   defaultValue,
   onChange,
   themes,
+  presetId,
+  onPresetSelect,
   className,
 }: AppearanceSettingsProps) {
   const controlled = value !== undefined;
@@ -83,6 +90,29 @@ export function AppearanceSettings({
 
   return (
     <div className={`pactor-appearance-stack ${className ?? ''}`.trim()}>
+      {onPresetSelect ? (
+        <div className="pactor-appearance-presets" role="group" aria-label="外观预设">
+          {APPEARANCE_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              className="pactor-appearance-preset"
+              aria-pressed={presetId === preset.id}
+              onClick={() => onPresetSelect(preset.id)}
+            >
+              {preset.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="pactor-appearance-preset"
+            aria-pressed={!presetId || presetId === CUSTOM_PRESET.id}
+            onClick={() => onPresetSelect(CUSTOM_PRESET.id)}
+          >
+            {CUSTOM_PRESET.label}
+          </button>
+        </div>
+      ) : null}
       <SectionTitle title="颜色" />
       <OptionGroup
         label="颜色模式"

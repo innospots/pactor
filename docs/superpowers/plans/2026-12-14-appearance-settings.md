@@ -4502,3 +4502,15 @@ git commit -m "docs(appearance): document settings package and acceptance checkl
 - 覆盖：schema（Task 2）、apply（Task 3）、预设 + custom（Task 4）、依赖矩阵（Task 5）、服务端（Task 6）、控件与样式（Task 7）、Provider（Task 8）、外观面板（Task 8）、内建预览（Task 9）、布局/样式 section（Task 10）、区域与面板外壳（Task 11）、保存（Task 12）、演示页（Task 13）、验收与文档（Task 14）。
 - 无占位符：所有代码步骤都给出可粘贴实现；唯一条件分支（`NavigationRegionNode` 未导出）给出了明确的补充位置与判定命令。
 - 类型一致：`AppearanceSettings` / `AppearanceSection` / `NavigationConfig` 在全部任务中同名同形；`setIn` 只在 Task 10 定义、Task 11 复用；`applyAppearancePreset` / `applyNavigationPreset` 在 Task 4 定义、Task 11 调用。
+
+---
+
+## 执行修正（落地时与计划的差异）
+
+1. **ui 公共导出**：`@pactor-app/ui/ui` 原本没有导出 `normalizeNavigationConfig` / `defaultNavigationConfig` / `NormalizedNavigationConfig` / `NavigationRegionNode` 等，Task 4–11 依赖它们，已在 `packages/ui/src/ui/index.ts` 补齐值导出与类型导出（独立提交）。
+2. **根入口必须真无 React**：`visibility.ts` 原先运行时调用 ui 的 `normalizeNavigationConfig`，导致根入口把 React 带进模块图，Next Route Handler（RSC 边界）引用 `DEFAULT_APPEARANCE_SETTINGS` 会构建失败。改为在 `visibility.ts` 内只读可见性需要的字段并本地补默认值，根入口不再引用 ui 运行时。
+3. **`@types/node`**：`./server` 的 `node:fs/promises` 需要类型，计划外补了 `@types/node` devDependency（避免手写 ambient 声明）。
+4. **测试断言**：仓库未安装 `@testing-library/jest-dom`，全部断言改为原生 DOM（`getAttribute` / `not.toBeNull()`）；jsdom 测试补 `afterEach(cleanup)`（本包未开 vitest globals）。
+5. **外观预设补齐**：`AppearanceSettings` 增加可选 `presetId` / `onPresetSelect`，渲染 A1–A4 + 自定义；`AppearanceStudio` 接好预设并在手动改字段时把 `meta.presetId` 置为 `custom`（计划要求，初版漏实现）。
+6. **演示接口不鉴权**：general-app 独立运行（8030）没有登录入口，`/api/general-app/appearance` 的 handler 省略 `authorize`；接入 Shell 后页面访问仍受模块 access 约束。
+7. **安装工具链**：本机 pnpm 12 会重写 v9 锁文件（大范围 peer 后缀漂移），统一用 `pnpm@10` 安装，锁文件只保留新增 importer。

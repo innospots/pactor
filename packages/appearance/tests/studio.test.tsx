@@ -31,6 +31,22 @@ describe('AppearanceStudio', () => {
     expect(typeof body.navigation).toBe('object');
   });
 
+  it('applies an appearance preset and marks custom after a manual edit', async () => {
+    const onChange = vi.fn();
+    render(<AppearanceStudio onChange={onChange} />);
+
+    await userEvent.click(screen.getByRole('button', { name: '深色专注' }));
+    const presetDoc = onChange.mock.calls.at(-1)?.[0];
+    expect(presetDoc.appearance.colorMode).toBe('dark');
+    expect(presetDoc.appearance.theme).toBe('ning-ye');
+    expect(presetDoc.meta.presetId).toBe('a3-focus');
+
+    await userEvent.click(screen.getByRole('button', { name: '浅色' }));
+    const edited = onChange.mock.calls.at(-1)?.[0];
+    expect(edited.appearance.colorMode).toBe('light');
+    expect(edited.meta.presetId).toBe('custom');
+  });
+
   it('keeps edits and reports an error when saving fails', async () => {
     vi.stubGlobal(
       'fetch',

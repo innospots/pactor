@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { applyAppearanceSettings } from '../apply.js';
 import { normalizeAppearanceSettings } from '../normalize.js';
+import { applyAppearancePreset } from '../presets.js';
 import type { AppearanceSettings } from '../schema.js';
 import { AppearanceSettings as AppearancePanel } from './AppearanceSettings.js';
 import { NavigationSettings } from './NavigationSettings.js';
@@ -115,7 +116,11 @@ export function AppearanceStudio({
         <div className="pactor-appearance-panel">
           <AppearancePanel
             value={draft.appearance}
-            onChange={(appearance) => commit({ ...draft, appearance })}
+            presetId={draft.meta?.presetId}
+            onPresetSelect={(presetId) => commit(applyAppearancePreset(draft, presetId))}
+            onChange={(appearance) =>
+              commit({ ...draft, appearance, meta: { ...draft.meta, presetId: 'custom' } })
+            }
           />
         </div>
       ) : (
@@ -125,7 +130,9 @@ export function AppearanceStudio({
           previewItems={previewItems}
           availableActions={availableActions}
           userMenu={userMenu}
-          onChange={(navigation) => commit({ ...draft, navigation })}
+          onChange={(navigation) =>
+            commit({ ...draft, navigation, meta: { ...draft.meta, presetId: 'custom' } })
+          }
           onSettingsChange={(next) => commit({ ...draft, navigation: next.navigation, meta: next.meta })}
         />
       )}

@@ -21,6 +21,19 @@ describe('AppearanceSettings', () => {
     );
   });
 
+  it('renders presets only when a handler is provided', async () => {
+    const onPresetSelect = vi.fn();
+    const { rerender } = render(<AppearanceSettings />);
+    expect(screen.queryByRole('button', { name: '深色专注' })).toBeNull();
+
+    rerender(<AppearanceSettings presetId="a2-office" onPresetSelect={onPresetSelect} />);
+    const preset = screen.getByRole('button', { name: '深色专注' });
+    expect(screen.getByRole('button', { name: '办公浅色' }).getAttribute('aria-pressed')).toBe('true');
+
+    await userEvent.click(preset);
+    expect(onPresetSelect).toHaveBeenCalledWith('a3-focus');
+  });
+
   it('reveals a custom font stack input only for custom family', async () => {
     render(<AppearanceSettings />);
     expect(screen.queryByLabelText('自定义字体栈')).toBeNull();

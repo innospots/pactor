@@ -332,6 +332,18 @@ DSL `Text` 的 `size`、按钮/输入框/表格/菜单文本都读这套；`Text
 
 **③ 整体缩放**：`html { font-size: 15px }` 会让全部 rem 尺寸（文字 + 间距）等比缩小；只想改文字时用 ①/②。
 
+### 6.3 运行时设置面板
+
+`@pactor-app/appearance` 把上面几节的可调项收敛成一份 JSON 文档，并给出可直接嵌入的设置面板：
+
+- 外观：颜色模式 / 主题（皮肤）/ 布局密度（`data-pactor-size`）/ 字体族（`--font-sans`）/ 字号档位（只覆盖 `--text-*`，倍率 0.9375 / 1 / 1.0625，不影响控件高度）；
+- 导航：直接生成 ui 的 `NavigationConfig`，按依赖矩阵灰显当前形态下不生效的项（切到轨式后展开式专属项灰显、选 Dock 后 Dock 项可用、触发方式切悬停后延迟输入才可用等），内建实时预览；
+- 持久化：整份 JSON `POST` 到宿主提供的地址，不写本文件的 localStorage 契约（`pactor.theme` / `pactor.mode` / `pactor.size` 仍只属于 shell 的本地偏好）。
+
+入口划分：根入口（`@pactor-app/appearance`）框架无关，只有类型、默认值、归一化、预设、依赖矩阵与 apply；面板等 React 组件在 `./react` 子入口，服务端 handler 在 `./server`，样式走 `./styles.css`。
+
+首屏可用 `appearanceBootstrapScript(settings)` 内联，先落 `data-pactor-theme` / `data-pactor-size` / `--font-sans`，避免皮肤闪动。与 9.6 的换肤运行时是互补关系：9.6 负责单点切换皮肤与明暗，本包负责把外观、密度、字体与导航合成一份可持久化的文档。实现见 `packages/appearance/README.md`。
+
 ---
 
 ## 7. 尺寸、间距与形状
