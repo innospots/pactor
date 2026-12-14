@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -18,8 +18,9 @@ describe('NavigationSettings', () => {
     expect(screen.getByRole('radio', { name: /轨式/ })).toBeTruthy();
     expect(screen.getByRole('radio', { name: /Dock/ })).toBeTruthy();
 
-    expect(screen.getByRole('button', { name: '树形' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Dock 面板' })).toBeNull();
+    const presetGroup = screen.getByRole('group', { name: '导航样式' });
+    expect(within(presetGroup).getByRole('button', { name: '树形' })).toBeTruthy();
+    expect(within(presetGroup).queryByRole('button', { name: 'Dock 面板' })).toBeNull();
     expect(screen.queryByRole('tab', { name: '区域' })).toBeNull();
   });
 
@@ -38,7 +39,11 @@ describe('NavigationSettings', () => {
     rerender(<NavigationSettings value={railConfig} onChange={onChange} />);
     expect(screen.getByText('浮层行为')).toBeTruthy();
     expect(screen.queryByText('收起行为')).toBeNull();
-    expect(screen.getByRole('button', { name: '全高 Card' })).toBeTruthy();
+    expect(
+      within(screen.getByRole('group', { name: '导航样式' })).getByRole('button', {
+        name: '全高 Card',
+      }),
+    ).toBeTruthy();
   });
 
   it('only exposes a curated set of fields', () => {

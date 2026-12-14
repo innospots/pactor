@@ -30,11 +30,13 @@
 }
 
 .pactor-appearance-page {
-  max-width: 780px;
-  padding: 28px 32px 40px;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 32px 40px 48px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
 
 .pactor-appearance-head {
@@ -208,12 +210,17 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 2px;
-  margin-bottom: 2px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 2px 0 8px;
+  padding: 6px;
+  border-radius: calc(var(--pa-radius) * 1.2);
+  background: var(--muted, rgba(0, 0, 0, 0.04));
 }
 
 .pactor-appearance-preset {
   min-height: 28px;
+  background: var(--pa-card);
   padding: 0 10px;
   border: 1px solid var(--pa-border);
   border-radius: 999px;
@@ -422,4 +429,9 @@
 .pactor-appearance-mode-hint {
   font-size: 11px;
   color: var(--pa-muted);
+}
+
+/* 形态卡片与下方「样式 / 布局」区块之间留出呼吸感 */
+.pactor-appearance > .pactor-appearance-stack + .pactor-appearance-stack {
+  margin-top: 18px;
 }

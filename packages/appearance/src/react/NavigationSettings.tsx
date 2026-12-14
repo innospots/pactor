@@ -14,6 +14,7 @@ import {
 } from '../presets.js';
 import type { AppearanceSettings } from '../schema.js';
 import { resolveNavigationVisibility } from '../visibility.js';
+import { SectionTitle } from './controls.js';
 import { LayoutSection } from './navigation/LayoutSection.js';
 import { ModeCards } from './navigation/ModeCards.js';
 import { StyleSection } from './navigation/StyleSection.js';
@@ -100,6 +101,7 @@ export function NavigationSettings({
       <ModeCards api={api} />
 
       <div className="pactor-appearance-stack">
+        <SectionTitle title="样式" hint="该形态下的预设，可继续自定义" />
         <div className="pactor-appearance-presets" role="group" aria-label="导航样式">
           {presets.map((preset) => (
             <button

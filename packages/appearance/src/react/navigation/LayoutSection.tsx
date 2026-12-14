@@ -37,6 +37,19 @@ const DOCK_ALIGN_OPTIONS = [
   { value: 'end', label: '底部' },
 ] as const;
 
+const STRUCTURE_OPTIONS = [
+  { value: 'tree', label: '树形' },
+  { value: 'accordion', label: '手风琴' },
+  { value: 'group', label: '分组' },
+] as const;
+
+const OVERLAY_STRUCTURE_OPTIONS = [
+  { value: 'list', label: '列表' },
+  { value: 'tree', label: '树形' },
+  { value: 'accordion', label: '手风琴' },
+  { value: 'group', label: '分组' },
+] as const;
+
 const COLLAPSE_CONTROL_OPTIONS = [
   { value: 'header', label: '顶部' },
   { value: 'footer', label: '底部' },
@@ -59,6 +72,13 @@ export function LayoutSection({ api }: { api: NavigationDraftApi }) {
             value={sizeValue(c.expanded.size)}
             options={FOLLOW_SIZE_OPTIONS}
             onChange={(value) => update(['expanded', 'size'], parseSize(value))}
+          />
+          <OptionGroup
+            label="结构"
+            hint="菜单组织方式"
+            value={c.expanded.presentation.type}
+            options={STRUCTURE_OPTIONS}
+            onChange={(value) => update(['expanded', 'presentation', 'type'], value)}
           />
           <OptionGroup
             label="允许收起"
@@ -111,6 +131,14 @@ export function LayoutSection({ api }: { api: NavigationDraftApi }) {
             onChange={(value) => update(['secondaryPanel', 'variant'], value)}
           />
           <OptionGroup
+            label="浮层结构"
+            hint="仅二级浮层"
+            value={c.secondaryPanel.presentation}
+            options={OVERLAY_STRUCTURE_OPTIONS}
+            disabled={c.interaction.behavior !== 'expand-secondary'}
+            onChange={(value) => update(['secondaryPanel', 'presentation'], value)}
+          />
+          <OptionGroup
             label="触发方式"
             value={c.interaction.trigger}
             options={TRIGGER_OPTIONS}
@@ -147,6 +175,14 @@ export function LayoutSection({ api }: { api: NavigationDraftApi }) {
             options={SECONDARY_VARIANT_OPTIONS}
             disabled={c.interaction.behavior !== 'expand-secondary'}
             onChange={(value) => update(['secondaryPanel', 'variant'], value)}
+          />
+          <OptionGroup
+            label="浮层结构"
+            hint="仅二级浮层"
+            value={c.secondaryPanel.presentation}
+            options={OVERLAY_STRUCTURE_OPTIONS}
+            disabled={c.interaction.behavior !== 'expand-secondary'}
+            onChange={(value) => update(['secondaryPanel', 'presentation'], value)}
           />
           <OptionGroup
             label="触发方式"
