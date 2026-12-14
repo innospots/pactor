@@ -337,11 +337,11 @@ DSL `Text` 的 `size`、按钮/输入框/表格/菜单文本都读这套；`Text
 `@pactor-app/appearance` 把上面几节的可调项收敛成一份 JSON 文档，并给出可直接嵌入的设置面板：
 
 - 外观：颜色模式 / 主题（皮肤，`null` 表示不使用皮肤、走 Pactor 中性基座）/ 布局密度（`data-pactor-size`）/ 字体族（`--font-sans`）/ 字号档位（只覆盖 `--text-*`，倍率 0.9375 / 1 / 1.0625，不影响控件高度）；
-- 导航：直接生成 ui 的 `NavigationConfig`。顶层按三种形态组织——展开式 / 轨式 / Dock，每种形态有自己的结构与设置项（展开式结构：树形 / 手风琴 / 分组；轨式：全高一级 / 全高卡片 / 全高面板；Dock：Dock 一级 / Dock 卡片 / Dock 面板），并灰显当前形态不适用的项；
+- 导航：直接生成 ui 的 `NavigationConfig`。顶层按三种形态组织——展开式 / 轨式 / Dock，每种形态有自己的结构与设置项（展开式结构：树形 / 手风琴 / 分组；轨式：全高一级 / 全高卡片 / 全高面板；Dock：Dock 一级 / Dock 卡片 / Dock 面板），每种形态只展示自己的结构与布局项；
 - 实时预览：编辑中的草稿经 `publishAppearancePreview` 广播，Shell 导航与外观即时跟随；离开页面自动回落到已保存配置；
 - 持久化：沿用 Form 组件的数据契约——`dataSources` 读取文档经 `initialValues` 注入，保存触发 `onSubmit(settings)`，由页面 `request` 动作 POST 整份 JSON，成功后 `reload` 数据源并 `message` 提示。不写本文件的 localStorage 契约（`pactor.theme` / `pactor.mode` / `pactor.size` 仍只属于 shell 的本地偏好）。
 
-入口划分：根入口（`@pactor-app/appearance`）框架无关，只有类型、默认值、归一化、预设、依赖矩阵与 apply；面板等 React 组件在 `./react` 子入口，服务端 handler 在 `./server`，样式走 `./styles.css`。
+入口划分：根入口（`@pactor-app/appearance`）框架无关，只有类型、默认值、归一化、外观预设与 apply；面板等 React 组件在 `./react` 子入口，服务端 handler 在 `./server`，样式走 `./styles.css`。
 
 首屏可用 `appearanceBootstrapScript(settings)` 内联，先落 `data-pactor-theme` / `data-pactor-size` / `--font-sans`，避免皮肤闪动。与 9.6 的换肤运行时是互补关系：9.6 负责单点切换皮肤与明暗，本包负责把外观、密度、字体与导航合成一份可持久化的文档。实现见 `packages/appearance/README.md`。
 

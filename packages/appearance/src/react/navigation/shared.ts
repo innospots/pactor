@@ -1,20 +1,15 @@
 import type {
-  NavigationAction,
   NavigationConfig,
   NormalizedNavigationConfig,
   NavigationSize,
 } from '@pactor-app/ui/ui';
 
-import type { NavigationVisibility } from '../../visibility.js';
-
-export type NavigationTab = 'layout' | 'style' | 'regions';
+export type NavigationTab = 'layout' | 'style';
 
 export interface NavigationDraftApi {
   config: NavigationConfig;
   resolved: NormalizedNavigationConfig;
-  visibility: NavigationVisibility;
   update: (path: readonly (string | number)[], value: unknown) => void;
-  availableActions?: Record<string, NavigationAction>;
   userMenu?: { enabled: boolean; onChange: (enabled: boolean) => void };
 }
 

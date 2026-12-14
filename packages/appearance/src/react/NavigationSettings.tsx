@@ -1,13 +1,8 @@
 'use client';
 
-import {
-  normalizeNavigationConfig,
-  type NavigationAction,
-  type NavigationConfig,
-} from '@pactor-app/ui/ui';
+import { normalizeNavigationConfig, type NavigationConfig } from '@pactor-app/ui/ui';
 import { useMemo, useState } from 'react';
 
-import { resolveNavigationVisibility } from '../visibility.js';
 import { LayoutSection } from './navigation/LayoutSection.js';
 import { ModeCards } from './navigation/ModeCards.js';
 import { StyleSection } from './navigation/StyleSection.js';
@@ -22,7 +17,6 @@ export interface NavigationSettingsProps {
   value?: NavigationConfig;
   defaultValue?: NavigationConfig;
   onChange?: (next: NavigationConfig) => void;
-  availableActions?: Record<string, NavigationAction>;
   userMenu?: { enabled: boolean; onChange: (enabled: boolean) => void };
   className?: string;
 }
@@ -35,7 +29,6 @@ export function NavigationSettings({
   value,
   defaultValue,
   onChange,
-  availableActions,
   userMenu,
   className,
 }: NavigationSettingsProps) {
@@ -45,7 +38,6 @@ export function NavigationSettings({
 
   const config = controlled ? value : internal;
   const resolved = useMemo(() => normalizeNavigationConfig(config), [config]);
-  const visibility = useMemo(() => resolveNavigationVisibility(config), [config]);
 
   function commit(next: NavigationConfig) {
     if (!controlled) setInternal(next);
@@ -56,7 +48,7 @@ export function NavigationSettings({
     commit(setIn(config, path, nextValue) as NavigationConfig);
   }
 
-  const api = { config, resolved, visibility, update, availableActions, userMenu };
+  const api = { config, resolved, update, userMenu };
 
   return (
     <div className={`pactor-appearance ${className ?? ''}`.trim()}>

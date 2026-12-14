@@ -64,51 +64,6 @@ export function OptionGroup<T extends string>({
   );
 }
 
-export interface NumberFieldProps {
-  label: string;
-  hint?: string;
-  value: number;
-  min: number;
-  max: number;
-  step?: number;
-  suffix?: string;
-  disabled?: boolean;
-  onChange: (value: number) => void;
-}
-
-export function NumberField({
-  label,
-  hint,
-  value,
-  min,
-  max,
-  step = 1,
-  suffix = 'ms',
-  disabled,
-  onChange,
-}: NumberFieldProps) {
-  return (
-    <FieldShell label={label} hint={hint} disabled={disabled}>
-      <div className="pactor-appearance-range">
-        <input
-          type="range"
-          aria-label={label}
-          min={min}
-          max={max}
-          step={step}
-          value={value}
-          disabled={disabled}
-          onChange={(event) => onChange(Number(event.target.value))}
-        />
-        <output>
-          {value}
-          {suffix}
-        </output>
-      </div>
-    </FieldShell>
-  );
-}
-
 export interface TextFieldProps {
   label: string;
   hint?: string;
@@ -136,42 +91,6 @@ export function TextField({
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
       />
-    </FieldShell>
-  );
-}
-
-export interface SelectFieldProps {
-  label: string;
-  hint?: string;
-  value: string;
-  options: ReadonlyArray<{ value: string; label: string }>;
-  disabled?: boolean;
-  onChange: (value: string) => void;
-}
-
-export function SelectField({
-  label,
-  hint,
-  value,
-  options,
-  disabled,
-  onChange,
-}: SelectFieldProps) {
-  return (
-    <FieldShell label={label} hint={hint} disabled={disabled}>
-      <select
-        className="pactor-appearance-input"
-        aria-label={label}
-        value={value}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
     </FieldShell>
   );
 }

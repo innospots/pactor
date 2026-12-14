@@ -30,8 +30,6 @@ export interface AppearanceSettings {
   meta?: { presetId?: string };
 }
 
-export const SETTINGS_SCHEMA_VERSION = 1 as const;
-
 export const COLOR_MODES: readonly ColorMode[] = ['light', 'dark', 'system'];
 export const DENSITIES: readonly Density[] = ['compact', 'default', 'comfortable'];
 export const FONT_FAMILY_IDS: readonly FontFamilyId[] = [

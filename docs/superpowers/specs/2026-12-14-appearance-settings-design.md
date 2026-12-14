@@ -450,3 +450,12 @@ export function fileSettingsStore(path: string): AppearanceSettingsStore;
 - 移除了组件内的 `endpoint` / `onSave` / `onSaved` / `onError` 与自带 fetch，组件不再持有网络逻辑。
 - Shell 外壳在设置页预览结束（离开页面）时重新拉取已保存配置，保证提交后导航状态与服务端一致。
 - general-app 模块升到 0.1.3。
+
+## 代码清理（2026-12-15）
+
+- 删除导航预设实现：`NAVIGATION_PRESETS` / `NavigationPreset` / `applyNavigationPreset` / `CUSTOM_PRESET` / `NavigationMode`（导航改为形态 + 结构，预设只保留外观 7 套）。
+- 删除已被形态优先布局取代的依赖矩阵：`src/visibility.ts` 与 `resolveNavigationVisibility`，面板不再计算/灰显未使用字段。
+- 删除无人使用的控件 `NumberField` / `SelectField` 及对应样式 `.pactor-appearance-range`。
+- 删除 `SETTINGS_SCHEMA_VERSION`（未被引用）、`availableActions` 透传（区域编辑器移除后无人消费）。
+- 移除历史 `app-frame` 遗留样式（`.pactor-appearance-frame*`）、无用的 `:disabled` 与 `data-state` 样式。
+- 公开子面板 `LayoutSection` / `StyleSection` / `ModeCards` / `setIn` 不再从 `./react` 导出（内部实现）。

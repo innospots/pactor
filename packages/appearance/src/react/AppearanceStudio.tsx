@@ -1,6 +1,5 @@
 'use client';
 
-import type { NavigationAction } from '@pactor-app/ui/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { applyAppearanceSettings } from '../apply.js';
@@ -27,8 +26,6 @@ export interface AppearanceStudioProps {
   onChange?: (next: AppearanceSettings) => void;
   /** 保存（DSL `events.onSubmit`）：由页面用 request 动作提交整份 JSON */
   onSubmit?: (settings: AppearanceSettings) => void;
-  /** 区域 tab 可引用的动作资源 */
-  availableActions?: Record<string, NavigationAction>;
   /** 可选：账户菜单显隐（宿主未提供时隐藏该项） */
   userMenu?: { enabled: boolean; onChange: (enabled: boolean) => void };
   className?: string;
@@ -42,7 +39,6 @@ export function AppearanceStudio({
   onValuesChange,
   onChange,
   onSubmit,
-  availableActions,
   userMenu,
   className,
 }: AppearanceStudioProps) {
@@ -146,7 +142,6 @@ export function AppearanceStudio({
             ) : (
               <NavigationSettings
                 value={document.navigation}
-                availableActions={availableActions}
                 userMenu={userMenu}
                 onChange={(next) =>
                   commit({

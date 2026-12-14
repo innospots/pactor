@@ -15,7 +15,7 @@ pnpm add @pactor-app/appearance
 
 | 入口 | 内容 | 是否依赖 React |
 | --- | --- | --- |
-| `@pactor-app/appearance` | 类型与枚举（`AppearanceSettings` / `AppearanceSection` / `COLOR_MODES` 等）、默认值、归一化、字体映射、预设、依赖矩阵、apply | 否 |
+| `@pactor-app/appearance` | 类型与枚举（`AppearanceSettings` / `AppearanceSection` / `COLOR_MODES` 等）、默认值、归一化、字体映射、外观预设、apply | 否 |
 | `@pactor-app/appearance/react` | `AppearanceProvider` / `AppearanceSettings` / `NavigationSettings` / `AppearanceStudio` 及基础控件 | 是 |
 | `@pactor-app/appearance/server` | `createAppearanceSettingsHandler` / `memorySettingsStore` / `fileSettingsStore` | 否（仅 handler 用标准 `Request` / `Response`） |
 | `@pactor-app/appearance/styles.css` | 面板、预设按钮、主题色卡样式 | — |
@@ -93,10 +93,10 @@ export const POST = handler; // 整份覆盖
 
 预设是**批量填入**，不是模式：
 
-- 数据层提供外观 4 套（跟随宿主 / 办公浅色 / 深色专注 / 宽松阅读）与导航 9 套（树形、手风琴、分组、全高一级/Card/面板、Dock 一级/Card/面板），另加 `custom`。
-- `NavigationSettings` 与 `AppearanceSettings` 都内建预设按钮：传 `presetId` + `onPresetSelect` 即渲染；`AppearanceStudio` 已把两者接好（外观预设走 `applyAppearancePreset`）。
-- 任意字段都可以在选中预设后单独修改，不会锁死。
-- `meta.presetId` 只用于高亮预设按钮，**不参与生效计算**；`AppearanceStudio` 里手动改任一字段会自动把它置为 `custom`，单独用面板时由宿主决定。
+- 数据层提供外观 7 套（跟随宿主 / 办公浅色 / 深色专注 / 宽松阅读 / 暖橙通勤 / 冷灰效率 / 玄墨夜间）。
+- 只有外观面板内建预设按钮：传 `presetId` + `onPresetSelect` 即渲染；`AppearanceStudio` 已接好（`applyAppearancePreset`）。
+- 导航没有预设：形态（展开式 / 轨式 / Dock）与结构（树形·手风琴·分组 / 全高一级·卡片·面板 / Dock 一级·卡片·面板）都是独立设置项。
+- 任意字段都可以在选中预设后单独修改，不会锁死；手动修改后 `meta.presetId` 置为 `custom`。
 
 ## 字号与密度
 
@@ -119,8 +119,8 @@ export const POST = handler; // 整份覆盖
   onPresetSelect={(id) => setSettings(applyAppearancePreset(settings, id))}
 />
 
-// 只用导航面板（配置直接喂给页面上的 Navigation，不做单独预览）
-<NavigationSettings value={navigation} presetId={presetId} onChange={setNavigation} />
+// 只用导航面板（形态 + 结构 + 布局 / 样式）
+<NavigationSettings value={navigation} onChange={setNavigation} />
 ```
 
 ## 首屏防闪烁
@@ -163,10 +163,15 @@ export async function GET() {
 3. 设置页保存成功后广播 `pactor:appearance-settings-change`（`APPEARANCE_SETTINGS_EVENT`），
    外壳重新拉取，导航布局 / 密度 / 选中样式即时更新，无需刷新页面。
 
-导航面板按三种顶层形态组织：**展开式**（宽度 / 允许收起 / 收起行为）、
-**轨式**（宽度 / 浮层行为 / 浮层形态 / 触发方式）、**Dock**（宽度 / 对齐 / 浮层行为 /
-浮层形态 / 触发方式）；「样式」tab（菜单展示、图文排列、选中样式、容器背景）三形态共用。
-预设按形态过滤，其余字段仍可在 JSON 中配置，只是不进入面板。
+导航面板按三种顶层形态组织，每种形态有独立的「结构」与布局项：
+
+| 形态 | 结构 | 布局项 |
+| --- | --- | --- |
+| 展开式 | 树形 / 手风琴 / 分组 | 宽度、允许收起、收起行为、折叠控制位置 |
+| 轨式 | 全高一级 / 全高卡片 / 全高面板 | 宽度、触发方式 |
+| Dock | Dock 一级 / Dock 卡片 / Dock 面板 | 宽度、对齐、触发方式 |
+
+「样式」tab（菜单展示、图文排列、选中样式、容器背景）三形态共用；其余字段仍可在 JSON 中配置，只是不进入面板。
 
 ## DSL 数据源接入（推荐）
 
