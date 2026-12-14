@@ -418,3 +418,20 @@ export function fileSettingsStore(path: string): AppearanceSettingsStore;
 - 展开式：账户菜单用 `variant="sidebar"`、整行展示（头像 + 姓名 + 箭头），面板向上（side=top / align=start）。
 - 轨式：保持紧凑头像；一级菜单撑开（`data-primary-expanded`）时 sidebar 形态自动回到整行。
 - 收起为图标条时由 `group-data-[collapsible=icon]` 自动收起。
+
+## 十六次调整：按 DSL 数据源规范接入
+
+对标 `DictionaryEditor` 的既有约定，组件改为受控 + 数据源驱动：
+
+| 能力 | 组件 API | DSL 写法 |
+| --- | --- | --- |
+| 读取 | `value`（`${data.appearance}`）+ `initialValue` 兜底 | `dataSources.appearance: { type: http, autoLoad: true, request: { GET ... } }` |
+| 编辑 | `onChange(draft)` | 可选 `setState` |
+| 保存 | `endpoint`（POST 整份 JSON）或 `onSave` 覆盖 | `props.endpoint` |
+| 成功 | `onSaved(settings)` | `events.onSaved` → `reload dataSource` + `message` |
+| 失败 | `onError(error)` | `events.onError` → `message` |
+
+- 组件内部不再保留 `settings/defaultValue/saveEndpoint` 这套私有命名，也不发 GET；
+- 数据源刷新后若用户没有未保存改动，组件自动采用新值；
+- 保存成功仍广播 `pactor:appearance-settings-change`，供 Shell 导航/外观重新拉取。
+- general-app 的 `appearance.yaml` 已改为上述数据源 + 事件接线，模块版本升到 0.1.2。

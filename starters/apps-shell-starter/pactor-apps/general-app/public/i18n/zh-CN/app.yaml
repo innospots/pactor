@@ -404,3 +404,5 @@ themePage.subtitle: "从内置配色中选择适合你的工作空间色彩。"
 themePage.sectionTitle: "十四色系"
 themePage.sectionDescription: "选用后立即应用，明暗模式可在账户菜单切换。"
 themePage.count: "14 套主题"
+appearance.saved: 已保存
+appearance.saveError: 保存失败，请重试

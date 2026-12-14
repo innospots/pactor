@@ -13,12 +13,23 @@ import { AppearanceSettings as AppearancePanel } from './AppearanceSettings.js';
 import { NavigationSettings } from './NavigationSettings.js';
 
 export interface AppearanceStudioProps {
-  value?: AppearanceSettings;
-  defaultValue?: AppearanceSettings;
+  /** 当前设置文档（DSL：`${data.appearance}`，由 dataSource 注入） */
+  value?: Partial<AppearanceSettings>;
+  /** value 缺失时的兜底文档（新建设置页 / React 复用） */
+  initialValue?: Partial<AppearanceSettings>;
+  /** 编辑中回传草稿（可用于 setState 暂存） */
   onChange?: (next: AppearanceSettings) => void;
-  saveEndpoint?: string;
+  /** 保存端点；模块装配会按 apiPrefixes 改写成 /api/modules/<id>/... */
+  endpoint?: string;
+  /** 自定义保存实现，优先于 endpoint；reject 视为失败 */
   onSave?: (settings: AppearanceSettings) => Promise<void>;
+  /** 保存成功（DSL events.onSaved，通常接 reload dataSource） */
+  onSaved?: (settings: AppearanceSettings) => void;
+  /** 保存失败（DSL events.onError） */
+  onError?: (error: unknown) => void;
+  /** 区域 tab 可引用的动作资源 */
   availableActions?: Record<string, NavigationAction>;
+  /** 可选：账户菜单显隐（宿主未提供时隐藏该项） */
   userMenu?: { enabled: boolean; onChange: (enabled: boolean) => void };
   className?: string;
 }
@@ -28,39 +39,37 @@ type StudioTab = 'appearance' | 'navigation';
 
 export function AppearanceStudio({
   value,
-  defaultValue,
+  initialValue,
   onChange,
-  saveEndpoint,
+  endpoint,
   onSave,
+  onSaved,
+  onError,
   availableActions,
   userMenu,
   className,
 }: AppearanceStudioProps) {
-  const controlled = value !== undefined;
   const [internal, setInternal] = useState(() =>
-    normalizeAppearanceSettings(value ?? defaultValue, { warn: false }).value,
+    normalizeAppearanceSettings(value ?? initialValue, { warn: false }).value,
   );
   const [tab, setTab] = useState<StudioTab>('appearance');
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const dirtyRef = useRef(false);
 
-  const incomingKey = useMemo(() => JSON.stringify(defaultValue ?? null), [defaultValue]);
+  const incomingKey = useMemo(() => JSON.stringify(value ?? null), [value]);
 
-  const draft = useMemo(
-    () => (controlled ? normalizeAppearanceSettings(value, { warn: false }).value : internal),
-    [controlled, value, internal],
-  );
+  // 数据源变化（首次加载 / 保存后 reload）时，若用户没有未保存改动就采用新值
+  useEffect(() => {
+    if (value === undefined) return;
+    const next = normalizeAppearanceSettings(value, { warn: false }).value;
+    setInternal((current) => (dirtyRef.current ? current : next));
+  }, [incomingKey, value]);
+
+  const draft = internal;
 
   // 布局密度同时决定导航行距：导航配置里的 density 始终由外观密度派生，
   // 面板不再重复暴露一份，避免两处值打架。
   const document: AppearanceSettings = useMemo(() => withNavigationDensity(draft), [draft]);
-
-  // 数据源晚到：用户尚未编辑时同步初值
-  useEffect(() => {
-    if (controlled || dirtyRef.current) return;
-    if (defaultValue === undefined) return;
-    setInternal(normalizeAppearanceSettings(defaultValue, { warn: false }).value);
-  }, [incomingKey, controlled, defaultValue]);
 
   // 外观改动即时应用到页面，并广播草稿给外壳（导航实时预览，不需要先保存）
   useEffect(() => {
@@ -73,7 +82,7 @@ export function AppearanceStudio({
 
   function commit(next: AppearanceSettings) {
     dirtyRef.current = true;
-    if (!controlled) setInternal(next);
+    setInternal(next);
     onChange?.(next);
     setSaveState('idle');
   }
@@ -83,8 +92,8 @@ export function AppearanceStudio({
     try {
       if (onSave) {
         await onSave(document);
-      } else if (saveEndpoint) {
-        const response = await fetch(saveEndpoint, {
+      } else if (endpoint) {
+        const response = await fetch(endpoint, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(document),
@@ -92,11 +101,14 @@ export function AppearanceStudio({
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
       }
       setSaveState('saved');
+      dirtyRef.current = false;
+      onSaved?.(document);
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new Event(APPEARANCE_SETTINGS_EVENT));
       }
-    } catch {
+    } catch (error) {
       setSaveState('error');
+      onError?.(error);
     }
   }
 

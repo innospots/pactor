@@ -404,3 +404,5 @@ themePage.subtitle: "Choose a workspace color from the built-in palettes."
 themePage.sectionTitle: "Fourteen color families"
 themePage.sectionDescription: "Changes apply immediately; switch light or dark mode from the account menu."
 themePage.count: "14 themes"
+appearance.saved: Saved
+appearance.saveError: Save failed, please retry

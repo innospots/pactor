@@ -4,6 +4,7 @@ page:
   title: "$i18n{page.appearance.title:外观设置}"
 i18n: { namespaces: [app] }
 dataSources:
+  # 读取：整份设置文档；保存后经 reload 重新拉取（保持与 Shell 同一份数据）
   appearance:
     type: http
     autoLoad: true
@@ -14,5 +15,14 @@ body:
   children:
     - type: AppearanceStudio
       props:
-        settings: "${data.appearance}"
-        saveEndpoint: /api/general-app/appearance
+        value: ${data.appearance}
+        endpoint: /api/general-app/appearance
+      events:
+        onSaved:
+          - action: reload
+            params: { dataSource: appearance }
+          - action: message
+            params: { text: "$i18n{appearance.saved:已保存}", messageType: success }
+        onError:
+          - action: message
+            params: { text: "$i18n{appearance.saveError:保存失败，请重试}", messageType: error }

@@ -54,7 +54,7 @@ import { AppearanceStudio } from '@pactor-app/appearance/react';
 import '@pactor-app/appearance/styles.css';
 
 export function SettingsPanel({ settings }: { settings?: AppearanceSettings }) {
-  return <AppearanceStudio defaultValue={settings} saveEndpoint="/api/appearance" />;
+  return <AppearanceStudio value={settings} endpoint="/api/appearance" />;
 }
 ```
 
@@ -66,7 +66,7 @@ export function SettingsPanel({ settings }: { settings?: AppearanceSettings }) {
 
 - 初值由宿主注入（`defaultValue`，或受控的 `value` + `onChange`）。组件**不发 GET**。
 - 保存二选一：
-  - `saveEndpoint`：`POST` 整份 JSON（`content-type: application/json`），非 2xx 视为失败；
+  - `endpoint`：`POST` 整份 JSON（`content-type: application/json`），非 2xx 视为失败；
   - `onSave(settings)`：自行处理持久化，reject 视为失败。
 - 清除 localStorage 依赖：默认不写 `pactor.theme` / `pactor.mode` / `pactor.size`，配置真相在宿主存储；需要兼容旧壳层的皮肤持久化时，可在自己的 apply 调用里传 `{ persistTheme: true }`（`AppearanceStudio` / `AppearanceProvider` 不透出该开关）。
 
@@ -168,3 +168,34 @@ export async function GET() {
 **轨式**（宽度 / 浮层行为 / 浮层形态 / 触发方式）、**Dock**（宽度 / 对齐 / 浮层行为 /
 浮层形态 / 触发方式）；「样式」tab（菜单展示、图文排列、选中样式、容器背景）三形态共用。
 预设按形态过滤，其余字段仍可在 JSON 中配置，只是不进入面板。
+
+## DSL 数据源接入（推荐）
+
+组件是受控的：读取走页面 `dataSources`，保存走 `endpoint`，成功后用 `onSaved`
+刷新数据源。与 `DictionaryEditor` 等既有组件的约定一致。
+
+```yaml
+dataSources:
+  appearance:
+    type: http
+    autoLoad: true
+    request: { method: GET, url: /api/general-app/appearance }
+
+body:
+  - type: AppearanceStudio
+    props:
+      value: ${data.appearance}          # 读取：整份设置文档
+      endpoint: /api/general-app/appearance   # 保存：POST 整份 JSON
+    events:
+      onSaved:
+        - action: reload
+          params: { dataSource: appearance }
+        - action: message
+          params: { text: 已保存, messageType: success }
+      onError:
+        - action: message
+          params: { text: 保存失败，请重试, messageType: error }
+```
+
+- 没有 GET 逻辑在组件里：`value` 缺失时用 `initialValue` 兜底，数据源加载完成后自动采用新值（用户有未保存改动时不覆盖）。
+- 保存成功后组件还会广播 `pactor:appearance-settings-change`，供 Shell 导航 / 外观重新拉取，避免整页刷新。

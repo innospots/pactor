@@ -18,13 +18,15 @@ describe('AppearanceStudio', () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
 
-    render(<AppearanceStudio saveEndpoint="/api/general-app/appearance" />);
+    const onSaved = vi.fn();
+    render(<AppearanceStudio endpoint="/api/general-app/appearance" onSaved={onSaved} />);
     await userEvent.click(screen.getByRole('button', { name: '保存' }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('/api/general-app/appearance');
     expect(init.method).toBe('POST');
+    expect(onSaved).toHaveBeenCalledTimes(1);
     const body = JSON.parse(String(init.body));
     expect(body.schemaVersion).toBe(1);
     expect(body.appearance.colorMode).toBe('system');
@@ -53,11 +55,13 @@ describe('AppearanceStudio', () => {
       vi.fn(async () => new Response('nope', { status: 500 })),
     );
 
-    render(<AppearanceStudio saveEndpoint="/api/x" />);
+    const onError = vi.fn();
+    render(<AppearanceStudio endpoint="/api/x" onError={onError} />);
     await userEvent.click(screen.getByRole('button', { name: '深色' }));
     await userEvent.click(screen.getByRole('button', { name: '保存' }));
 
     await screen.findByText('保存失败');
+    expect(onError).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: '深色' }).getAttribute('aria-pressed')).toBe('true');
   });
 });
