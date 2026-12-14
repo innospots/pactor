@@ -84,6 +84,8 @@ export function AppearanceStudio({
   }
 
   function handleSubmit() {
+    // 提交后允许数据源 reload 回来的新值覆盖草稿
+    dirtyRef.current = false;
     onSubmit?.(document);
   }
 
