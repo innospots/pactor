@@ -73,7 +73,7 @@ packages/appearance/
 └── tests/
 ```
 
-`exports`：`.`（组件与工具）、`./server`（服务端）、`./styles.css`。
+`exports`：`.`（schema / 归一化 / 预设 / 可见性 / apply，无 React）、`./react`（组件）、`./server`（服务端）、`./styles.css`。根入口保持框架无关，服务端或脚本引用不会带上 React。
 依赖：`@pactor-app/theme`（应用皮肤）、`@pactor-app/ui`（预览与表单控件，运行时）、`react` 作为 peer。导航类型从 ui 以 `import type` 引入。
 
 ## 统一 JSON 结构
