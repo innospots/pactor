@@ -2,6 +2,8 @@ export { FieldShell, NumberField, OptionGroup, SectionTitle, SelectField, TextFi
 export { AppearanceProvider, useAppearanceSettings } from './context.js';
 export type { AppearanceProviderProps, AppearanceSettingsInput } from './context.js';
 export { AppearanceSettings } from './AppearanceSettings.js';
+export { AppearanceStudio } from './AppearanceStudio.js';
+export type { AppearanceStudioProps } from './AppearanceStudio.js';
 export { NavigationSettings } from './NavigationSettings.js';
 export type { NavigationSettingsProps } from './NavigationSettings.js';
 export { LayoutSection } from './navigation/LayoutSection.js';
