@@ -377,3 +377,9 @@ export function fileSettingsStore(path: string): AppearanceSettingsStore;
 
 - 运行时下发的菜单是 `{ key, label, icon, children }` 形状（`type` 缺失），ShellNavigation 原先只按 `type==='group'` 判断，分组被当成普通模块，导致「分组」结构与「树形」无差别。
 - 现在同时按「有子级且没有路径」推断 group，分组资源回到 `type: 'group'`；树形 / 手风琴 / 分组三种结构分别渲染 `navigation-tree` / `navigation-accordion` / `navigation-group`。
+
+## 九次调整：轨式 / Dock 的分组要能打开浮层
+
+- 轨式 / Dock 下把分组按 module 处理（`flattenGroups`），点击或悬停才能打开「全高卡片 / 全高面板」浮层；
+- 展开式仍保留 group，用于渲染「分组」结构；
+- 实测：全高卡片 → 浮动卡片面板；全高面板 → 贴边全高面板；点击与悬停（trigger=hover）均可用。

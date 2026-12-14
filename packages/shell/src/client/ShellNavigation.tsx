@@ -38,13 +38,21 @@ function menuRoute(item: NavigationMenuItem): string | undefined {
   return undefined;
 }
 
-/** 把 sitemap 菜单树映射为 Navigation 的 items 资源模型。 */
-function toNavigationItems(menus: NavigationMenuItem[] | undefined): NavigationItem[] {
+/**
+ * 把 sitemap 菜单树映射为 Navigation 的 items 资源模型。
+ *
+ * `flattenGroups`：轨式 / Dock 下分组本身要能点开浮层，分组按模块处理；
+ * 展开式保留 group，才能渲染「分组」结构。
+ */
+function toNavigationItems(
+  menus: NavigationMenuItem[] | undefined,
+  flattenGroups = false,
+): NavigationItem[] {
   if (!menus) return [];
   return menus.flatMap((menu) => {
     const route = menuRoute(menu);
     const children = menu.children?.length
-      ? toNavigationItems(menu.children.filter((child) => !child.hidden))
+      ? toNavigationItems(menu.children.filter((child) => !child.hidden), flattenGroups)
       : undefined;
     const id = menu.id ?? menu.key ?? route ?? menu.title;
     if (!id) return [];
@@ -53,7 +61,8 @@ function toNavigationItems(menus: NavigationMenuItem[] | undefined): NavigationI
     // 分组（type=group / 只有 key 没有路径但有子级）要保留为 group：
     // 展开式的「分组」结构靠它渲染。运行时下发的菜单是 { key, label, children } 形状。
     const hasChildren = (children?.length ?? 0) > 0;
-    const isGroup = menu.type === 'group' || (hasChildren && route === undefined);
+    const isGroup =
+      !flattenGroups && (menu.type === 'group' || (hasChildren && route === undefined));
     const type: NavigationItem['type'] = isGroup
       ? 'group'
       : hasChildren
@@ -81,7 +90,11 @@ function toNavigationItems(menus: NavigationMenuItem[] | undefined): NavigationI
 export function ShellNavigation({ menus, user, brand, size = 'md' }: ShellNavigationProps) {
   const pathname = usePathname();
   const { navigation } = useShellAppearance();
-  const items = useMemo(() => toNavigationItems(menus), [menus]);
+  const flattenGroups = (navigation.layout ?? 'expanded') !== 'expanded';
+  const items = useMemo(
+    () => toNavigationItems(menus, flattenGroups),
+    [menus, flattenGroups],
+  );
   const header = useMemo(
     () =>
       brand ? (
