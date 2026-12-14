@@ -389,3 +389,9 @@ export function fileSettingsStore(path: string): AppearanceSettingsStore;
 - 文档写的是三种结构，但 ui 的 expanded 布局只区分了 tree / accordion，`group` 落回 tree，看起来和树形完全一样。
 - 新增 `NavigationGroupMenu`（`navigation-group-menu`）：一级项作为分组标题、组内平铺；module 资源也按分组处理。
 - `expanded` 布局与展开式完整导航浮层都接入 group 分支；树形（缩进 + 展开）与分组（标题 + 平铺）现在视觉可区分。
+
+## 十一次调整：三种结构的默认视觉
+
+- 展开式切换结构时套用对应默认样式：树形 → `tree.style=line`（连接线）、手风琴 → `accordion.style=divider`、分组 → `group.style=divider`。
+- ui 样式补上树形分组子级容器（`navigation-group-content`）的层级线；`pactor-app/styles.css` 聚合产物同步重建。
+- 实测：树形子级出现 1px 竖线；手风琴有分隔线；分组为分组标题 + 平铺项。

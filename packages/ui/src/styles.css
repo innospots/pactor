@@ -1146,3 +1146,10 @@
     font-family: var(--font-sans);
   }
 }
+
+/* Tree line 结构：分组的子级容器同样画层级线（group 走 group-content） */
+[data-slot='navigation-tree'][data-tree-style='line'] [data-slot='navigation-group-content'] {
+  margin-inline-start: calc(var(--navigation-indent, 16px) / 2);
+  border-inline-start: 1px solid var(--navigation-border);
+  padding-inline-start: calc(var(--navigation-indent, 16px) / 2);
+}

@@ -137,3 +137,47 @@ export function applyRailStructure(
     },
   };
 }
+
+/**
+ * 展开式结构切换：同时套用该结构的默认视觉，
+ * 树形 → 连接线，手风琴 / 分组 → 分隔线。
+ */
+export function applyExpandedStructure(
+  config: NavigationConfig,
+  type: 'tree' | 'accordion' | 'group',
+): NavigationConfig {
+  const presentation = config.expanded?.presentation ?? {};
+  const next = {
+    ...config,
+    expanded: {
+      ...config.expanded,
+      presentation: {
+        ...presentation,
+        type,
+        tree: {
+          style: 'line',
+          indent: 16,
+          expandMode: 'multiple',
+          parentAction: 'expand',
+          expandIcon: 'chevron',
+          expandIconSide: 'right',
+          ...presentation.tree,
+          ...(type === 'tree' ? { style: 'line' as const } : {}),
+        },
+        accordion: {
+          mode: 'multiple',
+          style: 'divider',
+          ...presentation.accordion,
+          ...(type === 'accordion' ? { style: 'divider' as const } : {}),
+        },
+        group: {
+          collapsible: false,
+          style: 'divider',
+          ...presentation.group,
+          ...(type === 'group' ? { style: 'divider' as const } : {}),
+        },
+      },
+    },
+  } as NavigationConfig;
+  return next;
+}

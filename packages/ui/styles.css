@@ -5739,6 +5739,11 @@ div.pactor-markdown-editor-root.mdxeditor, div.pactor-markdown-editor-root.mdxed
     font-family: var(--font-sans);
   }
 }
+[data-slot='navigation-tree'][data-tree-style='line'] [data-slot='navigation-group-content'] {
+  margin-inline-start: calc(var(--navigation-indent, 16px) / 2);
+  border-inline-start: 1px solid var(--navigation-border);
+  padding-inline-start: calc(var(--navigation-indent, 16px) / 2);
+}
 @property --tw-translate-x {
   syntax: "*";
   inherits: false;

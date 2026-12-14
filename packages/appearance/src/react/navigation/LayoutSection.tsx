@@ -2,6 +2,7 @@
 
 import { OptionGroup, SectionTitle } from '../controls.js';
 import {
+  applyExpandedStructure,
   applyRailStructure,
   FOLLOW_SIZE_OPTIONS,
   parseSize,
@@ -75,7 +76,9 @@ export function LayoutSection({ api }: { api: NavigationDraftApi }) {
             hint="菜单组织方式"
             value={c.expanded.presentation.type}
             options={STRUCTURE_OPTIONS}
-            onChange={(value) => update(['expanded', 'presentation', 'type'], value)}
+            onChange={(value) =>
+              update([], applyExpandedStructure(config, value))
+            }
           />
           <OptionGroup
             label="允许收起"
