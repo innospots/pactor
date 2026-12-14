@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { PactorApp } from "@/frontend/App";
 
 import "./globals.css";
-import "./theme.css";
 import "@/frontend/styles/starter-pages.css";
 import "@pactor-app/appearance/styles.css";
 

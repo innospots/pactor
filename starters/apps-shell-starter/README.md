@@ -21,7 +21,7 @@ apps-shell-starter/
 │   │   ├── backend/                 # 演示会话占位与 CORS（无业务数据）
 │   │   ├── shared/types/            # 模块入口的通配类型声明
 │   │   ├── shell/sitemap.yaml       # 品牌 + 全量导航（模块菜单统一 hidden）
-│   │   └── modules/                 # module-list.json（启停 / menuMode / access）与基础皮肤 theme.css
+│   │   └── modules/                 # module-list.json（启停 / menuMode / access）
 │   ├── scripts/                     # smoke-module-api 冒烟脚本
 │   ├── .generated/pactor/           # 装配产物（pactor-shell assemble 生成，已 gitignore）
 │   ├── public/modules/              # 模块静态资源 <moduleId>/<version>/（含 i18n/）
@@ -62,7 +62,7 @@ pactor-apps/<app>/
 | 导航 | `web-shell/src/shell/sitemap.yaml` | 品牌 + 全量菜单（全局 `pageId` + 显式 `path`） |
 | 国际化（页面） | 模块 `public/i18n/<locale>/app.yaml` + `fields.json` | DSL 文案与自定义组件可翻译字段 |
 | 国际化（组件） | 模块 `src/frontend/i18n/messages.ts` + `locale.tsx` | React 组件内的文案与语言切换 |
-| 基础皮肤 | `web-shell/src/modules/styles/theme.css` | 皮肤系统默认基底；预置皮肤经 `/themes/[skin]` 路由从 `@pactor-app/theme` 读取 |
+| 主题 | 无基础皮肤文件 | 默认走 Pactor 中性基座；预置皮肤经 `/themes/[skin]` 路由从 `@pactor-app/theme` 读取，由「外观设置」切换 |
 | 会话 | `web-shell/src/backend/session.ts` | 演示会话占位，接真实登录时替换 |
 | 路由重定向 | `web-shell/next.config.ts` | `/`、`/workspace` 指向 general-app 工作台 |
 
@@ -369,7 +369,7 @@ Shell 按当前 locale（`<html lang>` 对应的 cookie / Accept-Language）把�
 
 ## 其他宿主配置
 
-- **皮肤**：基础皮肤在 `web-shell/src/modules/styles/theme.css`；预置皮肤的 CSS 由
+- **皮肤**：默认无基础皮肤（Pactor 中性基座）；需要品牌底色时在 `web-shell/src/modules/styles/theme.css` 放一份自定义皮肤并在 `(workspace)/layout.tsx` import。预置皮肤的 CSS 由
   `web-shell/src/app/themes/[skin]/route.ts` 直接从已安装的 `@pactor-app/theme`
   读取（`createThemeAssetHandler`），不再复制到 `public/themes/`。
   首屏由 `SkinHeadScript` 插入 `/themes/<skin>.css`（`generateStaticParams`

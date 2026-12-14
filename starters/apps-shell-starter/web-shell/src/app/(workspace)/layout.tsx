@@ -1,10 +1,8 @@
 // 模块自带样式：装配器按各模块 manifest 的 styles 生成 import。
 import "@generated/pactor/module-styles";
 
-// 皮肤 / 主题令牌由 Shell 统一提供（晨雾奶芙）：皮肤系统的默认基底，
-// 用户选择预置皮肤后由 @pactor-app/theme 注入的样式覆盖。
-import "@/modules/styles/theme.css";
-
+// 默认使用 Pactor 中性基座（无皮肤）：需要品牌底色 / 暖色基底时，
+// 在「外观设置」里选择预置皮肤，或在本文件重新 import 一份自定义皮肤。
 // AppShell 外壳与 SkinSwitcher 样式。
 import "@pactor-app/shell/styles.css";
 

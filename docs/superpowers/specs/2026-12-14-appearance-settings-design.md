@@ -395,3 +395,9 @@ export function fileSettingsStore(path: string): AppearanceSettingsStore;
 - 展开式切换结构时套用对应默认样式：树形 → `tree.style=line`（连接线）、手风琴 → `accordion.style=divider`、分组 → `group.style=divider`。
 - ui 样式补上树形分组子级容器（`navigation-group-content`）的层级线；`pactor-app/styles.css` 聚合产物同步重建。
 - 实测：树形子级出现 1px 竖线；手风琴有分隔线；分组为分组标题 + 平铺项。
+
+## 十二次调整：默认无基础皮肤
+
+- starter 之前把「晨雾奶芙」暖色皮肤当作基础基底：`web-shell/src/modules/styles/theme.css` 与 `general-app/src/app/theme.css` 都 import 了它，所以 `theme: null` 也是橘黄色。
+- 现在两处 import 与皮肤文件都移除，默认走 Pactor 中性基座（`--background: oklch(1 0 0)`、`--primary` 近黑）。
+- 需要品牌底色时，在 `(workspace)/layout.tsx` 重新 import 一份自定义 `theme.css`，或在「外观设置」里选预置皮肤。
