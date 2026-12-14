@@ -2,7 +2,14 @@
   "name": "@pactor-app/appearance",
   "version": "0.1.0",
   "description": "Pactor appearance & navigation settings: single JSON document, presets, dependency-aware panels and a framework-agnostic save endpoint",
-  "keywords": ["pactor", "appearance", "theme", "navigation", "settings", "react"],
+  "keywords": [
+    "pactor",
+    "appearance",
+    "theme",
+    "navigation",
+    "settings",
+    "react"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -10,35 +17,64 @@
     "directory": "packages/appearance"
   },
   "homepage": "https://github.com/innospots/pactor/tree/main/packages/appearance",
-  "bugs": { "url": "https://github.com/innospots/pactor/issues" },
+  "bugs": {
+    "url": "https://github.com/innospots/pactor/issues"
+  },
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "import": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-      "require": { "types": "./dist/index.d.cts", "default": "./dist/index.cjs" }
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./react": {
-      "import": { "types": "./dist/react/index.d.ts", "default": "./dist/react/index.js" },
-      "require": { "types": "./dist/react/index.d.cts", "default": "./dist/react/index.cjs" }
+      "import": {
+        "types": "./dist/react/index.d.ts",
+        "default": "./dist/react/index.js"
+      },
+      "require": {
+        "types": "./dist/react/index.d.cts",
+        "default": "./dist/react/index.cjs"
+      }
     },
     "./server": {
-      "import": { "types": "./dist/server/index.d.ts", "default": "./dist/server/index.js" },
-      "require": { "types": "./dist/server/index.d.cts", "default": "./dist/server/index.cjs" }
+      "import": {
+        "types": "./dist/server/index.d.ts",
+        "default": "./dist/server/index.js"
+      },
+      "require": {
+        "types": "./dist/server/index.d.cts",
+        "default": "./dist/server/index.cjs"
+      }
     },
     "./styles.css": "./src/styles.css"
   },
-  "sideEffects": ["./src/styles.css"],
-  "engines": { "node": ">=18" },
-  "files": ["dist", "src/styles.css"],
+  "sideEffects": [
+    "./src/styles.css"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "dist",
+    "src/styles.css"
+  ],
   "scripts": {
     "build": "tsup",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
-  "publishConfig": { "access": "public" },
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
     "@pactor-app/theme": "workspace:*",
     "@pactor-app/ui": "workspace:*"
@@ -51,6 +87,7 @@
     "@testing-library/dom": "^10.4.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
+    "@types/node": "^20.19.43",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "jsdom": "^30.0.1",
