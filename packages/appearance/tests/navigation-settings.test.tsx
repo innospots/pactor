@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,16 +11,14 @@ afterEach(() => {
 });
 
 describe('NavigationSettings', () => {
-  it('starts with the three navigation modes and mode-scoped presets', () => {
+  it('leads with three modes and no preset group', () => {
     render(<NavigationSettings defaultValue={{ layout: 'expanded' }} />);
 
     expect(screen.getByRole('radio', { name: /展开式/ })).toBeTruthy();
     expect(screen.getByRole('radio', { name: /轨式/ })).toBeTruthy();
     expect(screen.getByRole('radio', { name: /Dock/ })).toBeTruthy();
-
-    const presetGroup = screen.getByRole('group', { name: '导航样式' });
-    expect(within(presetGroup).getByRole('button', { name: '树形' })).toBeTruthy();
-    expect(within(presetGroup).queryByRole('button', { name: 'Dock 面板' })).toBeNull();
+    expect(screen.queryByRole('group', { name: '导航样式' })).toBeNull();
+    expect(screen.queryByText('预设')).toBeNull();
     expect(screen.queryByRole('tab', { name: '区域' })).toBeNull();
   });
 
@@ -30,6 +28,7 @@ describe('NavigationSettings', () => {
       <NavigationSettings value={{ layout: 'expanded' }} onChange={onChange} />,
     );
     expect(screen.getByText('收起行为')).toBeTruthy();
+    expect(screen.getByText('结构')).toBeTruthy();
 
     await userEvent.click(screen.getByRole('radio', { name: /轨式/ }));
     const railConfig = onChange.mock.calls.at(-1)?.[0];
@@ -37,13 +36,21 @@ describe('NavigationSettings', () => {
     expect(railConfig.rail.variant).toBe('full-height');
 
     rerender(<NavigationSettings value={railConfig} onChange={onChange} />);
-    expect(screen.getByText('浮层行为')).toBeTruthy();
     expect(screen.queryByText('收起行为')).toBeNull();
-    expect(
-      within(screen.getByRole('group', { name: '导航样式' })).getByRole('button', {
-        name: '全高 Card',
-      }),
-    ).toBeTruthy();
+    expect(screen.getByText('浮层形态')).toBeTruthy();
+    // 轨式的结构包含一级浮层与二级浮层的组织方式
+    expect(screen.getByRole('button', { name: '一级浮层' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '手风琴' })).toBeTruthy();
+  });
+
+  it('maps the rail structure selection to behavior + panel presentation', async () => {
+    const onChange = vi.fn();
+    render(<NavigationSettings value={{ layout: 'rail' }} onChange={onChange} />);
+
+    await userEvent.click(screen.getByRole('button', { name: '手风琴' }));
+    const next = onChange.mock.calls.at(-1)?.[0];
+    expect(next.interaction.behavior).toBe('expand-secondary');
+    expect(next.secondaryPanel.presentation).toBe('accordion');
   });
 
   it('only exposes a curated set of fields', () => {
@@ -52,12 +59,5 @@ describe('NavigationSettings', () => {
     expect(screen.queryByText('打开延迟')).toBeNull();
     expect(screen.queryByText('图标范围')).toBeNull();
     expect(screen.queryByText('页面级导航')).toBeNull();
-  });
-
-  it('does not offer a preset chip for custom (structure is its own field)', () => {
-    render(<NavigationSettings defaultValue={{ layout: 'expanded' }} />);
-    const presetGroup = screen.getByRole('group', { name: '导航样式' });
-    expect(within(presetGroup).queryByRole('button', { name: '自定义' })).toBeNull();
-    expect(screen.getByText('结构')).toBeTruthy();
   });
 });

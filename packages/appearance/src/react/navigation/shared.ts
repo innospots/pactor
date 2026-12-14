@@ -106,3 +106,28 @@ export function applyNavigationMode(
     },
   };
 }
+
+/** 轨式 / Dock 的「结构」：一级浮层或二级浮层的菜单组织方式 */
+export type RailStructure = 'primary' | 'list' | 'tree' | 'accordion' | 'group';
+
+export function readRailStructure(config: NavigationConfig): RailStructure {
+  if (config.interaction?.behavior === 'expand-primary') return 'primary';
+  return (config.secondaryPanel?.presentation as RailStructure | undefined) ?? 'tree';
+}
+
+export function applyRailStructure(
+  config: NavigationConfig,
+  value: RailStructure,
+): NavigationConfig {
+  if (value === 'primary') {
+    return {
+      ...config,
+      interaction: { ...config.interaction, behavior: 'expand-primary' },
+    };
+  }
+  return {
+    ...config,
+    interaction: { ...config.interaction, behavior: 'expand-secondary' },
+    secondaryPanel: { ...config.secondaryPanel, presentation: value },
+  };
+}

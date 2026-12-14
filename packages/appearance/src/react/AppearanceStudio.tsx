@@ -158,7 +158,6 @@ export function AppearanceStudio({
             ) : (
               <NavigationSettings
                 value={document.navigation}
-                presetId={document.meta?.presetId}
                 availableActions={availableActions}
                 userMenu={userMenu}
                 onChange={(next) =>
@@ -167,9 +166,6 @@ export function AppearanceStudio({
                     navigation: next,
                     meta: { ...document.meta, presetId: 'custom' },
                   })
-                }
-                onSettingsChange={(next) =>
-                  commit({ ...document, navigation: next.navigation, meta: next.meta })
                 }
               />
             )}

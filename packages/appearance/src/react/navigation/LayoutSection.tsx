@@ -2,9 +2,11 @@
 
 import { OptionGroup, SectionTitle } from '../controls.js';
 import {
+  applyRailStructure,
   FOLLOW_SIZE_OPTIONS,
   parseSize,
   readNavigationMode,
+  readRailStructure,
   sizeValue,
   type NavigationDraftApi,
 } from './shared.js';
@@ -16,9 +18,12 @@ const COLLAPSED_BEHAVIOR_OPTIONS = [
   { value: 'none', label: '不展开' },
 ] as const;
 
-const OVERLAY_BEHAVIOR_OPTIONS = [
-  { value: 'expand-primary', label: '一级浮层' },
-  { value: 'expand-secondary', label: '二级浮层' },
+const RAIL_STRUCTURE_OPTIONS = [
+  { value: 'primary', label: '一级浮层' },
+  { value: 'list', label: '列表' },
+  { value: 'tree', label: '树形' },
+  { value: 'accordion', label: '手风琴' },
+  { value: 'group', label: '分组' },
 ] as const;
 
 const SECONDARY_VARIANT_OPTIONS = [
@@ -38,13 +43,6 @@ const DOCK_ALIGN_OPTIONS = [
 ] as const;
 
 const STRUCTURE_OPTIONS = [
-  { value: 'tree', label: '树形' },
-  { value: 'accordion', label: '手风琴' },
-  { value: 'group', label: '分组' },
-] as const;
-
-const OVERLAY_STRUCTURE_OPTIONS = [
-  { value: 'list', label: '列表' },
   { value: 'tree', label: '树形' },
   { value: 'accordion', label: '手风琴' },
   { value: 'group', label: '分组' },
@@ -117,10 +115,11 @@ export function LayoutSection({ api }: { api: NavigationDraftApi }) {
             onChange={(value) => update(['rail', 'size'], parseSize(value))}
           />
           <OptionGroup
-            label="浮层行为"
-            value={c.interaction.behavior}
-            options={OVERLAY_BEHAVIOR_OPTIONS}
-            onChange={(value) => update(['interaction', 'behavior'], value)}
+            label="结构"
+            hint="一级浮层或二级浮层的组织方式"
+            value={readRailStructure(config)}
+            options={RAIL_STRUCTURE_OPTIONS}
+            onChange={(value) => update([], applyRailStructure(config, value))}
           />
           <OptionGroup
             label="浮层形态"
@@ -129,14 +128,6 @@ export function LayoutSection({ api }: { api: NavigationDraftApi }) {
             options={SECONDARY_VARIANT_OPTIONS}
             disabled={c.interaction.behavior !== 'expand-secondary'}
             onChange={(value) => update(['secondaryPanel', 'variant'], value)}
-          />
-          <OptionGroup
-            label="浮层结构"
-            hint="仅二级浮层"
-            value={c.secondaryPanel.presentation}
-            options={OVERLAY_STRUCTURE_OPTIONS}
-            disabled={c.interaction.behavior !== 'expand-secondary'}
-            onChange={(value) => update(['secondaryPanel', 'presentation'], value)}
           />
           <OptionGroup
             label="触发方式"
@@ -163,10 +154,11 @@ export function LayoutSection({ api }: { api: NavigationDraftApi }) {
             onChange={(value) => update(['rail', 'dock', 'align'], value)}
           />
           <OptionGroup
-            label="浮层行为"
-            value={c.interaction.behavior}
-            options={OVERLAY_BEHAVIOR_OPTIONS}
-            onChange={(value) => update(['interaction', 'behavior'], value)}
+            label="结构"
+            hint="一级浮层或二级浮层的组织方式"
+            value={readRailStructure(config)}
+            options={RAIL_STRUCTURE_OPTIONS}
+            onChange={(value) => update([], applyRailStructure(config, value))}
           />
           <OptionGroup
             label="浮层形态"
@@ -175,14 +167,6 @@ export function LayoutSection({ api }: { api: NavigationDraftApi }) {
             options={SECONDARY_VARIANT_OPTIONS}
             disabled={c.interaction.behavior !== 'expand-secondary'}
             onChange={(value) => update(['secondaryPanel', 'variant'], value)}
-          />
-          <OptionGroup
-            label="浮层结构"
-            hint="仅二级浮层"
-            value={c.secondaryPanel.presentation}
-            options={OVERLAY_STRUCTURE_OPTIONS}
-            disabled={c.interaction.behavior !== 'expand-secondary'}
-            onChange={(value) => update(['secondaryPanel', 'presentation'], value)}
           />
           <OptionGroup
             label="触发方式"
