@@ -7,11 +7,7 @@ import {
 } from '@pactor-app/ui/ui';
 import { useMemo, useState } from 'react';
 
-import {
-  CUSTOM_PRESET,
-  NAVIGATION_PRESETS,
-  applyNavigationPreset,
-} from '../presets.js';
+import { NAVIGATION_PRESETS, applyNavigationPreset } from '../presets.js';
 import type { AppearanceSettings } from '../schema.js';
 import { resolveNavigationVisibility } from '../visibility.js';
 import { SectionTitle } from './controls.js';
@@ -101,7 +97,7 @@ export function NavigationSettings({
       <ModeCards api={api} />
 
       <div className="pactor-appearance-stack">
-        <SectionTitle title="样式" hint="该形态下的预设，可继续自定义" />
+        <SectionTitle title="预设" hint="该形态下的快捷配置" />
         <div className="pactor-appearance-presets" role="group" aria-label="导航样式">
           {presets.map((preset) => (
             <button
@@ -114,14 +110,6 @@ export function NavigationSettings({
               {preset.label}
             </button>
           ))}
-          <button
-            type="button"
-            className="pactor-appearance-preset"
-            aria-pressed={presetId === CUSTOM_PRESET.id || !presetId}
-            onClick={() => onPresetChange?.(CUSTOM_PRESET.id)}
-          >
-            {CUSTOM_PRESET.label}
-          </button>
         </div>
 
         <div className="pactor-appearance-tabs" role="tablist">

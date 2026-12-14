@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 
 import { DEFAULT_APPEARANCE } from '../defaults.js';
 import { FONT_FAMILIES } from '../fonts.js';
-import { APPEARANCE_PRESETS, CUSTOM_PRESET } from '../presets.js';
+import { APPEARANCE_PRESETS } from '../presets.js';
 import type { AppearanceSection, ColorMode, Density, FontFamilyId, FontScale } from '../schema.js';
 import { OptionGroup, SectionTitle, TextField } from './controls.js';
 
@@ -98,14 +98,6 @@ export function AppearanceSettings({
               {preset.label}
             </button>
           ))}
-          <button
-            type="button"
-            className="pactor-appearance-preset"
-            aria-pressed={!presetId || presetId === CUSTOM_PRESET.id}
-            onClick={() => onPresetSelect(CUSTOM_PRESET.id)}
-          >
-            {CUSTOM_PRESET.label}
-          </button>
         </div>
       ) : null}
 

@@ -54,17 +54,10 @@ describe('NavigationSettings', () => {
     expect(screen.queryByText('页面级导航')).toBeNull();
   });
 
-  it('does not write any field when custom is chosen', async () => {
-    const onPresetChange = vi.fn();
-    render(
-      <NavigationSettings
-        defaultValue={{ layout: 'rail' }}
-        presetId="n04-rail-primary"
-        onPresetChange={onPresetChange}
-      />,
-    );
-
-    await userEvent.click(screen.getByRole('button', { name: '自定义' }));
-    expect(onPresetChange).toHaveBeenCalledWith('custom');
+  it('does not offer a preset chip for custom (structure is its own field)', () => {
+    render(<NavigationSettings defaultValue={{ layout: 'expanded' }} />);
+    const presetGroup = screen.getByRole('group', { name: '导航样式' });
+    expect(within(presetGroup).queryByRole('button', { name: '自定义' })).toBeNull();
+    expect(screen.getByText('结构')).toBeTruthy();
   });
 });
