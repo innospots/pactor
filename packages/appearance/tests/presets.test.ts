@@ -10,12 +10,15 @@ import {
 } from '../src/presets.js';
 
 describe('presets', () => {
-  it('ships four appearance presets and nine navigation presets', () => {
+  it('ships seven appearance presets and nine navigation presets', () => {
     expect(APPEARANCE_PRESETS.map((preset) => preset.id)).toEqual([
       'a1-host',
       'a2-office',
       'a3-focus',
       'a4-reading',
+      'a5-warm',
+      'a6-cool',
+      'a7-ink',
     ]);
     expect(NAVIGATION_PRESETS).toHaveLength(9);
   });

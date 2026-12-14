@@ -50,6 +50,39 @@ export const APPEARANCE_PRESETS: readonly AppearancePreset[] = [
       font: { family: 'source-han', scale: 'comfortable' },
     },
   },
+  {
+    id: 'a5-warm',
+    label: '暖橙通勤',
+    labelEn: 'Warm commute',
+    appearance: {
+      colorMode: 'light',
+      theme: 'jin-yun',
+      density: 'comfortable',
+      font: { family: 'pingfang', scale: 'default' },
+    },
+  },
+  {
+    id: 'a6-cool',
+    label: '冷灰效率',
+    labelEn: 'Cool efficiency',
+    appearance: {
+      colorMode: 'light',
+      theme: 'qing-hui',
+      density: 'compact',
+      font: { family: 'system', scale: 'compact' },
+    },
+  },
+  {
+    id: 'a7-ink',
+    label: '玄墨夜间',
+    labelEn: 'Ink night',
+    appearance: {
+      colorMode: 'dark',
+      theme: 'jin-yu',
+      density: 'default',
+      font: { family: 'system', scale: 'default' },
+    },
+  },
 ];
 
 export type NavigationMode = 'expanded' | 'rail' | 'dock';

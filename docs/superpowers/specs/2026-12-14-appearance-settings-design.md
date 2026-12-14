@@ -407,3 +407,8 @@ export function fileSettingsStore(path: string): AppearanceSettingsStore;
 - 菜单资源里的分组（如「系统管理」）在展开式 tree / accordion 下按 module 处理：一级项渲染为普通菜单项（14px，与二级一致），不再套小号分组标题样式。
 - 只有「分组」结构保留 `navigation-group-title`（12px、弱化色）。
 - 实现：`ShellNavigation` 的 `flattenGroups` 条件扩展为「非展开式 或 结构 !== group」。
+
+## 十四次调整：外观预设样式与新增三套
+
+- 预设条去掉灰色底框（`background: transparent`，无边距内衬），预设按钮改为透明底 + 描边，选中仍用主色描边/浅色填充，与下方选项组保持一致的视觉。
+- 新增三套外观预设：暖橙通勤（jin-yun / 舒适 / 苹方）、冷灰效率（qing-hui / 紧凑 / 系统字体 + 紧凑字号）、玄墨夜间（jin-yu / 深色 / 标准）。

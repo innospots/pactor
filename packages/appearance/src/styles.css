@@ -212,15 +212,14 @@
   gap: 6px;
   width: fit-content;
   max-width: 100%;
-  margin: 2px 0 8px;
-  padding: 6px;
-  border-radius: calc(var(--pa-radius) * 1.2);
-  background: var(--muted, rgba(0, 0, 0, 0.04));
+  margin: 0 0 4px;
+  padding: 0;
+  background: transparent;
 }
 
 .pactor-appearance-preset {
   min-height: 28px;
-  background: var(--pa-card);
+  background: transparent;
   padding: 0 10px;
   border: 1px solid var(--pa-border);
   border-radius: 999px;
