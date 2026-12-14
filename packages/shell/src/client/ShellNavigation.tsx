@@ -50,9 +50,18 @@ function toNavigationItems(menus: NavigationMenuItem[] | undefined): NavigationI
     if (!id) return [];
     if (menu.hidden && !children) return [];
 
+    // 分组（type=group / 只有 key 没有路径但有子级）要保留为 group：
+    // 展开式的「分组」结构靠它渲染。运行时下发的菜单是 { key, label, children } 形状。
+    const hasChildren = (children?.length ?? 0) > 0;
+    const isGroup = menu.type === 'group' || (hasChildren && route === undefined);
+    const type: NavigationItem['type'] = isGroup
+      ? 'group'
+      : hasChildren
+        ? 'module'
+        : 'item';
     const item: NavigationItem = {
       id,
-      type: children && children.length > 0 ? 'module' : 'item',
+      type,
       label: menu.title ?? menu.label,
       icon: menu.icon,
       ...(children && children.length > 0

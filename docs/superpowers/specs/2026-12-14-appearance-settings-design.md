@@ -372,3 +372,8 @@ export function fileSettingsStore(path: string): AppearanceSettingsStore;
 - 轨式结构 = 全高一级 / 全高卡片 / 全高面板；Dock 结构 = Dock 一级 / Dock 卡片 / Dock 面板。
 - 映射：一级 → `interaction.behavior=expand-primary`；卡片 → `expand-secondary` + `secondaryPanel.variant=card`；面板 → `expand-secondary` + `variant=full-height`。
 - 「浮层形态」独立项取消，由结构承载。
+
+## 八次调整：结构真正生效（分组类型）
+
+- 运行时下发的菜单是 `{ key, label, icon, children }` 形状（`type` 缺失），ShellNavigation 原先只按 `type==='group'` 判断，分组被当成普通模块，导致「分组」结构与「树形」无差别。
+- 现在同时按「有子级且没有路径」推断 group，分组资源回到 `type: 'group'`；树形 / 手风琴 / 分组三种结构分别渲染 `navigation-tree` / `navigation-accordion` / `navigation-group`。
