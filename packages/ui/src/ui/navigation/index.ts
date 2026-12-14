@@ -30,6 +30,8 @@ export type {
   NavigationContextValue,
   NavigationProviderProps,
 } from './provider.js';
+export { NavigationGroupMenu } from './menus/group-menu.js';
+export type { NavigationGroupMenuProps } from './menus/group-menu.js';
 export { NavigationRoot } from './root.js';
 export type { NavigationRootProps } from './root.js';
 export { NavigationShell } from './shell.js';

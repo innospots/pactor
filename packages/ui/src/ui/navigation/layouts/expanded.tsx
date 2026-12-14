@@ -15,6 +15,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { cn } from '../../../lib/utils.js';
 import { navigationAppearanceDataProps } from '../appearance.js';
 import { NavigationAccordionMenu } from '../menus/accordion.js';
+import { NavigationGroupMenu } from '../menus/group-menu.js';
 import { NavigationRailMenu } from '../menus/rail-menu.js';
 import { NavigationTreeMenu } from '../menus/tree.js';
 import { useNavigation } from '../provider.js';
@@ -123,6 +124,8 @@ export function NavigationExpandedLayout({
       />
     ) : config.expanded.presentation.type === 'accordion' ? (
       <NavigationAccordionMenu items={items} />
+    ) : config.expanded.presentation.type === 'group' ? (
+      <NavigationGroupMenu items={items} />
     ) : (
       <NavigationTreeMenu items={items} />
     );

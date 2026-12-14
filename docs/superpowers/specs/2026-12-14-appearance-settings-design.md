@@ -383,3 +383,9 @@ export function fileSettingsStore(path: string): AppearanceSettingsStore;
 - 轨式 / Dock 下把分组按 module 处理（`flattenGroups`），点击或悬停才能打开「全高卡片 / 全高面板」浮层；
 - 展开式仍保留 group，用于渲染「分组」结构；
 - 实测：全高卡片 → 浮动卡片面板；全高面板 → 贴边全高面板；点击与悬停（trigger=hover）均可用。
+
+## 十次调整：展开式「分组」结构补实现
+
+- 文档写的是三种结构，但 ui 的 expanded 布局只区分了 tree / accordion，`group` 落回 tree，看起来和树形完全一样。
+- 新增 `NavigationGroupMenu`（`navigation-group-menu`）：一级项作为分组标题、组内平铺；module 资源也按分组处理。
+- `expanded` 布局与展开式完整导航浮层都接入 group 分支；树形（缩进 + 展开）与分组（标题 + 平铺）现在视觉可区分。

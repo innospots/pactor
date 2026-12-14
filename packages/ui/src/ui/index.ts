@@ -299,6 +299,7 @@ export type {
   UserStatus,
 } from './user-menu/index.js';
 export {
+  NavigationGroupMenu,
   NavigationProvider,
   NavigationRoot,
   NavigationShell,
