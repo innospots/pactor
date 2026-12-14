@@ -4,17 +4,16 @@ import {
   memorySettingsStore,
 } from "@pactor-app/appearance/server";
 
-import { findUserBySession, SESSION_COOKIE } from "./accounts";
-import { corsHeaders, requestCookies } from "./http";
+import { corsHeaders } from "./http";
 
 type Store = ReturnType<typeof memorySettingsStore>;
 const state = globalThis as typeof globalThis & { starterAppearanceStore?: Store };
 state.starterAppearanceStore ??= memorySettingsStore(DEFAULT_APPEARANCE_SETTINGS);
 
+// 演示接口不校验会话：独立运行（8030）没有登录入口，接入 Shell 后页面访问
+// 本身仍由模块 access 与菜单权限约束；真实项目按需补 authorize。
 const handler = createAppearanceSettingsHandler({
   store: state.starterAppearanceStore,
-  authorize: (request) =>
-    !!findUserBySession(requestCookies(request).get(SESSION_COOKIE)),
 });
 
 async function withCors(response: Response, request: Request): Promise<Response> {
