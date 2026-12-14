@@ -110,17 +110,22 @@ export function ShellNavigation({ menus, user, brand, size = 'md' }: ShellNaviga
     [brand],
   );
 
+  const rail = (navigation.layout ?? 'expanded') === 'rail';
+
+  // 账户菜单按形态适配：展开式整行（头像 + 姓名 + 箭头），面板向上展开；
+  // 轨式保持紧凑头像，一级撑开时 sidebar 形态自动回到整行。
   const footer = useMemo(
     () => (
       <ShellUserMenu
+        variant="sidebar"
         user={{
           name: user?.name ?? '访客',
           email: user?.email ?? user?.username ?? '',
         }}
         items={[{ label: '个人中心', value: '/profile', icon: 'user-round' }]}
-        showName={false}
-        side="right"
-        align="end"
+        showName
+        side={rail ? 'right' : 'top'}
+        align={rail ? 'end' : 'start'}
         onSelect={(value: string) => {
           window.location.assign(value);
         }}
@@ -130,7 +135,7 @@ export function ShellNavigation({ menus, user, brand, size = 'md' }: ShellNaviga
         }}
       />
     ),
-    [user],
+    [user, rail],
   );
 
   return (

@@ -412,3 +412,9 @@ export function fileSettingsStore(path: string): AppearanceSettingsStore;
 
 - 预设条去掉灰色底框（`background: transparent`，无边距内衬），预设按钮改为透明底 + 描边，选中仍用主色描边/浅色填充，与下方选项组保持一致的视觉。
 - 新增三套外观预设：暖橙通勤（jin-yun / 舒适 / 苹方）、冷灰效率（qing-hui / 紧凑 / 系统字体 + 紧凑字号）、玄墨夜间（jin-yu / 深色 / 标准）。
+
+## 十五次调整：底部账户菜单按形态适配
+
+- 展开式：账户菜单用 `variant="sidebar"`、整行展示（头像 + 姓名 + 箭头），面板向上（side=top / align=start）。
+- 轨式：保持紧凑头像；一级菜单撑开（`data-primary-expanded`）时 sidebar 形态自动回到整行。
+- 收起为图标条时由 `group-data-[collapsible=icon]` 自动收起。
