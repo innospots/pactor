@@ -16,6 +16,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -50,6 +51,7 @@ export function ShellAppearanceProvider({
 }: ShellAppearanceProviderProps) {
   const [settings, setSettings] = useState<AppearanceSettings | null>(null);
   const [preview, setPreview] = useState<AppearanceSettings | null>(() => readAppearancePreview());
+  const reloadRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     let alive = true;
@@ -66,6 +68,7 @@ export function ShellAppearanceProvider({
       }
     }
 
+    reloadRef.current = () => void load();
     void load();
     const onChange = () => void load();
     window.addEventListener(APPEARANCE_SETTINGS_EVENT, onChange);
@@ -75,8 +78,17 @@ export function ShellAppearanceProvider({
     };
   }, [endpoint]);
 
-  // 设置页的草稿优先于已保存配置：改动未保存也能在导航上实时看到
-  useEffect(() => subscribeAppearancePreview(() => setPreview(readAppearancePreview())), []);
+  // 设置页的草稿优先于已保存配置：改动未保存也能在导航上实时看到；
+  // 草稿结束（离开页面 / 提交完成）后重新拉取已保存配置。
+  useEffect(
+    () =>
+      subscribeAppearancePreview(() => {
+        const next = readAppearancePreview();
+        setPreview(next);
+        if (next === null) reloadRef.current();
+      }),
+    [],
+  );
 
   const effective = preview ?? settings;
 

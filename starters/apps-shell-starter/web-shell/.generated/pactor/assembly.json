@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T13:54:07.436Z",
+  "generatedAt": "2026-12-14T14:48:55.415Z",
   "modules": [
     {
       "id": "pactor-app-data-analysis",
@@ -19,7 +19,7 @@
       "id": "pactor-app-general-app",
       "name": "general-app",
       "package": "general-app",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "basePath": "/general-app"
     }
   ],

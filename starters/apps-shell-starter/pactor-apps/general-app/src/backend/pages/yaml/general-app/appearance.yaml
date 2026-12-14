@@ -4,7 +4,7 @@ page:
   title: "$i18n{page.appearance.title:外观设置}"
 i18n: { namespaces: [app] }
 dataSources:
-  # 读取：整份设置文档；保存后经 reload 重新拉取（保持与 Shell 同一份数据）
+  # 读取：整份设置文档（与 Form 组件一致，数据源 → initialValues）
   appearance:
     type: http
     autoLoad: true
@@ -15,14 +15,26 @@ body:
   children:
     - type: AppearanceStudio
       props:
-        value: ${data.appearance}
-        endpoint: /api/general-app/appearance
+        initialValues: "${data.appearance}"
       events:
-        onSaved:
-          - action: reload
-            params: { dataSource: appearance }
-          - action: message
-            params: { text: "$i18n{appearance.saved:已保存}", messageType: success }
-        onError:
-          - action: message
-            params: { text: "$i18n{appearance.saveError:保存失败，请重试}", messageType: error }
+        onValuesChange:
+          - action: setState
+            params: { appearanceDraft: "${event}" }
+        onSubmit:
+          - id: saveAppearance
+            action: request
+            params:
+              method: POST
+              url: /api/general-app/appearance
+              body: "${event}"
+          - action: if
+            params:
+              condition: ${actions.saveAppearance != null && actions.saveAppearance.ok != false}
+              then:
+                - action: reload
+                  params: { dataSource: appearance }
+                - action: message
+                  params: { text: "$i18n{appearance.saved:已保存}", messageType: success }
+              else:
+                - action: message
+                  params: { text: "$i18n{appearance.saveError:保存失败，请重试}", messageType: error }

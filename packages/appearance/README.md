@@ -54,20 +54,19 @@ import { AppearanceStudio } from '@pactor-app/appearance/react';
 import '@pactor-app/appearance/styles.css';
 
 export function SettingsPanel({ settings }: { settings?: AppearanceSettings }) {
-  return <AppearanceStudio value={settings} endpoint="/api/appearance" />;
+  return <AppearanceStudio initialValues={settings} onSubmit={save} />;
 }
 ```
 
 `AppearanceStudio` 内含「外观 / 导航」两个 tab，外观改动即时写入页面（`applyAppearanceSettings`），底部「保存」发请求。
 
-## 保存契约
+## 数据契约（对齐 Form / 表单组件）
 
-组件只负责编辑与保存，不负责读取：
+与 Pactor 的 `Form` 一致：**数据源负责读，页面动作负责写**，组件本身不碰网络。
 
-- 初值由宿主注入（`defaultValue`，或受控的 `value` + `onChange`）。组件**不发 GET**。
-- 保存二选一：
-  - `endpoint`：`POST` 整份 JSON（`content-type: application/json`），非 2xx 视为失败；
-  - `onSave(settings)`：自行处理持久化，reject 视为失败。
+- 读取：页面 `dataSources` 拉取文档，经 `initialValues`（或 `value`）注入；数据源刷新且用户没有未保存改动时自动采用新值。
+- 编辑：`onValuesChange(draft)` 回传草稿，可接 `setState`。
+- 保存：底部「保存」只触发 `onSubmit(settings)`；由页面 DSL 用 `request` 动作提交整份 JSON，成功后再 `reload` 数据源并 `message` 提示。
 - 清除 localStorage 依赖：默认不写 `pactor.theme` / `pactor.mode` / `pactor.size`，配置真相在宿主存储；需要兼容旧壳层的皮肤持久化时，可在自己的 apply 调用里传 `{ persistTheme: true }`（`AppearanceStudio` / `AppearanceProvider` 不透出该开关）。
 
 `./server` 提供的 handler 已经覆盖读写两端：
@@ -171,8 +170,7 @@ export async function GET() {
 
 ## DSL 数据源接入（推荐）
 
-组件是受控的：读取走页面 `dataSources`，保存走 `endpoint`，成功后用 `onSaved`
-刷新数据源。与 `DictionaryEditor` 等既有组件的约定一致。
+与 `Form` / `DictionaryEditor` 的既有约定一致：读取走 `dataSources`，保存走 `onSubmit` + `request` 动作。
 
 ```yaml
 dataSources:
@@ -184,18 +182,27 @@ dataSources:
 body:
   - type: AppearanceStudio
     props:
-      value: ${data.appearance}          # 读取：整份设置文档
-      endpoint: /api/general-app/appearance   # 保存：POST 整份 JSON
+      initialValues: ${data.appearance}
     events:
-      onSaved:
-        - action: reload
-          params: { dataSource: appearance }
-        - action: message
-          params: { text: 已保存, messageType: success }
-      onError:
-        - action: message
-          params: { text: 保存失败，请重试, messageType: error }
+      onSubmit:
+        - id: saveAppearance
+          action: request
+          params:
+            method: POST
+            url: /api/general-app/appearance
+            body: ${event}
+        - action: if
+          params:
+            condition: ${actions.saveAppearance != null && actions.saveAppearance.ok != false}
+            then:
+              - action: reload
+                params: { dataSource: appearance }
+              - action: message
+                params: { text: 已保存, messageType: success }
+            else:
+              - action: message
+                params: { text: 保存失败，请重试, messageType: error }
 ```
 
-- 没有 GET 逻辑在组件里：`value` 缺失时用 `initialValue` 兜底，数据源加载完成后自动采用新值（用户有未保存改动时不覆盖）。
-- 保存成功后组件还会广播 `pactor:appearance-settings-change`，供 Shell 导航 / 外观重新拉取，避免整页刷新。
+- 组件不发起 GET / POST；`endpoint`、`onSaved`、`onError` 等旧命名已移除。
+- 保存成功后草稿清除，Shell 外壳会在预览结束（离开页面）时重新拉取已保存配置。

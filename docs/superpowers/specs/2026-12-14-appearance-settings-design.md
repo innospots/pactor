@@ -435,3 +435,18 @@ export function fileSettingsStore(path: string): AppearanceSettingsStore;
 - 数据源刷新后若用户没有未保存改动，组件自动采用新值；
 - 保存成功仍广播 `pactor:appearance-settings-change`，供 Shell 导航/外观重新拉取。
 - general-app 的 `appearance.yaml` 已改为上述数据源 + 事件接线，模块版本升到 0.1.2。
+
+## 十七次调整：对齐 Form 组件的读写模型
+
+复核 `Form` 组件（`packages/ui/.../Form`）与 `system-settings` 页的写法后确认统一逻辑：
+
+| 环节 | Form 的既有做法 | AppearanceStudio 现在 |
+| --- | --- | --- |
+| 读取 | `dataSources` → `initialValues: ${data.settings.x}` | `initialValues: ${data.appearance}`（数据源刷新且无未保存改动时自动采用） |
+| 编辑 | `onValuesChange` | `onValuesChange(draft)` |
+| 保存 | `onSubmit(values)` → `request` 动作（`body: ${event}`） | `onSubmit(settings)` → `request` POST 整份 JSON |
+| 结果处理 | `if` 判断 `actions.<id>` → `reload dataSource` / `message` | 同左（示例页已按此接线） |
+
+- 移除了组件内的 `endpoint` / `onSave` / `onSaved` / `onError` 与自带 fetch，组件不再持有网络逻辑。
+- Shell 外壳在设置页预览结束（离开页面）时重新拉取已保存配置，保证提交后导航状态与服务端一致。
+- general-app 模块升到 0.1.3。

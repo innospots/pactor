@@ -5,28 +5,28 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { applyAppearanceSettings } from '../apply.js';
 import { publishAppearancePreview } from '../live-preview.js';
-import { APPEARANCE_SETTINGS_EVENT, withNavigationDensity } from '../navigation-density.js';
+import { withNavigationDensity } from '../navigation-density.js';
 import { normalizeAppearanceSettings } from '../normalize.js';
 import { applyAppearancePreset } from '../presets.js';
 import type { AppearanceSettings } from '../schema.js';
+import type { AppearanceSettingsInput } from './context.js';
 import { AppearanceSettings as AppearancePanel } from './AppearanceSettings.js';
 import { NavigationSettings } from './NavigationSettings.js';
 
 export interface AppearanceStudioProps {
-  /** 当前设置文档（DSL：`${data.appearance}`，由 dataSource 注入） */
-  value?: Partial<AppearanceSettings>;
-  /** value 缺失时的兜底文档（新建设置页 / React 复用） */
-  initialValue?: Partial<AppearanceSettings>;
-  /** 编辑中回传草稿（可用于 setState 暂存） */
+  /**
+   * 初始设置文档：DSL 里绑 `${data.appearance}`（dataSource 加载完成后自动采用）。
+   * 与 Form 组件的 `initialValues` 语义一致——只在用户没有未保存改动时跟随。
+   */
+  initialValues?: AppearanceSettingsInput;
+  /** 数据源刷新后的新值（等价于 initialValues 的更新形态，便于受控） */
+  value?: AppearanceSettingsInput;
+  /** 任一设置变化（DSL `events.onValuesChange`） */
+  onValuesChange?: (next: AppearanceSettings) => void;
+  /** 兼容旧命名：等价于 onValuesChange */
   onChange?: (next: AppearanceSettings) => void;
-  /** 保存端点；模块装配会按 apiPrefixes 改写成 /api/modules/<id>/... */
-  endpoint?: string;
-  /** 自定义保存实现，优先于 endpoint；reject 视为失败 */
-  onSave?: (settings: AppearanceSettings) => Promise<void>;
-  /** 保存成功（DSL events.onSaved，通常接 reload dataSource） */
-  onSaved?: (settings: AppearanceSettings) => void;
-  /** 保存失败（DSL events.onError） */
-  onError?: (error: unknown) => void;
+  /** 保存（DSL `events.onSubmit`）：由页面用 request 动作提交整份 JSON */
+  onSubmit?: (settings: AppearanceSettings) => void;
   /** 区域 tab 可引用的动作资源 */
   availableActions?: Record<string, NavigationAction>;
   /** 可选：账户菜单显隐（宿主未提供时隐藏该项） */
@@ -34,26 +34,22 @@ export interface AppearanceStudioProps {
   className?: string;
 }
 
-type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 type StudioTab = 'appearance' | 'navigation';
 
 export function AppearanceStudio({
+  initialValues,
   value,
-  initialValue,
+  onValuesChange,
   onChange,
-  endpoint,
-  onSave,
-  onSaved,
-  onError,
+  onSubmit,
   availableActions,
   userMenu,
   className,
 }: AppearanceStudioProps) {
   const [internal, setInternal] = useState(() =>
-    normalizeAppearanceSettings(value ?? initialValue, { warn: false }).value,
+    normalizeAppearanceSettings(value ?? initialValues, { warn: false }).value,
   );
   const [tab, setTab] = useState<StudioTab>('appearance');
-  const [saveState, setSaveState] = useState<SaveState>('idle');
   const dirtyRef = useRef(false);
 
   const incomingKey = useMemo(() => JSON.stringify(value ?? null), [value]);
@@ -83,33 +79,12 @@ export function AppearanceStudio({
   function commit(next: AppearanceSettings) {
     dirtyRef.current = true;
     setInternal(next);
+    onValuesChange?.(next);
     onChange?.(next);
-    setSaveState('idle');
   }
 
-  async function handleSave() {
-    setSaveState('saving');
-    try {
-      if (onSave) {
-        await onSave(document);
-      } else if (endpoint) {
-        const response = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(document),
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      }
-      setSaveState('saved');
-      dirtyRef.current = false;
-      onSaved?.(document);
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event(APPEARANCE_SETTINGS_EVENT));
-      }
-    } catch (error) {
-      setSaveState('error');
-      onError?.(error);
-    }
+  function handleSubmit() {
+    onSubmit?.(document);
   }
 
   return (
@@ -125,10 +100,9 @@ export function AppearanceStudio({
             <button
               type="button"
               className="pactor-appearance-save"
-              disabled={saveState === 'saving'}
-              onClick={() => void handleSave()}
+              onClick={handleSubmit}
             >
-              {saveState === 'saving' ? '保存中…' : '保存'}
+              保存
             </button>
           </header>
 
@@ -184,15 +158,8 @@ export function AppearanceStudio({
           </div>
 
           <footer className="pactor-appearance-footer">
-            <span
-              className="pactor-appearance-status"
-              data-state={saveState === 'error' ? 'error' : undefined}
-            >
-              {saveState === 'saved'
-                ? '已保存'
-                : saveState === 'error'
-                  ? '保存失败'
-                  : '改动即时生效，保存后持久化'}
+            <span className="pactor-appearance-status">
+              改动即时生效，点击保存后在服务端持久化
             </span>
           </footer>
       </div>

@@ -2,36 +2,28 @@
 
 import { AppearanceStudio } from "@pactor-app/appearance/react";
 import type { AppearanceSettings } from "@pactor-app/appearance";
+import type { AppearanceSettingsInput } from "@pactor-app/appearance/react";
 
 export interface AppearanceStudioPanelProps {
-  /** 当前设置文档（DSL 数据源注入） */
-  value?: Partial<AppearanceSettings>;
-  /** 数据源未就绪时的兜底 */
-  initialValue?: Partial<AppearanceSettings>;
-  /** 保存端点（装配器按 apiPrefixes 改写） */
-  endpoint?: string;
-  onChange?: (next: AppearanceSettings) => void;
-  onSaved?: (next: AppearanceSettings) => void;
-  onError?: (error: unknown) => void;
+  /** 数据源注入的初始设置文档（DSL：${data.appearance}） */
+  initialValues?: AppearanceSettingsInput;
+  /** 编辑中回传（可选） */
+  onValuesChange?: (next: AppearanceSettings) => void;
+  /** 保存：页面用 request 动作提交整份 JSON */
+  onSubmit?: (next: AppearanceSettings) => void;
 }
 
-/** DSL 适配层：把页面数据源与保存事件接到 AppearanceStudio。 */
+/** DSL 适配层：把数据源与 onSubmit 事件接到 AppearanceStudio。 */
 export function AppearanceStudioPanel({
-  value,
-  initialValue,
-  endpoint,
-  onChange,
-  onSaved,
-  onError,
+  initialValues,
+  onValuesChange,
+  onSubmit,
 }: AppearanceStudioPanelProps) {
   return (
     <AppearanceStudio
-      value={value}
-      initialValue={initialValue}
-      endpoint={endpoint}
-      onChange={onChange}
-      onSaved={onSaved}
-      onError={onError}
+      initialValues={initialValues}
+      onValuesChange={onValuesChange}
+      onSubmit={onSubmit}
     />
   );
 }
