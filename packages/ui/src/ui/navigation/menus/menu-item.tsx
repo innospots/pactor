@@ -11,9 +11,9 @@ import {
   ChevronRightIcon,
   MinusIcon,
   PlusIcon,
-  TriangleRightIcon,
 } from 'lucide-react';
 import type { MouseEvent, ReactElement, ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import { cn } from '../../../lib/utils.js';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../tooltip.js';
@@ -51,12 +51,17 @@ export function NavigationExpandIndicator({
     );
   }
   if (icon === 'triangle') {
+    // 实心圆角三角（lucide 的描边空心三角在 16px 下观感过重）；展开时旋转指下
     return (
-      <TriangleRightIcon
-        aria-hidden
+      <svg
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
         data-expand-icon="triangle"
         className={cn(base, expanded && 'rotate-90')}
-      />
+      >
+        <path d="M8 5.1v13.8c0 .8.9 1.3 1.6.9l10.4-6.9c.6-.4.6-1.4 0-1.8L9.6 4.2c-.7-.4-1.6.1-1.6.9Z" />
+      </svg>
     );
   }
   return (
@@ -105,6 +110,63 @@ function sumNumericBadges(item: NavigationItem): number {
     total += sumNumericBadges(child);
   }
   return total;
+}
+
+/**
+ * 竖排（图文上下）标签：不截断，按容器可用宽度对文字做 transform: scale
+ * 等比缩小（收起 / Rail 窄宽度下长文案保持完整可见）。外层限宽裁切，内层
+ * 单行量取自然宽度；宽度 / 文案 / 密度变化时经 ResizeObserver 重算。
+ */
+function ShrinkLabel({ text }: { text: string }) {
+  const outerRef = useRef<HTMLSpanElement | null>(null);
+  const innerRef = useRef<HTMLSpanElement | null>(null);
+  const [scale, setScale] = useState(1);
+
+  useLayoutEffect(() => {
+    const outer = outerRef.current;
+    const inner = innerRef.current;
+    if (!outer || !inner) {
+      return;
+    }
+    const update = () => {
+      const available = outer.clientWidth;
+      const natural = inner.offsetWidth;
+      // 超出才缩放；可用宽度减 1px 消除取整带来的边缘裁切
+      const next =
+        available > 0 && natural > available ? (available - 1) / natural : 1;
+      setScale((prev) => (Math.abs(prev - next) > 0.01 ? next : prev));
+    };
+    update();
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(outer);
+    observer.observe(inner);
+    return () => observer.disconnect();
+  }, [text]);
+
+  // 外层用 flex 居中：超宽内层向两侧对称溢出（text-align 对超宽内容会退化为
+  // 起始对齐），配合内层中心缩放后视觉宽度恰好落在可用宽度内
+  return (
+    <span
+      ref={outerRef}
+      data-slot="navigation-item-label"
+      className="flex w-full min-w-0 justify-center overflow-hidden"
+    >
+      <span
+        ref={innerRef}
+        data-slot="navigation-item-label-text"
+        className="inline-block whitespace-nowrap"
+        style={{
+          transform: scale === 1 ? undefined : `scale(${scale})`,
+          transformOrigin: 'center',
+        }}
+      >
+        {text}
+      </span>
+    </span>
+  );
 }
 
 export function NavigationMenuItem({
@@ -423,18 +485,17 @@ export function NavigationMenuItem({
   };
 
   const labelLines = config.appearance.labelLines;
-  const labelNode = showLabel ? (
+  // 竖排标签走缩放适配（ShrinkLabel），横排保持截断 / 双行折行
+  const labelNode = !showLabel ? null : resolvedDirection === 'vertical' ? (
+    <ShrinkLabel text={labelText} />
+  ) : (
     <span
       data-slot="navigation-item-label"
-      className={cn(
-        'min-w-0',
-        labelLines === 2 ? 'line-clamp-2' : 'truncate',
-        resolvedDirection === 'vertical' ? 'max-w-full text-center' : 'flex-1',
-      )}
+      className={cn('min-w-0 flex-1', labelLines === 2 ? 'line-clamp-2' : 'truncate')}
     >
       {labelText}
     </span>
-  ) : null;
+  );
 
   const content =
     expandIconSide === 'left' ? (
