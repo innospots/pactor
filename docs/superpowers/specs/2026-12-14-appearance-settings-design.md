@@ -340,3 +340,10 @@ export function fileSettingsStore(path: string): AppearanceSettingsStore;
 - 形态用三张带示意图的卡片切换；预设行按形态过滤（展开式只出树形/手风琴/分组，轨式出全高三种，Dock 出 Dock 三种）。
 - 「样式」tab（菜单展示、图文排列、选中样式、容器背景）三种形态共用；「区域」tab 在展开式下才有折叠控制位置。
 - 默认主题（`theme: null`）表示**不使用任何皮肤**：首屏 `SkinHeadScript` 接收服务端保存的设置，`skin=null` 时不再读取 localStorage 的旧皮肤；运行时也会清掉旧的 `pactor.theme`。
+
+## 三次调整：未保存也实时生效
+
+- 设置页把草稿通过 `publishAppearancePreview` 写入窗口级预览（`pactor:appearance-preview-change`）；
+  `ShellAppearanceProvider` 优先使用预览，导航布局 / 密度 / 选中样式随编辑实时变化，不需要先保存。
+- 离开设置页或卸载时发布 `null`，外壳回落到已保存配置，未保存的改动自然丢弃。
+- 保存仍然写整份 JSON，并额外广播 `pactor:appearance-settings-change` 让外壳拉取已落库版本。

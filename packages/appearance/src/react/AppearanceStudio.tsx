@@ -4,6 +4,7 @@ import type { NavigationAction } from '@pactor-app/ui/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { applyAppearanceSettings } from '../apply.js';
+import { publishAppearancePreview } from '../live-preview.js';
 import { APPEARANCE_SETTINGS_EVENT, withNavigationDensity } from '../navigation-density.js';
 import { normalizeAppearanceSettings } from '../normalize.js';
 import { applyAppearancePreset } from '../presets.js';
@@ -61,10 +62,14 @@ export function AppearanceStudio({
     setInternal(normalizeAppearanceSettings(defaultValue, { warn: false }).value);
   }, [incomingKey, controlled, defaultValue]);
 
-  // 外观改动即时应用到页面
+  // 外观改动即时应用到页面，并广播草稿给外壳（导航实时预览，不需要先保存）
   useEffect(() => {
     applyAppearanceSettings(document);
+    publishAppearancePreview(document);
   }, [document]);
+
+  // 离开设置页：结束预览，外壳回落到已保存的配置
+  useEffect(() => () => publishAppearancePreview(null), []);
 
   function commit(next: AppearanceSettings) {
     dirtyRef.current = true;

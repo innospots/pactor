@@ -4,6 +4,8 @@ import {
   APPEARANCE_SETTINGS_EVENT,
   applyAppearanceSettings,
   normalizeAppearanceSettings,
+  readAppearancePreview,
+  subscribeAppearancePreview,
   withNavigationDensity,
   type AppearanceSettings,
 } from '@pactor-app/appearance';
@@ -47,6 +49,7 @@ export function ShellAppearanceProvider({
   children,
 }: ShellAppearanceProviderProps) {
   const [settings, setSettings] = useState<AppearanceSettings | null>(null);
+  const [preview, setPreview] = useState<AppearanceSettings | null>(() => readAppearancePreview());
 
   useEffect(() => {
     let alive = true;
@@ -72,19 +75,24 @@ export function ShellAppearanceProvider({
     };
   }, [endpoint]);
 
+  // 设置页的草稿优先于已保存配置：改动未保存也能在导航上实时看到
+  useEffect(() => subscribeAppearancePreview(() => setPreview(readAppearancePreview())), []);
+
+  const effective = preview ?? settings;
+
   useEffect(() => {
-    if (!settings) return;
-    applyAppearanceSettings(settings);
+    if (!effective) return;
+    applyAppearanceSettings(effective);
     // 明确「不使用任何皮肤」时清掉旧的本地皮肤偏好，避免下次首屏又套上
-    if (settings.appearance.theme === null) clearShellSkin();
-  }, [settings]);
+    if (effective.appearance.theme === null) clearShellSkin();
+  }, [effective]);
 
   const value = useMemo<ShellAppearanceContextValue>(
     () => ({
-      settings,
-      navigation: settings ? withNavigationDensity(settings).navigation : {},
+      settings: effective,
+      navigation: effective ? withNavigationDensity(effective).navigation : {},
     }),
-    [settings],
+    [effective],
   );
 
   return (

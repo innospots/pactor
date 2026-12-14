@@ -4529,3 +4529,8 @@ git commit -m "docs(appearance): document settings package and acceptance checkl
 - `SkinHeadScript` 增加 `skin` / `mode` 覆盖参数：服务端保存的设置为准，`skin=null` 表示不使用皮肤并覆盖 localStorage。
 - shell starter 根 layout 改为 async，读取 `.data/appearance.json` 后下发首屏皮肤。
 - web-shell `tsconfig` 增加 `next` / `next/*` paths，消除根目录与 starter 两份 next 导致的类型冲突（`pnpm build` 恢复通过）。
+
+## 四次修正（实时预览）
+
+- 新增 `src/live-preview.ts`：`publishAppearancePreview` / `readAppearancePreview` / `subscribeAppearancePreview`。
+- `AppearanceStudio` 每次改动发布草稿，卸载时清空；`ShellAppearanceProvider` 优先消费草稿。
