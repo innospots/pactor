@@ -177,6 +177,14 @@
       "globalPageId": "pactor-app-general-app:users",
       "pattern": "/general-app/settings/users",
       "paramNames": []
+    },
+    {
+      "publicPath": "/general-app/appearance",
+      "moduleId": "pactor-app-general-app",
+      "pageId": "appearance",
+      "globalPageId": "pactor-app-general-app:appearance",
+      "pattern": "/general-app/appearance",
+      "paramNames": []
     }
   ]
 }

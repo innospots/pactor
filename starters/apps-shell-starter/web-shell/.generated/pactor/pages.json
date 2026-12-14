@@ -220,6 +220,16 @@
       "permission": "user:view",
       "lazy": true,
       "dslRef": "dsl/pactor-app-general-app/users.yaml"
+    },
+    {
+      "globalPageId": "pactor-app-general-app:appearance",
+      "moduleId": "pactor-app-general-app",
+      "pageId": "appearance",
+      "path": "/general-app/appearance",
+      "title": "外观设置",
+      "version": 1,
+      "lazy": true,
+      "dslRef": "dsl/pactor-app-general-app/appearance.yaml"
     }
   ]
 }

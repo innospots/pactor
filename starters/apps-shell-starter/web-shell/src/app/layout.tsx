@@ -6,6 +6,8 @@ import "./globals.css";
 // 聚合样式入口（ui → blocks → chart → chat）：模块页面
 // 使用 chart 组件，必须引入聚合样式而不是仅 ui 分表。
 import "pactor-app/styles.css";
+// 外观设置面板样式（general-app 的 /appearance 页使用）
+import "@pactor-app/appearance/styles.css";
 
 export const metadata: Metadata = {
   title: "InnoSpots Web Shell",

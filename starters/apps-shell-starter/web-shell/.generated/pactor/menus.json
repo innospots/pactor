@@ -57,6 +57,13 @@
           "path": "/general-app/settings/users",
           "title": "用户管理",
           "permission": "user:view"
+        },
+        {
+          "id": "appearance",
+          "type": "page",
+          "pageId": "pactor-app-general-app:appearance",
+          "path": "/general-app/appearance",
+          "title": "外观设置"
         }
       ]
     },
@@ -336,6 +343,14 @@
           "title": "用户管理",
           "permission": "user:view",
           "path": "/general-app/settings/users",
+          "hidden": true
+        },
+        {
+          "id": "appearance",
+          "type": "page",
+          "pageId": "pactor-app-general-app:appearance",
+          "title": "外观设置",
+          "path": "/general-app/appearance",
           "hidden": true
         }
       ],

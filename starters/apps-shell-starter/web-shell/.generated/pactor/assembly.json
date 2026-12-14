@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T07:12:28.182Z",
+  "generatedAt": "2026-12-14T07:43:11.187Z",
   "modules": [
     {
       "id": "pactor-app-data-analysis",
@@ -200,6 +200,14 @@
       "pageId": "users",
       "globalPageId": "pactor-app-general-app:users",
       "pattern": "/general-app/settings/users",
+      "paramNames": []
+    },
+    {
+      "publicPath": "/general-app/appearance",
+      "moduleId": "pactor-app-general-app",
+      "pageId": "appearance",
+      "globalPageId": "pactor-app-general-app:appearance",
+      "pattern": "/general-app/appearance",
       "paramNames": []
     }
   ]

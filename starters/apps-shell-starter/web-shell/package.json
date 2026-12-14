@@ -14,20 +14,21 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@pactor-app/appearance": "link:../../../packages/appearance",
+    "@pactor-app/blocks": "link:../../../packages/blocks",
     "@pactor-app/core": "link:../../../packages/core",
     "@pactor-app/i18n": "link:../../../packages/i18n",
     "@pactor-app/runtime": "link:../../../packages/runtime",
     "@pactor-app/shell": "link:../../../packages/shell",
-    "@pactor-app/blocks": "link:../../../packages/blocks",
     "@pactor-app/ui": "link:../../../packages/ui",
-    "next": "16.3.5",
-    "lucide-react": "^1.34.0",
-    "pactor-app": "link:../../../packages/pactor",
-    "react": "19.2.8",
-    "react-dom": "19.2.8",
     "data-analysis": "file:../pactor-apps/data-analysis/data-analysis-0.1.0.tgz",
     "general-app": "file:../pactor-apps/general-app/general-app-0.1.0.tgz",
+    "lucide-react": "^1.34.0",
+    "next": "16.3.5",
+    "pactor-app": "link:../../../packages/pactor",
     "product-center": "file:../pactor-apps/product-center/product-center-0.1.0.tgz",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
     "yaml": "^2.9.1"
   },
   "devDependencies": {

@@ -30,6 +30,7 @@ menus:
       - { id: audit-logs, type: page, pageId: "pactor-app-general-app:audit-logs", path: /general-app/settings/audit-logs, title: 审计日志 }
       - { id: roles, type: page, pageId: "pactor-app-general-app:roles", path: /general-app/settings/roles, title: 角色管理 }
       - { id: users, type: page, pageId: "pactor-app-general-app:users", path: /general-app/settings/users, title: 用户管理, permission: "user:view" }
+      - { id: appearance, type: page, pageId: "pactor-app-general-app:appearance", path: /general-app/appearance, title: 外观设置 }
 
   # ── 数据分析 ────────────────────────────────────────────────────────
   - id: data-analysis

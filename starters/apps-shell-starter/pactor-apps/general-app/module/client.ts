@@ -6,7 +6,6 @@
 // 与组件 `useI18n()` 使用（Shell 按当前 locale 合并各模块文案）；
 // 样式由 esbuild 抽成 client/index.css，Shell 通过 "<pkg>/styles.css" 引入。
 import "../src/frontend/styles/starter-pages.css";
-import "@pactor-app/appearance/styles.css";
 
 import { pactorComponents } from "../src/frontend/components";
 import { messages } from "../src/frontend/i18n/messages";
