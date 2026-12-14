@@ -1,0 +1,133 @@
+'use client';
+
+import { THEMES, type ThemeName } from '@pactor-app/theme';
+import { useMemo, useState } from 'react';
+
+import { DEFAULT_APPEARANCE } from '../defaults.js';
+import { FONT_FAMILIES } from '../fonts.js';
+import type { AppearanceSection, ColorMode, Density, FontFamilyId, FontScale } from '../schema.js';
+import { OptionGroup, SectionTitle, TextField } from './controls.js';
+
+const COLOR_MODE_OPTIONS: ReadonlyArray<{ value: ColorMode; label: string }> = [
+  { value: 'light', label: '浅色' },
+  { value: 'dark', label: '深色' },
+  { value: 'system', label: '跟随系统' },
+];
+
+const DENSITY_OPTIONS: ReadonlyArray<{ value: Density; label: string }> = [
+  { value: 'compact', label: '紧凑' },
+  { value: 'default', label: '标准' },
+  { value: 'comfortable', label: '舒适' },
+];
+
+const FONT_SCALE_OPTIONS: ReadonlyArray<{ value: FontScale; label: string }> = [
+  { value: 'compact', label: '紧凑' },
+  { value: 'default', label: '标准' },
+  { value: 'comfortable', label: '宽松' },
+];
+
+const FONT_FAMILY_OPTIONS = FONT_FAMILIES.map((family) => ({
+  value: family.id,
+  label: family.label,
+}));
+
+const DEFAULT_THEME_LABEL = '宿主默认';
+
+export interface AppearanceSettingsProps {
+  value?: Partial<AppearanceSection>;
+  defaultValue?: Partial<AppearanceSection>;
+  onChange?: (next: AppearanceSection) => void;
+  /** 限定可选皮肤；缺省展示主题包全部预置 */
+  themes?: readonly ThemeName[];
+  className?: string;
+}
+
+function mergeAppearance(input?: Partial<AppearanceSection>): AppearanceSection {
+  return {
+    ...DEFAULT_APPEARANCE,
+    ...input,
+    font: { ...DEFAULT_APPEARANCE.font, ...input?.font },
+  };
+}
+
+export function AppearanceSettings({
+  value,
+  defaultValue,
+  onChange,
+  themes,
+  className,
+}: AppearanceSettingsProps) {
+  const controlled = value !== undefined;
+  const [internal, setInternal] = useState(() => mergeAppearance(value ?? defaultValue));
+  const current = useMemo(
+    () => (controlled ? mergeAppearance(value) : internal),
+    [controlled, value, internal],
+  );
+
+  const themeOptions = useMemo(() => {
+    const list = themes ? THEMES.filter((theme) => themes.includes(theme.name)) : THEMES;
+    return [
+      { value: '', label: DEFAULT_THEME_LABEL },
+      ...list.map((theme) => ({ value: theme.name, label: theme.label })),
+    ];
+  }, [themes]);
+
+  function commit(next: AppearanceSection) {
+    if (!controlled) setInternal(next);
+    onChange?.(next);
+  }
+
+  function patch(part: Partial<AppearanceSection>) {
+    commit({ ...current, ...part, font: { ...current.font, ...part.font } });
+  }
+
+  return (
+    <div className={`pactor-appearance-stack ${className ?? ''}`.trim()}>
+      <SectionTitle title="颜色" />
+      <OptionGroup
+        label="颜色模式"
+        value={current.colorMode}
+        options={COLOR_MODE_OPTIONS}
+        onChange={(colorMode) => patch({ colorMode })}
+      />
+      <OptionGroup
+        label="主题"
+        hint="系统集成的皮肤"
+        value={current.theme ?? ''}
+        options={themeOptions}
+        onChange={(theme) => patch({ theme: theme ? (theme as ThemeName) : null })}
+      />
+
+      <SectionTitle title="布局与文字" />
+      <OptionGroup
+        label="布局密度"
+        hint="控件高度 / 行高 / 面板间距"
+        value={current.density}
+        options={DENSITY_OPTIONS}
+        onChange={(density) => patch({ density })}
+      />
+      <OptionGroup
+        label="字体"
+        value={current.font.family}
+        options={FONT_FAMILY_OPTIONS}
+        onChange={(family) => patch({ font: { ...current.font, family: family as FontFamilyId } })}
+      />
+      {current.font.family === 'custom' ? (
+        <TextField
+          label="自定义字体栈"
+          hint="如 Inter, 'PingFang SC', sans-serif"
+          value={current.font.customFamily ?? ''}
+          placeholder="Inter, 'PingFang SC', sans-serif"
+          onChange={(customFamily) => patch({ font: { ...current.font, customFamily } })}
+        />
+      ) : null}
+      <OptionGroup
+        label="字号"
+        hint="仅文本标尺，不改变控件高度"
+        value={current.font.scale}
+        options={FONT_SCALE_OPTIONS}
+        onChange={(scale) => patch({ font: { ...current.font, scale } })}
+      />
+    </div>
+  );
+}
