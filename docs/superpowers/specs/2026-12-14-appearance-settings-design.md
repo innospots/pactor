@@ -205,6 +205,7 @@ SSR 安全：所有 apply 函数在 `typeof document === 'undefined'` 时直接�
 | `a2-office` | 办公浅色 | light | qing-hui | default | system | default |
 | `a3-focus` | 深色专注 | dark | ning-ye | compact | pingfang | compact |
 | `a4-reading` | 宽松阅读 | light | qing-ming | comfortable | source-han | comfortable |
+| `custom` | 自定义 | — | — | — | — | —（不回写任何字段） |
 
 导航预设（`NAVIGATION_PRESETS`，命名与设计文档 §01 一致）：
 
@@ -219,10 +220,24 @@ SSR 安全：所有 apply 函数在 `typeof document === 'undefined'` 时直接�
 | `n07-dock-primary` | Dock 一级 | `layout=rail`、`variant=dock`、`behavior=expand-primary` |
 | `n08-dock-card` | Dock Card | 同上 + `behavior=expand-secondary`、`card` |
 | `n09-dock-panel` | Dock 面板 | 同上 + `full-height` |
+| `custom` | 自定义 | 不回写任何字段，保留当前导航配置 |
 
 所有预设都不锁死尺寸：`size` 相关字段留空表示「跟随宿主」，只有用户在面板里显式选择才写入。
 
 手动修改任意字段后 `meta.presetId='custom'`，预设卡片取消高亮；再次点预设整体覆盖（覆盖前给出「将重置当前调整」提示）。
+
+### 自定义（默认形态，不是预设的例外）
+
+预设只是"一次批量填入"，不是模式开关，也不会锁住任何字段：
+
+- 外观面板与导航面板各有「自定义」入口：
+  - 外观：`colorMode`、`theme`、`density`、`font.family`、`font.customFamily`、`font.scale` 六项都能单独改；
+  - 导航：`NavigationConfig` 中所有可见字段都能单独改（按依赖矩阵显示/灰显）。
+- 选「自定义」**不回写任何字段**，只把 `meta.presetId` 置为 `custom`，保留当前值继续编辑。
+- 任意单项修改自动进入 `custom`，预设卡片取消高亮；不回退、不合并、不重置其它字段。
+- 从预设切到自定义、或修改预设带出的单项，只影响被改的那一项，其它字段保持预设值。
+- `presetId` 仅是展示线索：生效的永远是当前显式字段，因此回传后端的 JSON 在 `custom` 状态下也完整可读。
+- 「重置」按范围区分：单项重置回默认值；面板重置回该面板的默认值（不回退到上次预设）。
 
 字体族映射：
 
