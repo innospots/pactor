@@ -13,70 +13,32 @@
       "body": {
         "type": "Layout",
         "props": {
-          "className": "shell-root"
+          "className": "shell-root",
+          "direction": "horizontal"
         },
         "children": [
           {
-            "type": "NavigationShell",
+            "type": "ShellNavigation",
             "props": {
-              "breadcrumb": false,
               "menus": "${data.session.menus}",
-              "railFooter": {
-                "type": "UserMenu",
-                "props": {
-                  "user": {
-                    "name": "${data.session.user.name || '访客'}",
-                    "email": "${data.session.user.username || ''}"
-                  },
-                  "items": [
-                    {
-                      "label": "个人中心",
-                      "value": "/profile",
-                      "icon": "user-round"
-                    }
-                  ],
-                  "showName": false,
-                  "side": "right",
-                  "align": "end"
-                },
-                "events": {
-                  "onSelect": [
-                    {
-                      "action": "navigate",
-                      "params": {
-                        "to": "${event}"
-                      }
-                    }
-                  ],
-                  "onSignOut": [
-                    {
-                      "action": "request",
-                      "params": {
-                        "method": "POST",
-                        "url": "/api/auth/logout"
-                      }
-                    },
-                    {
-                      "action": "app.reload",
-                      "params": {
-                        "to": "/login"
-                      }
-                    }
-                  ]
-                }
+              "user": {
+                "name": "${data.session.user.name || '访客'}",
+                "username": "${data.session.user.username || ''}",
+                "email": "${data.session.user.email || ''}"
+              },
+              "brand": {
+                "title": "InnoSpots"
               }
+            }
+          },
+          {
+            "type": "Content",
+            "props": {
+              "className": "shell-content"
             },
             "children": [
               {
-                "type": "Content",
-                "props": {
-                  "className": "shell-content"
-                },
-                "children": [
-                  {
-                    "type": "PageOutlet"
-                  }
-                ]
+                "type": "PageOutlet"
               }
             ]
           }

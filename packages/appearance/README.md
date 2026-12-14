@@ -16,9 +16,9 @@ pnpm add @pactor-app/appearance
 | 入口 | 内容 | 是否依赖 React |
 | --- | --- | --- |
 | `@pactor-app/appearance` | 类型与枚举（`AppearanceSettings` / `AppearanceSection` / `COLOR_MODES` 等）、默认值、归一化、字体映射、预设、依赖矩阵、apply | 否 |
-| `@pactor-app/appearance/react` | `AppearanceProvider` / `AppearanceSettings` / `NavigationSettings` / `AppearanceStudio` / `NavigationPreview` 及基础控件 | 是 |
+| `@pactor-app/appearance/react` | `AppearanceProvider` / `AppearanceSettings` / `NavigationSettings` / `AppearanceStudio` 及基础控件 | 是 |
 | `@pactor-app/appearance/server` | `createAppearanceSettingsHandler` / `memorySettingsStore` / `fileSettingsStore` | 否（仅 handler 用标准 `Request` / `Response`） |
-| `@pactor-app/appearance/styles.css` | 面板、预设按钮、预览舞台样式 | — |
+| `@pactor-app/appearance/styles.css` | 面板、预设按钮、主题色卡样式 | — |
 
 根入口保持框架无关：只做数据与 DOM 应用（`apply.ts` 在无 `document` 的环境直接返回），可以安全地从 Next Route Handler、RSC 边界或纯 Node 脚本引用。
 
@@ -120,8 +120,8 @@ export const POST = handler; // 整份覆盖
   onPresetSelect={(id) => setSettings(applyAppearancePreset(settings, id))}
 />
 
-// 只用导航面板（自带预览）
-<NavigationSettings value={navigation} presetId={presetId} onChange={setNavigation} previewItems={items} />
+// 只用导航面板（配置直接喂给页面上的 Navigation，不做单独预览）
+<NavigationSettings value={navigation} presetId={presetId} onChange={setNavigation} />
 ```
 
 ## 首屏防闪烁
@@ -142,3 +142,28 @@ pnpm --filter @pactor-app/appearance test
 pnpm --filter @pactor-app/appearance typecheck
 pnpm --filter @pactor-app/appearance build
 ```
+
+## 与外壳（Shell）集成
+
+设置文档是唯一事实来源。外壳按下面的方式把配置接到真实导航上（参考
+`starters/apps-shell-starter/web-shell` 与 `@pactor-app/shell` 的 `ShellNavigation`）：
+
+1. 宿主导出一条只读端点，返回整份文档：
+
+```ts
+// app/api/settings/appearance/route.ts
+import { fileSettingsStore } from '@pactor-app/appearance/server';
+const store = fileSettingsStore('.data/appearance.json');
+export async function GET() {
+  return Response.json((await store.read()) ?? null);
+}
+```
+
+2. 用 `ShellAppearanceProvider` 拉取并应用外观，`ShellNavigation` 用
+   `withNavigationDensity(settings).navigation` 渲染 `Navigation`；
+3. 设置页保存成功后广播 `pactor:appearance-settings-change`（`APPEARANCE_SETTINGS_EVENT`），
+   外壳重新拉取，导航布局 / 密度 / 选中样式即时更新，无需刷新页面。
+
+导航面板只暴露高频项（布局形式、宽度、Dock 对齐、允许收起、收起行为、触发方式、
+浮层行为、浮层形态、菜单展示、图文排列、选中样式、容器背景、折叠控制位置、账户菜单）；
+其余字段仍可在 JSON 中配置，只是不进入面板。

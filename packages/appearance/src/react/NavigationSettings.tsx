@@ -4,8 +4,6 @@ import {
   normalizeNavigationConfig,
   type NavigationAction,
   type NavigationConfig,
-  type NavigationItem,
-  type NavigationSize,
 } from '@pactor-app/ui/ui';
 import { useMemo, useState } from 'react';
 
@@ -20,7 +18,6 @@ import { LayoutSection } from './navigation/LayoutSection.js';
 import { StyleSection } from './navigation/StyleSection.js';
 import { RegionsSection } from './navigation/RegionsSection.js';
 import { setIn, type NavigationTab } from './navigation/shared.js';
-import { NavigationPreview } from './preview.js';
 
 const TABS: ReadonlyArray<{ id: NavigationTab; label: string }> = [
   { id: 'layout', label: '布局' },
@@ -32,9 +29,6 @@ export interface NavigationSettingsProps {
   value?: NavigationConfig;
   defaultValue?: NavigationConfig;
   onChange?: (next: NavigationConfig) => void;
-  preview?: boolean;
-  previewItems?: readonly NavigationItem[];
-  previewSize?: NavigationSize;
   availableActions?: Record<string, NavigationAction>;
   userMenu?: { enabled: boolean; onChange: (enabled: boolean) => void };
   /** 当前文档的 presetId，用于高亮预设卡片 */
@@ -45,13 +39,14 @@ export interface NavigationSettingsProps {
   className?: string;
 }
 
+/**
+ * 导航设置：只暴露高频、彼此独立的设置项，改写后的配置直接驱动页面上的
+ * `Navigation`。依赖项按布局灰显，不做单独预览。
+ */
 export function NavigationSettings({
   value,
   defaultValue,
   onChange,
-  preview = true,
-  previewItems,
-  previewSize,
   availableActions,
   userMenu,
   presetId,
@@ -114,55 +109,30 @@ export function NavigationSettings({
           type="button"
           className="pactor-appearance-preset"
           aria-pressed={presetId === CUSTOM_PRESET.id || !presetId}
-          onClick={() => {
-            onPresetChange?.(CUSTOM_PRESET.id);
-            onSettingsChange?.({
-              schemaVersion: 1,
-              appearance: {
-                colorMode: 'system',
-                theme: null,
-                density: 'default',
-                font: { family: 'system', scale: 'default' },
-              },
-              navigation: config,
-              meta: { presetId: CUSTOM_PRESET.id },
-            });
-          }}
+          onClick={() => onPresetChange?.(CUSTOM_PRESET.id)}
         >
           {CUSTOM_PRESET.label}
         </button>
       </div>
 
-      <div className="pactor-appearance-layout">
-        <div className="pactor-appearance-panel">
-          <div className="pactor-appearance-tabs" role="tablist">
-            {TABS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={tab === item.id}
-                className="pactor-appearance-tab"
-                onClick={() => setTab(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-          {tab === 'layout' ? <LayoutSection api={api} /> : null}
-          {tab === 'style' ? <StyleSection api={api} /> : null}
-          {tab === 'regions' ? <RegionsSection api={api} /> : null}
-        </div>
-        {preview ? (
-          <div className="pactor-appearance-preview">
-            <NavigationPreview
-              navigation={config}
-              items={previewItems}
-              size={previewSize}
-            />
-          </div>
-        ) : null}
+      <div className="pactor-appearance-tabs" role="tablist">
+        {TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === item.id}
+            className="pactor-appearance-tab"
+            onClick={() => setTab(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
       </div>
+
+      {tab === 'layout' ? <LayoutSection api={api} /> : null}
+      {tab === 'style' ? <StyleSection api={api} /> : null}
+      {tab === 'regions' ? <RegionsSection api={api} /> : null}
     </div>
   );
 }

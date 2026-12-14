@@ -1,0 +1,121 @@
+'use client';
+
+import { Icon } from '@pactor-app/ui';
+import {
+  NavigationProvider,
+  NavigationRoot,
+  type NavigationItem,
+  type NavigationSize,
+} from '@pactor-app/ui/ui';
+import { usePathname } from 'next/navigation';
+import { useMemo } from 'react';
+
+import { useShellAppearance } from './appearance-settings.js';
+import type { NavigationMenuItem } from './NavigationShell.js';
+import { ShellUserMenu } from './ShellUserMenu.js';
+
+export interface ShellNavigationUser {
+  name?: string;
+  username?: string;
+  email?: string;
+  avatar?: string;
+}
+
+export interface ShellNavigationProps {
+  /** 服务端裁剪过的会话菜单（sitemap 菜单树） */
+  menus?: NavigationMenuItem[];
+  /** 账户菜单使用的用户信息 */
+  user?: ShellNavigationUser;
+  /** 品牌区；缺省取站点标题 */
+  brand?: { title: string; logo?: string };
+  /** 尺寸档位，缺省 md */
+  size?: NavigationSize;
+}
+
+function menuRoute(item: NavigationMenuItem): string | undefined {
+  if (item.path) return item.path;
+  if (item.key?.startsWith('/')) return item.key;
+  return undefined;
+}
+
+/** 把 sitemap 菜单树映射为 Navigation 的 items 资源模型。 */
+function toNavigationItems(menus: NavigationMenuItem[] | undefined): NavigationItem[] {
+  if (!menus) return [];
+  return menus.flatMap((menu) => {
+    const route = menuRoute(menu);
+    const children = menu.children?.length
+      ? toNavigationItems(menu.children.filter((child) => !child.hidden))
+      : undefined;
+    const id = menu.id ?? menu.key ?? route ?? menu.title;
+    if (!id) return [];
+    if (menu.hidden && !children) return [];
+
+    const item: NavigationItem = {
+      id,
+      type: children && children.length > 0 ? 'module' : 'item',
+      label: menu.title ?? menu.label,
+      icon: menu.icon,
+      ...(children && children.length > 0
+        ? { children, defaultRoute: route }
+        : route
+          ? { route }
+          : {}),
+    };
+    return [item];
+  });
+}
+
+/**
+ * 外壳导航：用 Pactor 的 `Navigation` 渲染会话菜单，配置来自保存的外观设置。
+ * 与设置页共享同一份 JSON——保存后导航布局、密度、选中样式即时更新。
+ */
+export function ShellNavigation({ menus, user, brand, size = 'md' }: ShellNavigationProps) {
+  const pathname = usePathname();
+  const { navigation } = useShellAppearance();
+  const items = useMemo(() => toNavigationItems(menus), [menus]);
+  const header = useMemo(
+    () =>
+      brand ? (
+        <div className="shell-nav-brand" style={{ padding: '4px 8px', fontWeight: 600 }}>
+          {brand.logo ? <img src={brand.logo} alt="" style={{ height: 24 }} /> : null}
+          <span>{brand.title}</span>
+        </div>
+      ) : undefined,
+    [brand],
+  );
+
+  const footer = useMemo(
+    () => (
+      <ShellUserMenu
+        user={{
+          name: user?.name ?? '访客',
+          email: user?.email ?? user?.username ?? '',
+        }}
+        items={[{ label: '个人中心', value: '/profile', icon: 'user-round' }]}
+        showName={false}
+        side="right"
+        align="end"
+        onSelect={(value: string) => {
+          window.location.assign(value);
+        }}
+        onSignOut={async () => {
+          await fetch('/api/auth/logout', { method: 'POST' });
+          window.location.assign('/login');
+        }}
+      />
+    ),
+    [user],
+  );
+
+  return (
+    <NavigationProvider
+      items={items}
+      navigation={navigation}
+      size={size}
+      activePath={pathname}
+      renderIcon={(name) => <Icon name={name} />}
+    >
+      <NavigationRoot header={header} footer={footer} />
+    </NavigationProvider>
+  );
+}

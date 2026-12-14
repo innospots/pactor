@@ -11,8 +11,6 @@ export { StyleSection } from './navigation/StyleSection.js';
 export { RegionsSection } from './navigation/RegionsSection.js';
 export { setIn } from './navigation/shared.js';
 export type { NavigationDraftApi, NavigationTab } from './navigation/shared.js';
-export { PREVIEW_ITEMS, NavigationPreview } from './preview.js';
-export type { NavigationPreviewProps } from './preview.js';
 export type { AppearanceSettingsProps } from './AppearanceSettings.js';
 export type {
   FieldShellProps,

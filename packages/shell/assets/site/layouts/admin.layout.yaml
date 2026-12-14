@@ -1,45 +1,26 @@
-# 默认 admin 布局（对齐 starters/next-app-starter 的 NavigationShell 体系）：
-# 图标轨一级菜单 + 命中分组的二级侧栏；轨道底部贴底挂 UserMenu 账户组件
-# （个人中心入口 + 退出登录；在线状态 / 明暗模式 / 界面密度 / 切换语言由
-# PactorShellHost 内建注册的 ShellUserMenu 缺省全开，可用 AppShell 或
-# PactorShellHost 的 userMenu prop 配置，皮肤切换集中在「主题设置」页）。
-# NavigationShell / UserMenu 由 @pactor-app/shell 的 PactorShellHost 内建
-# 注册为 DSL 组件（UserMenu 在 UI kit 同名组件之上叠加外壳默认配置）。
+# 默认 admin 布局：应用级 Navigation + 主内容区。
+#
+# 导航由 @pactor-app/shell 的 ShellNavigation 渲染（Pactor Navigation），
+# 布局 / 密度 / 选中样式等来自保存的外观设置（GET /api/settings/appearance，
+# 与「外观设置」页写入同一份 JSON），保存后即时更新。
+#
+# 账户菜单由 ShellNavigation 内置（底部贴底），点击经 navigate / logout 处理。
 # 右侧 Content 内的 PageOutlet 是页面出口：安装的模块命中自己的路由后
 # 由同一布局在这里渲染。
 dsl: "1.0"
 body:
   type: Layout
-  props: { className: shell-root }
+  props: { className: shell-root, direction: horizontal }
   children:
-    - type: NavigationShell
+    - type: ShellNavigation
       props:
-        # 页面自带头部（标题 / 描述 / 返回路径），主内容区不再重复推导面包屑；
-        # 需要层级面包屑的站点在自己的 admin 布局覆盖里传 breadcrumb: true。
-        breadcrumb: false
         menus: ${data.session.menus}
-        railFooter:
-          type: UserMenu
-          props:
-            user:
-              name: ${data.session.user.name || '访客'}
-              email: ${data.session.user.username || ''}
-            items:
-              - { label: 个人中心, value: /profile, icon: user-round }
-            showName: false
-            side: right
-            align: end
-          events:
-            onSelect:
-              - action: navigate
-                params: { to: "${event}" }
-            onSignOut:
-              - action: request
-                params: { method: POST, url: /api/auth/logout }
-              - action: app.reload
-                params: { to: /login }
+        user:
+          name: ${data.session.user.name || '访客'}
+          username: ${data.session.user.username || ''}
+          email: ${data.session.user.email || ''}
+        brand: { title: InnoSpots }
+    - type: Content
+      props: { className: shell-content }
       children:
-        - type: Content
-          props: { className: shell-content }
-          children:
-            - type: PageOutlet
+        - type: PageOutlet

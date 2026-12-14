@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "appearance": {
+    "colorMode": "system",
+    "theme": null,
+    "density": "default",
+    "font": {
+      "family": "system",
+      "scale": "default"
+    }
+  },
+  "navigation": {
+    "appearance": {
+      "density": "normal"
+    },
+    "layout": "expanded"
+  },
+  "meta": {
+    "presetId": "custom"
+  }
+}

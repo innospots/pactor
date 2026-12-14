@@ -888,3 +888,10 @@ body .shell-root {
   margin: 0 auto;
   padding: 40px clamp(20px, 4vw, 56px);
 }
+
+/* ---- ShellNavigation（Pactor Navigation 版外壳导航） ---- */
+/* 品牌文案只在展开面板里显示；图标轨 / 收起态由导航自己渲染首字标记 */
+[data-slot='navigation'][data-layout='rail'] .shell-nav-brand,
+[data-slot='navigation'][data-state='collapsed'] .shell-nav-brand {
+  display: none;
+}

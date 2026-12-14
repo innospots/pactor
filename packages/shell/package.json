@@ -94,6 +94,7 @@
     "access": "public"
   },
   "dependencies": {
+    "@pactor-app/appearance": "workspace:*",
     "@pactor-app/blocks": "workspace:*",
     "@pactor-app/core": "workspace:*",
     "@pactor-app/router": "workspace:*",

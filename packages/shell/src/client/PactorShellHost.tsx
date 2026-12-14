@@ -13,6 +13,8 @@ import {
   type ModuleExtensionBundle,
 } from './register-extensions.js';
 import { NavigationShell } from './NavigationShell.js';
+import { ShellAppearanceProvider } from './appearance-settings.js';
+import { ShellNavigation } from './ShellNavigation.js';
 import {
   ShellUserMenu,
   ShellUserMenuConfigContext,
@@ -102,7 +104,13 @@ function FallbackNode({
 
 /** 内建 DSL 组件：包默认站点的布局 / 页面依赖；宿主 components 同名覆盖优先。
  *  UserMenu 覆盖 UI kit 同名注册：叠加外壳默认配置与外观模式同步 */
-const builtinComponents = { NavigationShell, SkinGallery, Login, UserMenu: ShellUserMenu };
+const builtinComponents = {
+  NavigationShell,
+  ShellNavigation,
+  SkinGallery,
+  Login,
+  UserMenu: ShellUserMenu,
+};
 
 /** 模块级缺省实例：引用稳定，避免 SitemapApp 页面工厂随渲染重建 */
 const defaultHttpAdapter = createHttpHooks();
@@ -157,7 +165,8 @@ function PactorShellHostInner(props: PactorShellHostProps) {
 
   return (
     <ShellUserMenuConfigContext.Provider value={userMenuConfig}>
-      <SitemapApp
+      <ShellAppearanceProvider>
+        <SitemapApp
         sources={[props.sitemapSource ?? '/api/runtime/bootstrap']}
         baseUrl=""
         pathname={pathname}
@@ -183,7 +192,8 @@ function PactorShellHostInner(props: PactorShellHostProps) {
         {...(fallbacks?.notFound !== undefined
           ? { renderNotFound: () => toFallbackNode(fallbacks.notFound) }
           : {})}
-      />
+        />
+      </ShellAppearanceProvider>
     </ShellUserMenuConfigContext.Provider>
   );
 }

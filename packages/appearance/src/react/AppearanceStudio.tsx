@@ -1,9 +1,10 @@
 'use client';
 
-import type { NavigationAction, NavigationItem } from '@pactor-app/ui/ui';
+import type { NavigationAction } from '@pactor-app/ui/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { applyAppearanceSettings } from '../apply.js';
+import { APPEARANCE_SETTINGS_EVENT, withNavigationDensity } from '../navigation-density.js';
 import { normalizeAppearanceSettings } from '../normalize.js';
 import { applyAppearancePreset } from '../presets.js';
 import type { AppearanceSettings } from '../schema.js';
@@ -16,7 +17,6 @@ export interface AppearanceStudioProps {
   onChange?: (next: AppearanceSettings) => void;
   saveEndpoint?: string;
   onSave?: (settings: AppearanceSettings) => Promise<void>;
-  previewItems?: readonly NavigationItem[];
   availableActions?: Record<string, NavigationAction>;
   userMenu?: { enabled: boolean; onChange: (enabled: boolean) => void };
   className?: string;
@@ -31,7 +31,6 @@ export function AppearanceStudio({
   onChange,
   saveEndpoint,
   onSave,
-  previewItems,
   availableActions,
   userMenu,
   className,
@@ -51,6 +50,10 @@ export function AppearanceStudio({
     [controlled, value, internal],
   );
 
+  // 布局密度同时决定导航行距：导航配置里的 density 始终由外观密度派生，
+  // 面板不再重复暴露一份，避免两处值打架。
+  const document: AppearanceSettings = useMemo(() => withNavigationDensity(draft), [draft]);
+
   // 数据源晚到：用户尚未编辑时同步初值
   useEffect(() => {
     if (controlled || dirtyRef.current) return;
@@ -60,8 +63,8 @@ export function AppearanceStudio({
 
   // 外观改动即时应用到页面
   useEffect(() => {
-    applyAppearanceSettings(draft);
-  }, [draft]);
+    applyAppearanceSettings(document);
+  }, [document]);
 
   function commit(next: AppearanceSettings) {
     dirtyRef.current = true;
@@ -74,16 +77,19 @@ export function AppearanceStudio({
     setSaveState('saving');
     try {
       if (onSave) {
-        await onSave(draft);
+        await onSave(document);
       } else if (saveEndpoint) {
         const response = await fetch(saveEndpoint, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(draft),
+          body: JSON.stringify(document),
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
       }
       setSaveState('saved');
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event(APPEARANCE_SETTINGS_EVENT));
+      }
     } catch {
       setSaveState('error');
     }
@@ -91,73 +97,91 @@ export function AppearanceStudio({
 
   return (
     <div className={`pactor-appearance ${className ?? ''}`.trim()}>
-      <div className="pactor-appearance-tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'appearance'}
-          className="pactor-appearance-tab"
-          onClick={() => setTab('appearance')}
-        >
-          外观
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'navigation'}
-          className="pactor-appearance-tab"
-          onClick={() => setTab('navigation')}
-        >
-          导航
-        </button>
-      </div>
+      <div className="pactor-appearance-page">
+          <header className="pactor-appearance-head">
+            <div>
+              <h1 className="pactor-appearance-title">外观设置</h1>
+              <p className="pactor-appearance-subtitle">
+                颜色、主题、字体与导航形态；改动即时作用于左侧导航。
+              </p>
+            </div>
+            <button
+              type="button"
+              className="pactor-appearance-save"
+              disabled={saveState === 'saving'}
+              onClick={() => void handleSave()}
+            >
+              {saveState === 'saving' ? '保存中…' : '保存'}
+            </button>
+          </header>
 
-      {tab === 'appearance' ? (
-        <div className="pactor-appearance-panel">
-          <AppearancePanel
-            value={draft.appearance}
-            presetId={draft.meta?.presetId}
-            onPresetSelect={(presetId) => commit(applyAppearancePreset(draft, presetId))}
-            onChange={(appearance) =>
-              commit({ ...draft, appearance, meta: { ...draft.meta, presetId: 'custom' } })
-            }
-          />
-        </div>
-      ) : (
-        <NavigationSettings
-          value={draft.navigation}
-          presetId={draft.meta?.presetId}
-          previewItems={previewItems}
-          availableActions={availableActions}
-          userMenu={userMenu}
-          onChange={(navigation) =>
-            commit({ ...draft, navigation, meta: { ...draft.meta, presetId: 'custom' } })
-          }
-          onSettingsChange={(next) => commit({ ...draft, navigation: next.navigation, meta: next.meta })}
-        />
-      )}
+          <div className="pactor-appearance-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'appearance'}
+              className="pactor-appearance-tab"
+              onClick={() => setTab('appearance')}
+            >
+              外观
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'navigation'}
+              className="pactor-appearance-tab"
+              onClick={() => setTab('navigation')}
+            >
+              导航
+            </button>
+          </div>
 
-      <div className="pactor-appearance-footer">
-        <span
-          className="pactor-appearance-status"
-          data-state={saveState === 'error' ? 'error' : undefined}
-        >
-          {saveState === 'saving'
-            ? '保存中…'
-            : saveState === 'saved'
-              ? '已保存'
-              : saveState === 'error'
-                ? '保存失败'
-                : '改动仅在本页生效，保存后持久化'}
-        </span>
-        <button
-          type="button"
-          className="pactor-appearance-save"
-          disabled={saveState === 'saving'}
-          onClick={() => void handleSave()}
-        >
-          保存
-        </button>
+          <div className="pactor-appearance-panel">
+            {tab === 'appearance' ? (
+              <AppearancePanel
+                value={document.appearance}
+                presetId={document.meta?.presetId}
+                onPresetSelect={(presetId) => commit(applyAppearancePreset(document, presetId))}
+                onChange={(appearance) =>
+                  commit({
+                    ...document,
+                    appearance,
+                    meta: { ...document.meta, presetId: 'custom' },
+                  })
+                }
+              />
+            ) : (
+              <NavigationSettings
+                value={document.navigation}
+                presetId={document.meta?.presetId}
+                availableActions={availableActions}
+                userMenu={userMenu}
+                onChange={(next) =>
+                  commit({
+                    ...document,
+                    navigation: next,
+                    meta: { ...document.meta, presetId: 'custom' },
+                  })
+                }
+                onSettingsChange={(next) =>
+                  commit({ ...document, navigation: next.navigation, meta: next.meta })
+                }
+              />
+            )}
+          </div>
+
+          <footer className="pactor-appearance-footer">
+            <span
+              className="pactor-appearance-status"
+              data-state={saveState === 'error' ? 'error' : undefined}
+            >
+              {saveState === 'saved'
+                ? '已保存'
+                : saveState === 'error'
+                  ? '保存失败'
+                  : '改动即时生效，保存后持久化'}
+            </span>
+          </footer>
       </div>
     </div>
   );

@@ -12,15 +12,6 @@ body:
   type: Page
   props: { className: appearance-page }
   children:
-    - type: PageHeader
-      props:
-        title: "$i18n{page.appearance.title:外观设置}"
-        description: "$i18n{appearance.subtitle:颜色模式、主题、字体与导航形态的统一配置。}"
-    - type: Alert
-      when: ${dataStatus.appearance.error != null}
-      props:
-        variant: warning
-        message: "$i18n{appearance.loadError:未能读取已保存的配置，当前展示默认值。}"
     - type: AppearanceStudio
       props:
         settings: "${data.appearance}"

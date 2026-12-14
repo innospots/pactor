@@ -5,3 +5,4 @@ export * from './fonts.js';
 export * from './apply.js';
 export * from './presets.js';
 export * from './visibility.js';
+export * from './navigation-density.js';

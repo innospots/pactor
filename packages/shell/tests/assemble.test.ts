@@ -113,7 +113,7 @@ describe('壳站点分层（宿主 src/shell 优先，包默认站点兜底）',
     expect(meta.layout).toBe('admin');
     expect(meta.app.name).toBe('Pactor Shell');
     expect(meta.auth.loginPath).toBe('/login');
-    expect(meta.layouts.admin.body.children[0].type).toBe('NavigationShell');
+    expect(meta.layouts.admin.body.children[0].type).toBe('ShellNavigation');
     expect(Object.keys(meta.layouts)).toEqual(
       expect.arrayContaining(['admin', 'login', 'auth', 'blank']),
     );
@@ -175,7 +175,7 @@ describe('壳站点分层（宿主 src/shell 优先，包默认站点兜底）',
     expect(meta.layout).toBe('admin');
     expect(meta.auth.loginPath).toBe('/login');
     // layouts 按 key 合并：默认四套全部可用（宿主未声明）
-    expect(meta.layouts.admin.body.children[0].type).toBe('NavigationShell');
+    expect(meta.layouts.admin.body.children[0].type).toBe('ShellNavigation');
 
     // menus 按 id 合并：宿主条目在前，默认条目（工作台/主题设置/隐藏项）保留
     const menus = JSON.parse(readFileSync(join(generated, 'menus.json'), 'utf8')).menus;

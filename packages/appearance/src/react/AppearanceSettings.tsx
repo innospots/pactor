@@ -32,8 +32,6 @@ const FONT_FAMILY_OPTIONS = FONT_FAMILIES.map((family) => ({
   label: family.label,
 }));
 
-const DEFAULT_THEME_LABEL = '宿主默认';
-
 export interface AppearanceSettingsProps {
   value?: Partial<AppearanceSection>;
   defaultValue?: Partial<AppearanceSection>;
@@ -71,13 +69,10 @@ export function AppearanceSettings({
     [controlled, value, internal],
   );
 
-  const themeOptions = useMemo(() => {
-    const list = themes ? THEMES.filter((theme) => themes.includes(theme.name)) : THEMES;
-    return [
-      { value: '', label: DEFAULT_THEME_LABEL },
-      ...list.map((theme) => ({ value: theme.name, label: theme.label })),
-    ];
-  }, [themes]);
+  const themeList = useMemo(
+    () => (themes ? THEMES.filter((theme) => themes.includes(theme.name)) : THEMES),
+    [themes],
+  );
 
   function commit(next: AppearanceSection) {
     if (!controlled) setInternal(next);
@@ -113,25 +108,47 @@ export function AppearanceSettings({
           </button>
         </div>
       ) : null}
-      <SectionTitle title="颜色" />
+
       <OptionGroup
         label="颜色模式"
         value={current.colorMode}
         options={COLOR_MODE_OPTIONS}
         onChange={(colorMode) => patch({ colorMode })}
       />
-      <OptionGroup
-        label="主题"
-        hint="系统集成的皮肤"
-        value={current.theme ?? ''}
-        options={themeOptions}
-        onChange={(theme) => patch({ theme: theme ? (theme as ThemeName) : null })}
-      />
+
+      <SectionTitle title="主题" hint="点击色卡切换皮肤" />
+      <div className="pactor-appearance-themes" role="group" aria-label="主题">
+        <button
+          type="button"
+          className="pactor-appearance-theme"
+          aria-pressed={!current.theme}
+          onClick={() => patch({ theme: null })}
+        >
+          <span className="pactor-appearance-theme-swatch is-host" aria-hidden="true" />
+          <span className="pactor-appearance-theme-label">宿主默认</span>
+        </button>
+        {themeList.map((theme) => (
+          <button
+            key={theme.name}
+            type="button"
+            className="pactor-appearance-theme"
+            aria-pressed={current.theme === theme.name}
+            onClick={() => patch({ theme: theme.name })}
+          >
+            <span
+              className="pactor-appearance-theme-swatch"
+              aria-hidden="true"
+              style={{ background: theme.color }}
+            />
+            <span className="pactor-appearance-theme-label">{theme.label}</span>
+          </button>
+        ))}
+      </div>
 
       <SectionTitle title="布局与文字" />
       <OptionGroup
         label="布局密度"
-        hint="控件高度 / 行高 / 面板间距"
+        hint="控件高度 / 行高 / 导航行距"
         value={current.density}
         options={DENSITY_OPTIONS}
         onChange={(density) => patch({ density })}

@@ -310,3 +310,19 @@ export function fileSettingsStore(path: string): AppearanceSettingsStore;
 - **字号档位**只动 `--text-*`：控件文本仍随密度变化，面板里会明确标注，避免用户以为"字号档位"能改按钮文字。
 - **皮肤切换闪烁**：依赖宿主使用 `appearanceBootstrapScript`；不接入时首屏可能闪一次默认皮肤。
 - 后续可扩展：多层覆盖（系统/应用/工作空间/个人）、字重档位、`navigation.regions` 可视化拖拽编辑、配置版本回滚。
+
+---
+
+## 实现后调整（2026-12-14，按评审）
+
+1. **取消内建预览**：`NavigationPreview` / `NavigationAppFrame` 删除。导航设置不做单独预览，配置直接作用于页面上的真实导航。
+2. **作用目标是 Shell 导航**：`packages/shell` 新增 `ShellNavigation`（Pactor `Navigation` + 会话菜单映射）与 `ShellAppearanceProvider`（拉取 `/api/settings/appearance`、应用外观、广播刷新）；默认 `admin` 布局由 `NavigationShell` 换成 `ShellNavigation`。保存后导航布局 / 密度 / 选中样式即时更新。
+3. **设置项收敛**：面板只暴露 14 个高频项，其余保留在 JSON：
+   - 布局：布局形式、宽度、Dock 对齐（仅 Dock）、允许收起、收起行为（展开式）
+   - 交互：触发方式、浮层行为、浮层形态（仅轨式）
+   - 样式：菜单展示、图文排列、选中样式、容器背景
+   - 区域：折叠控制位置、账户菜单显隐
+   移除的细分项：分区尺寸、缩进/树形风格/展开图标/指示位置、手风琴与分组细分、打开关闭延迟、二级浮层结构、图标范围/图标大小/文字大小/圆角、区域条目编排、页面级导航、响应式、状态记忆、菜单范围。
+4. **密度联动**：全局布局密度（`appearance.density`）经 `withNavigationDensity` 写入导航密度，导航面板不再重复暴露密度设置；`布局密度` 现在同时改变控件高度与导航行距。
+5. **主题选择**：外观面板改为色卡网格（`THEMES[].color` 圆点 + 名称），可直接看出配色。
+6. **界面布局**：设置页改为「页头 + 分段 tab + 卡片面板 + 底部保存状态」，不再使用嵌套预览框。

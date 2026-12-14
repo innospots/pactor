@@ -10,6 +10,14 @@ export type { SkinHeadScriptProps } from '../skin/SkinHeadScript.js';
 export { SkinSwitcher } from './SkinSwitcher.js';
 export type { SkinSwitcherProps } from './SkinSwitcher.js';
 export { NavigationShell, createNavigationRegistry, findNavigationMenu } from './NavigationShell.js';
+export { ShellNavigation } from './ShellNavigation.js';
+export type { ShellNavigationProps, ShellNavigationUser } from './ShellNavigation.js';
+export {
+  SHELL_APPEARANCE_ENDPOINT,
+  ShellAppearanceProvider,
+  useShellAppearance,
+} from './appearance-settings.js';
+export type { ShellAppearanceProviderProps } from './appearance-settings.js';
 export type {
   NavigationMenuItem,
   NavigationShellLabels,

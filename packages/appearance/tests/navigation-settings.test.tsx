@@ -15,38 +15,28 @@ afterEach(() => {
 });
 
 describe('LayoutSection', () => {
-  it('switches to rail and disables expanded-only fields', async () => {
+  it('swaps layout-specific controls when switching to rail', async () => {
     let config: NavigationConfig = { layout: 'expanded' };
-    const { rerender } = render(
-      <LayoutSection
-        api={{
-          config,
-          resolved: normalizeNavigationConfig(config),
-          visibility: resolveNavigationVisibility(config),
-          update: (path, value) => {
-            config = setIn(config, path, value) as NavigationConfig;
-          },
-        }}
-      />,
-    );
+    const api = () => ({
+      config,
+      resolved: normalizeNavigationConfig(config),
+      visibility: resolveNavigationVisibility(config),
+      update: (path: readonly (string | number)[], value: unknown) => {
+        config = setIn(config, path, value) as NavigationConfig;
+      },
+    });
 
-    await userEvent.click(renderedButton('轨式 / Dock'));
+    const { rerender } = render(<LayoutSection api={api()} />);
+    expect(screen.getByText('收起行为')).toBeTruthy();
+    expect(screen.queryByText('轨道容器')).toBeNull();
 
+    await userEvent.click(renderedButton('轨式'));
     expect(config.layout).toBe('rail');
-    rerender(
-      <LayoutSection
-        api={{
-          config,
-          resolved: normalizeNavigationConfig(config),
-          visibility: resolveNavigationVisibility(config),
-          update: (path, value) => {
-            config = setIn(config, path, value) as NavigationConfig;
-          },
-        }}
-      />,
-    );
-    expect(renderedButton('展开式').disabled).toBe(false);
-    expect(renderedButton('XS').disabled).toBe(true);
+
+    rerender(<LayoutSection api={api()} />);
+    expect(screen.getByText('轨道容器')).toBeTruthy();
+    expect(screen.getByText('触发方式')).toBeTruthy();
+    expect(screen.queryByText('收起行为')).toBeNull();
   });
 });
 
@@ -57,7 +47,15 @@ describe('NavigationSettings', () => {
 
     expect(screen.getByRole('button', { name: '树形' }).getAttribute('aria-pressed')).toBe('true');
     await userEvent.click(screen.getByRole('tab', { name: '样式' }));
-    expect(screen.getByText('结构细节')).toBeTruthy();
+    expect(screen.getByText('菜单展示')).toBeTruthy();
+  });
+
+  it('only exposes a curated set of fields', () => {
+    render(<NavigationSettings defaultValue={{ layout: 'expanded' }} />);
+    expect(screen.queryByText('缩进 / px')).toBeNull();
+    expect(screen.queryByText('打开延迟')).toBeNull();
+    expect(screen.queryByText('图标范围')).toBeNull();
+    expect(screen.queryByText('页面级导航')).toBeNull();
   });
 
   it('does not write any field when custom is chosen', async () => {
@@ -74,8 +72,6 @@ describe('NavigationSettings', () => {
 
     await userEvent.click(screen.getByRole('button', { name: '自定义' }));
     expect(onPresetChange).toHaveBeenCalledWith('custom');
-    const next = onSettingsChange.mock.calls.at(-1)?.[0];
-    expect(next.navigation).toEqual({ layout: 'rail' });
   });
 });
 

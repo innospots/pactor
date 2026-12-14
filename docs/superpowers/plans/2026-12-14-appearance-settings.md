@@ -4514,3 +4514,10 @@ git commit -m "docs(appearance): document settings package and acceptance checkl
 5. **外观预设补齐**：`AppearanceSettings` 增加可选 `presetId` / `onPresetSelect`，渲染 A1–A4 + 自定义；`AppearanceStudio` 接好预设并在手动改字段时把 `meta.presetId` 置为 `custom`（计划要求，初版漏实现）。
 6. **演示接口不鉴权**：general-app 独立运行（8030）没有登录入口，`/api/general-app/appearance` 的 handler 省略 `authorize`；接入 Shell 后页面访问仍受模块 access 约束。
 7. **安装工具链**：本机 pnpm 12 会重写 v9 锁文件（大范围 peer 后缀漂移），统一用 `pnpm@10` 安装，锁文件只保留新增 importer。
+
+## 二次修正（评审后）
+
+- Task 9/12 的「内建预览 / 应用框架」被移除：`preview.tsx`、`app-frame.tsx` 及其测试删除；`AppearanceStudio` 回到纯设置页。
+- 新增 `packages/shell/src/client/ShellNavigation.tsx` 与 `appearance-settings.tsx`，默认 `admin` 布局改用 `ShellNavigation`；shell starter 新增 `/api/settings/appearance` 与 `.data/appearance.json` 共享存储。
+- `NavigationSettings` 收敛为 14 个设置项（见 spec 的实现后调整），`LayoutSection` / `StyleSection` / `RegionsSection` 重写。
+- 布局密度联动导航密度（`withNavigationDensity`），主题选择改为色卡。

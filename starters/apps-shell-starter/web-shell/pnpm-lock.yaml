@@ -33,8 +33,8 @@ importers:
         specifier: file:../pactor-apps/data-analysis/data-analysis-0.1.0.tgz
         version: file:../pactor-apps/data-analysis/data-analysis-0.1.0.tgz(next@16.3.5(@babel/core@7.29.7)(@types/node@20.19.43)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(pactor-app@..+..+packages+pactor)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       general-app:
-        specifier: file:../pactor-apps/general-app/general-app-0.1.0.tgz
-        version: file:../pactor-apps/general-app/general-app-0.1.0.tgz(@pactor-app/appearance@..+..+packages+appearance)(@pactor-app/blocks@..+..+packages+blocks)(@pactor-app/runtime@..+..+packages+runtime)(@pactor-app/ui@..+..+packages+ui)(next@16.3.5(@babel/core@7.29.7)(@types/node@20.19.43)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(pactor-app@..+..+packages+pactor)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: file:../pactor-apps/general-app/general-app-0.1.1.tgz
+        version: file:../pactor-apps/general-app/general-app-0.1.1.tgz(@pactor-app/appearance@..+..+packages+appearance)(@pactor-app/blocks@..+..+packages+blocks)(@pactor-app/runtime@..+..+packages+runtime)(@pactor-app/ui@..+..+packages+ui)(next@16.3.5(@babel/core@7.29.7)(@types/node@20.19.43)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(pactor-app@..+..+packages+pactor)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       lucide-react:
         specifier: ^1.34.0
         version: 1.73.0(@types/react@19.3.0)(react@19.2.8)
@@ -1236,9 +1236,9 @@ packages:
   functions-have-names@1.2.3:
     resolution: {integrity: sha512-xckBUXyTIqT97tq2x2AMb+g163b5JFysYk0x4qxNFwbfQkmNZoiRHb6sPzI9/QV33WeuvVYBUIiD4NzNIyqaRQ==}
 
-  general-app@file:../pactor-apps/general-app/general-app-0.1.0.tgz:
-    resolution: {integrity: sha512-n2949jASAHR/Ej5G3BAvVVfatvbFKIAJOQfpeIdZP+iR/ypFpP29zCsFo3FIh0qmf5J1/6d899watX0eza22wQ==, tarball: file:../pactor-apps/general-app/general-app-0.1.0.tgz}
-    version: 0.1.0
+  general-app@file:../pactor-apps/general-app/general-app-0.1.1.tgz:
+    resolution: {integrity: sha512-f9S/iCEsYA7EHfL3gnk8B+pzlWhyrhvneWODbQ96NzgRV53VLgFCj1z6KdRgBWYgVF7+CsIOQEtHfuuVdHIT7g==, tarball: file:../pactor-apps/general-app/general-app-0.1.1.tgz}
+    version: 0.1.1
     peerDependencies:
       '@pactor-app/appearance': '>=0.1.0'
       '@pactor-app/blocks': '>=1.55.0'
@@ -3350,7 +3350,7 @@ snapshots:
 
   functions-have-names@1.2.3: {}
 
-  general-app@file:../pactor-apps/general-app/general-app-0.1.0.tgz(@pactor-app/appearance@..+..+packages+appearance)(@pactor-app/blocks@..+..+packages+blocks)(@pactor-app/runtime@..+..+packages+runtime)(@pactor-app/ui@..+..+packages+ui)(next@16.3.5(@babel/core@7.29.7)(@types/node@20.19.43)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(pactor-app@..+..+packages+pactor)(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
+  general-app@file:../pactor-apps/general-app/general-app-0.1.1.tgz(@pactor-app/appearance@..+..+packages+appearance)(@pactor-app/blocks@..+..+packages+blocks)(@pactor-app/runtime@..+..+packages+runtime)(@pactor-app/ui@..+..+packages+ui)(next@16.3.5(@babel/core@7.29.7)(@types/node@20.19.43)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(pactor-app@..+..+packages+pactor)(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
     dependencies:
       '@pactor-app/appearance': link:../../../packages/appearance
       '@pactor-app/blocks': link:../../../packages/blocks

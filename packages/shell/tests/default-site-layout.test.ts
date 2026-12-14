@@ -15,16 +15,16 @@ interface DslNode {
 describe('包默认站点：admin 布局', () => {
   const dir = resolveDefaultSiteDir();
 
-  it('默认 admin 布局不渲染固定头部面包屑（页面自带头部）', () => {
+  it('默认 admin 布局使用应用级 ShellNavigation（配置来自外观设置）', () => {
     expect(dir).toBeTruthy();
     const layout = parse(
       readFileSync(join(dir!, 'layouts/admin.layout.yaml'), 'utf8'),
     ) as { body?: DslNode };
     const navigation = layout.body?.children?.find(
-      (node) => node.type === 'NavigationShell',
+      (node) => node.type === 'ShellNavigation',
     );
     expect(navigation).toBeTruthy();
-    expect(navigation?.props?.breadcrumb).toBe(false);
+    expect(navigation?.props?.brand).toBeTruthy();
   });
 
   it('admin 布局仍渲染页面出口与菜单数据', () => {
@@ -32,12 +32,10 @@ describe('包默认站点：admin 布局', () => {
       readFileSync(join(dir!, 'layouts/admin.layout.yaml'), 'utf8'),
     ) as { body?: DslNode };
     const navigation = layout.body?.children?.find(
-      (node) => node.type === 'NavigationShell',
+      (node) => node.type === 'ShellNavigation',
     );
     expect(navigation?.props?.menus).toBeTruthy();
-    const content = navigation?.children?.find((node) => node.type === 'Content');
-    expect(
-      content?.children?.some((node) => node.type === 'PageOutlet'),
-    ).toBe(true);
+    const content = layout.body?.children?.find((node) => node.type === 'Content');
+    expect(content?.children?.some((node) => node.type === 'PageOutlet')).toBe(true);
   });
 });

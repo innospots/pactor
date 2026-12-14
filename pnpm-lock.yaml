@@ -1026,6 +1026,9 @@ importers:
 
   packages/shell:
     dependencies:
+      '@pactor-app/appearance':
+        specifier: workspace:*
+        version: link:../appearance
       '@pactor-app/blocks':
         specifier: workspace:*
         version: link:../blocks
