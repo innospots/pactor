@@ -24,6 +24,12 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
     devDependencies:
+      '@pactor-app/appearance':
+        specifier: link:../../../../packages/appearance
+        version: link:../../../../packages/appearance
+      '@pactor-app/blocks':
+        specifier: link:../../../../packages/blocks
+        version: link:../../../../packages/blocks
       '@pactor-app/cli':
         specifier: link:../../../../packages/cli
         version: link:../../../../packages/cli

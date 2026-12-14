@@ -37,6 +37,7 @@ pages:
   - { id: roles, path: /settings/roles, title: 角色管理, version: 1, lazy: true }
   - { id: role-detail, path: /settings/roles/:roleId, title: 角色详情, version: 1, lazy: true }
   - { id: users, path: /settings/users, title: 用户管理, version: 1, permission: "user:view", lazy: true }
+  - { id: appearance, path: /appearance, title: 外观设置, version: 1, lazy: true }
 
 menus:
   - { id: workspace, type: page, pageId: workspace, path: /workspace, title: 工作台, icon: workspace, layout: admin }
@@ -53,5 +54,6 @@ menus:
       - { id: audit-logs, type: page, pageId: audit-logs, path: /settings/audit-logs, title: 审计日志 }
       - { id: roles, type: page, pageId: roles, path: /settings/roles, title: 角色管理 }
       - { id: users, type: page, pageId: users, path: /settings/users, title: 用户管理, permission: "user:view" }
+      - { id: appearance, type: page, pageId: appearance, path: /appearance, title: 外观设置 }
 
   - { id: role-detail, type: page, pageId: role-detail, path: /settings/roles/:roleId, title: 角色详情, hidden: true, activeMenu: roles }

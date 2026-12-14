@@ -20,6 +20,7 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
+    "@pactor-app/appearance": "link:../../../../packages/appearance",
     "@pactor-app/blocks": "link:../../../../packages/blocks",
     "@pactor-app/cli": "link:../../../../packages/cli",
     "@pactor-app/i18n": "link:../../../../packages/i18n",
@@ -45,6 +46,7 @@
     "./server": "./dist-module/server/index.mjs"
   },
   "peerDependencies": {
+    "@pactor-app/appearance": ">=0.1.0",
     "@pactor-app/blocks": ">=1.55.0",
     "@pactor-app/runtime": ">=1.55.0",
     "@pactor-app/ui": ">=1.55.0",

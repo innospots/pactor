@@ -1,4 +1,4 @@
-import { normalizeNavigationConfig, type NavigationConfig } from '@pactor-app/ui/ui';
+import type { NavigationConfig } from '@pactor-app/ui/ui';
 
 export type NavigationField =
   | 'expanded.size'
@@ -65,11 +65,68 @@ function state(enabled: boolean, options: StateOptions = {}): FieldVisibility {
   };
 }
 
+
+/**
+ * 只读取可见性判断需要的字段，并按 ui 的默认值补齐。
+ *
+ * 刻意不调用 `@pactor-app/ui/ui` 的 `normalizeNavigationConfig`：根入口要保持
+ * 框架无关，ui 的导航模块图会带上 React，服务端（如 Next Route Handler 的
+ * RSC 边界）引用本文件时会报 "importing a module that depends on createContext"。
+ */
+interface NavigationStateView {
+  layout: 'expanded' | 'rail';
+  rail: { variant: 'full-height' | 'dock' };
+  expanded: {
+    presentation: { type: 'tree' | 'accordion' | 'group' };
+    collapse: { enabled: boolean; target: 'collapsed' | 'hidden' };
+    collapsed: {
+      behavior: 'none' | 'expand-primary' | 'expand-navigation' | 'expand-secondary';
+    };
+  };
+  interaction: {
+    trigger: 'click' | 'hover';
+    behavior: 'expand-primary' | 'expand-secondary';
+  };
+  secondaryPanel: { variant: 'card' | 'full-height' };
+  appearance: {
+    activeStyle: string;
+    direction: 'horizontal' | 'vertical';
+    iconScope: string;
+  };
+}
+
+function resolveNavigationState(config: NavigationConfig): NavigationStateView {
+  return {
+    layout: config.layout ?? 'expanded',
+    rail: { variant: config.rail?.variant ?? 'full-height' },
+    expanded: {
+      presentation: { type: config.expanded?.presentation?.type ?? 'tree' },
+      collapse: {
+        enabled: config.expanded?.collapse?.enabled ?? true,
+        target: config.expanded?.collapse?.target ?? 'collapsed',
+      },
+      collapsed: {
+        behavior: config.expanded?.collapsed?.behavior ?? 'expand-navigation',
+      },
+    },
+    interaction: {
+      trigger: config.interaction?.trigger ?? 'click',
+      behavior: config.interaction?.behavior ?? 'expand-secondary',
+    },
+    secondaryPanel: { variant: config.secondaryPanel?.variant ?? 'card' },
+    appearance: {
+      activeStyle: config.appearance?.activeStyle ?? 'soft',
+      direction: config.appearance?.direction ?? 'horizontal',
+      iconScope: config.appearance?.iconScope ?? 'all',
+    },
+  };
+}
+
 /** 给定导航配置，返回每项设置在该状态下的可用性。 */
 export function resolveNavigationVisibility(
   config: NavigationConfig = {},
 ): NavigationVisibility {
-  const c = normalizeNavigationConfig(config);
+  const c = resolveNavigationState(config);
 
   const expanded = c.layout === 'expanded';
   const rail = c.layout === 'rail';
