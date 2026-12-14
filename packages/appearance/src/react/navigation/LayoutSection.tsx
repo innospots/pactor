@@ -19,16 +19,15 @@ const COLLAPSED_BEHAVIOR_OPTIONS = [
 ] as const;
 
 const RAIL_STRUCTURE_OPTIONS = [
-  { value: 'primary', label: '一级浮层' },
-  { value: 'list', label: '列表' },
-  { value: 'tree', label: '树形' },
-  { value: 'accordion', label: '手风琴' },
-  { value: 'group', label: '分组' },
+  { value: 'primary', label: '全高一级' },
+  { value: 'card', label: '全高卡片' },
+  { value: 'panel', label: '全高面板' },
 ] as const;
 
-const SECONDARY_VARIANT_OPTIONS = [
-  { value: 'card', label: '浮动卡片' },
-  { value: 'full-height', label: '全高面板' },
+const DOCK_STRUCTURE_OPTIONS = [
+  { value: 'primary', label: 'Dock 一级' },
+  { value: 'card', label: 'Dock 卡片' },
+  { value: 'panel', label: 'Dock 面板' },
 ] as const;
 
 const TRIGGER_OPTIONS = [
@@ -116,18 +115,10 @@ export function LayoutSection({ api }: { api: NavigationDraftApi }) {
           />
           <OptionGroup
             label="结构"
-            hint="一级浮层或二级浮层的组织方式"
+            hint="一级浮层或二级浮层形态"
             value={readRailStructure(config)}
             options={RAIL_STRUCTURE_OPTIONS}
             onChange={(value) => update([], applyRailStructure(config, value))}
-          />
-          <OptionGroup
-            label="浮层形态"
-            hint="仅二级浮层"
-            value={c.secondaryPanel.variant}
-            options={SECONDARY_VARIANT_OPTIONS}
-            disabled={c.interaction.behavior !== 'expand-secondary'}
-            onChange={(value) => update(['secondaryPanel', 'variant'], value)}
           />
           <OptionGroup
             label="触发方式"
@@ -155,18 +146,10 @@ export function LayoutSection({ api }: { api: NavigationDraftApi }) {
           />
           <OptionGroup
             label="结构"
-            hint="一级浮层或二级浮层的组织方式"
+            hint="一级浮层或二级浮层形态"
             value={readRailStructure(config)}
-            options={RAIL_STRUCTURE_OPTIONS}
+            options={DOCK_STRUCTURE_OPTIONS}
             onChange={(value) => update([], applyRailStructure(config, value))}
-          />
-          <OptionGroup
-            label="浮层形态"
-            hint="仅二级浮层"
-            value={c.secondaryPanel.variant}
-            options={SECONDARY_VARIANT_OPTIONS}
-            disabled={c.interaction.behavior !== 'expand-secondary'}
-            onChange={(value) => update(['secondaryPanel', 'variant'], value)}
           />
           <OptionGroup
             label="触发方式"

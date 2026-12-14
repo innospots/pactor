@@ -37,20 +37,21 @@ describe('NavigationSettings', () => {
 
     rerender(<NavigationSettings value={railConfig} onChange={onChange} />);
     expect(screen.queryByText('收起行为')).toBeNull();
-    expect(screen.getByText('浮层形态')).toBeTruthy();
-    // 轨式的结构包含一级浮层与二级浮层的组织方式
-    expect(screen.getByRole('button', { name: '一级浮层' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: '手风琴' })).toBeTruthy();
+    expect(screen.getByText('触发方式')).toBeTruthy();
+    // 轨式的结构是 全高一级 / 全高卡片 / 全高面板
+    expect(screen.getByRole('button', { name: '全高一级' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '全高卡片' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '全高面板' })).toBeTruthy();
   });
 
-  it('maps the rail structure selection to behavior + panel presentation', async () => {
+  it('maps the rail structure selection to behavior + panel variant', async () => {
     const onChange = vi.fn();
     render(<NavigationSettings value={{ layout: 'rail' }} onChange={onChange} />);
 
-    await userEvent.click(screen.getByRole('button', { name: '手风琴' }));
+    await userEvent.click(screen.getByRole('button', { name: '全高面板' }));
     const next = onChange.mock.calls.at(-1)?.[0];
     expect(next.interaction.behavior).toBe('expand-secondary');
-    expect(next.secondaryPanel.presentation).toBe('accordion');
+    expect(next.secondaryPanel.variant).toBe('full-height');
   });
 
   it('only exposes a curated set of fields', () => {

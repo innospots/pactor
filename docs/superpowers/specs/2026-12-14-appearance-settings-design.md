@@ -366,3 +366,9 @@ export function fileSettingsStore(path: string): AppearanceSettingsStore;
 - 展开式：结构 = 树形 / 手风琴 / 分组。
 - 轨式 / Dock：结构 = 一级浮层 / 列表 / 树形 / 手风琴 / 分组（映射 `interaction.behavior` 与 `secondaryPanel.presentation`），替代原先的「浮层行为 + 浮层结构」两组。
 - 外观预设（跟随宿主 / 办公浅色 / 深色专注 / 宽松阅读）保持不变，它属于外观而不是导航结构。
+
+## 七次调整：轨式 / Dock 的结构枚举
+
+- 轨式结构 = 全高一级 / 全高卡片 / 全高面板；Dock 结构 = Dock 一级 / Dock 卡片 / Dock 面板。
+- 映射：一级 → `interaction.behavior=expand-primary`；卡片 → `expand-secondary` + `secondaryPanel.variant=card`；面板 → `expand-secondary` + `variant=full-height`。
+- 「浮层形态」独立项取消，由结构承载。

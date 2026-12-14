@@ -107,12 +107,15 @@ export function applyNavigationMode(
   };
 }
 
-/** 轨式 / Dock 的「结构」：一级浮层或二级浮层的菜单组织方式 */
-export type RailStructure = 'primary' | 'list' | 'tree' | 'accordion' | 'group';
+/**
+ * 轨式 / Dock 的「结构」：一级浮层 / 卡片 / 全高面板。
+ * 映射到 interaction.behavior + secondaryPanel.variant。
+ */
+export type RailStructure = 'primary' | 'card' | 'panel';
 
 export function readRailStructure(config: NavigationConfig): RailStructure {
-  if (config.interaction?.behavior === 'expand-primary') return 'primary';
-  return (config.secondaryPanel?.presentation as RailStructure | undefined) ?? 'tree';
+  if (config.interaction?.behavior !== 'expand-secondary') return 'primary';
+  return config.secondaryPanel?.variant === 'full-height' ? 'panel' : 'card';
 }
 
 export function applyRailStructure(
@@ -128,6 +131,9 @@ export function applyRailStructure(
   return {
     ...config,
     interaction: { ...config.interaction, behavior: 'expand-secondary' },
-    secondaryPanel: { ...config.secondaryPanel, presentation: value },
+    secondaryPanel: {
+      ...config.secondaryPanel,
+      variant: value === 'panel' ? 'full-height' : 'card',
+    },
   };
 }
