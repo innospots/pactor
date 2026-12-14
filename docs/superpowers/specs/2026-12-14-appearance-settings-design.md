@@ -401,3 +401,9 @@ export function fileSettingsStore(path: string): AppearanceSettingsStore;
 - starter 之前把「晨雾奶芙」暖色皮肤当作基础基底：`web-shell/src/modules/styles/theme.css` 与 `general-app/src/app/theme.css` 都 import 了它，所以 `theme: null` 也是橘黄色。
 - 现在两处 import 与皮肤文件都移除，默认走 Pactor 中性基座（`--background: oklch(1 0 0)`、`--primary` 近黑）。
 - 需要品牌底色时，在 `(workspace)/layout.tsx` 重新 import 一份自定义 `theme.css`，或在「外观设置」里选预置皮肤。
+
+## 十三次调整：树形 / 手风琴的一级项与二级同字号
+
+- 菜单资源里的分组（如「系统管理」）在展开式 tree / accordion 下按 module 处理：一级项渲染为普通菜单项（14px，与二级一致），不再套小号分组标题样式。
+- 只有「分组」结构保留 `navigation-group-title`（12px、弱化色）。
+- 实现：`ShellNavigation` 的 `flattenGroups` 条件扩展为「非展开式 或 结构 !== group」。

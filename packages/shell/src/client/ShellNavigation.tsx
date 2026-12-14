@@ -90,7 +90,11 @@ function toNavigationItems(
 export function ShellNavigation({ menus, user, brand, size = 'md' }: ShellNavigationProps) {
   const pathname = usePathname();
   const { navigation } = useShellAppearance();
-  const flattenGroups = (navigation.layout ?? 'expanded') !== 'expanded';
+  // 展开式只有「分组」结构需要保留 group（组标题是独立样式）；
+  // 树形 / 手风琴把分组按模块处理，一级项与二级项字号、字重一致。
+  const presentation = navigation.expanded?.presentation?.type ?? 'tree';
+  const flattenGroups =
+    (navigation.layout ?? 'expanded') !== 'expanded' || presentation !== 'group';
   const items = useMemo(
     () => toNavigationItems(menus, flattenGroups),
     [menus, flattenGroups],
