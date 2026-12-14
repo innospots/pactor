@@ -2,20 +2,12 @@
 
 import { OptionGroup, SectionTitle } from '../controls.js';
 import {
-  applyNavigationMode,
   FOLLOW_SIZE_OPTIONS,
   parseSize,
   readNavigationMode,
   sizeValue,
   type NavigationDraftApi,
-  type NavigationMode,
 } from './shared.js';
-
-const MODES: ReadonlyArray<{ value: NavigationMode; label: string; hint: string }> = [
-  { value: 'expanded', label: '展开式', hint: '完整面板，可收起' },
-  { value: 'rail', label: '轨式', hint: '全高图标轨' },
-  { value: 'dock', label: 'Dock', hint: '悬浮工具条' },
-];
 
 const COLLAPSED_BEHAVIOR_OPTIONS = [
   { value: 'expand-navigation', label: '完整导航' },
@@ -45,42 +37,23 @@ const DOCK_ALIGN_OPTIONS = [
   { value: 'end', label: '底部' },
 ] as const;
 
-/** 第一种分组：导航形态（展开 / 轨式 / Dock）+ 该形态自己的设置项。 */
+const COLLAPSE_CONTROL_OPTIONS = [
+  { value: 'header', label: '顶部' },
+  { value: 'footer', label: '底部' },
+  { value: 'edge', label: '边缘' },
+  { value: 'external', label: '外部' },
+] as const;
+
+/** 布局：当前形态的宽度、收起 / 浮层与区域设置。 */
 export function LayoutSection({ api }: { api: NavigationDraftApi }) {
-  const { config, resolved: c, update } = api;
+  const { config, resolved: c, update, userMenu } = api;
   const mode = readNavigationMode(config);
 
   return (
     <div className="pactor-appearance-stack">
-      <SectionTitle title="导航形态" hint="三种形态各自独立设置" />
-      <div className="pactor-appearance-modes" role="radiogroup" aria-label="导航形态">
-        {MODES.map((item) => (
-          <button
-            key={item.value}
-            type="button"
-            role="radio"
-            aria-checked={mode === item.value}
-            className="pactor-appearance-mode"
-            data-mode={item.value}
-            onClick={() => {
-              if (item.value === mode) return;
-              const next = applyNavigationMode(config, item.value);
-              update([], next);
-            }}
-          >
-            <span className="pactor-appearance-mode-shape" aria-hidden="true">
-              <span className="pactor-appearance-mode-bar" />
-              <span className="pactor-appearance-mode-panel" />
-            </span>
-            <span className="pactor-appearance-mode-label">{item.label}</span>
-            <span className="pactor-appearance-mode-hint">{item.hint}</span>
-          </button>
-        ))}
-      </div>
-
       {mode === 'expanded' ? (
         <>
-          <SectionTitle title="展开式" hint="宽度与收起行为" />
+          <SectionTitle title="展开式" hint="宽度与收起" />
           <OptionGroup
             label="宽度"
             value={sizeValue(c.expanded.size)}
@@ -103,6 +76,13 @@ export function LayoutSection({ api }: { api: NavigationDraftApi }) {
             options={COLLAPSED_BEHAVIOR_OPTIONS}
             disabled={!c.expanded.collapse.enabled}
             onChange={(value) => update(['expanded', 'collapsed', 'behavior'], value)}
+          />
+          <OptionGroup
+            label="折叠控制位置"
+            value={c.expanded.collapse.control.position}
+            options={COLLAPSE_CONTROL_OPTIONS}
+            disabled={!c.expanded.collapse.enabled}
+            onChange={(value) => update(['expanded', 'collapse', 'control', 'position'], value)}
           />
         </>
       ) : null}
@@ -173,6 +153,21 @@ export function LayoutSection({ api }: { api: NavigationDraftApi }) {
             value={c.interaction.trigger}
             options={TRIGGER_OPTIONS}
             onChange={(value) => update(['interaction', 'trigger'], value)}
+          />
+        </>
+      ) : null}
+
+      {userMenu ? (
+        <>
+          <SectionTitle title="区域" hint="账户菜单" />
+          <OptionGroup
+            label="账户菜单"
+            value={userMenu.enabled ? 'on' : 'off'}
+            options={[
+              { value: 'on', label: '显示' },
+              { value: 'off', label: '隐藏' },
+            ]}
+            onChange={(value) => userMenu.onChange(value === 'on')}
           />
         </>
       ) : null}

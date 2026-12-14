@@ -3,60 +3,42 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { LayoutSection } from '../src/react/navigation/LayoutSection.js';
 import { NavigationSettings } from '../src/react/NavigationSettings.js';
-import { setIn } from '../src/react/navigation/shared.js';
-import { normalizeNavigationConfig, type NavigationConfig } from '@pactor-app/ui/ui';
-import { resolveNavigationVisibility } from '../src/visibility.js';
 
 // vitest 默认不注入全局 afterEach，@testing-library/react 的自动 cleanup 不会生效
 afterEach(() => {
   cleanup();
 });
 
-describe('LayoutSection', () => {
-  it('offers three modes and swaps per-mode settings', async () => {
-    let config: NavigationConfig = { layout: 'expanded' };
-    const api = () => ({
-      config,
-      resolved: normalizeNavigationConfig(config),
-      visibility: resolveNavigationVisibility(config),
-      update: (path: readonly (string | number)[], value: unknown) => {
-        config = setIn(config, path, value) as NavigationConfig;
-      },
-    });
-
-    const { rerender } = render(<LayoutSection api={api()} />);
-    expect(screen.getByRole('radio', { name: /展开式/ })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: /Dock/ })).toBeTruthy();
-    expect(screen.getByText('收起行为')).toBeTruthy();
-    expect(screen.queryByText('浮层行为')).toBeNull();
-
-    await userEvent.click(screen.getByRole('radio', { name: /轨式/ }));
-    expect(config.layout).toBe('rail');
-    expect(config.rail?.variant).toBe('full-height');
-
-    rerender(<LayoutSection api={api()} />);
-    expect(screen.getByText('浮层行为')).toBeTruthy();
-    expect(screen.queryByText('收起行为')).toBeNull();
-  });
-});
-
 describe('NavigationSettings', () => {
-  it('filters presets by the current navigation mode', () => {
-    const expanded = render(<NavigationSettings defaultValue={{ layout: 'expanded' }} />);
+  it('starts with the three navigation modes and mode-scoped presets', () => {
+    render(<NavigationSettings defaultValue={{ layout: 'expanded' }} />);
+
+    expect(screen.getByRole('radio', { name: /展开式/ })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /轨式/ })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /Dock/ })).toBeTruthy();
+
     expect(screen.getByRole('button', { name: '树形' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Dock 面板' })).toBeNull();
-    expanded.unmount();
+    expect(screen.queryByRole('tab', { name: '区域' })).toBeNull();
+  });
 
-    render(
-      <NavigationSettings
-        value={{ layout: 'rail', rail: { variant: 'dock' } }}
-        onChange={() => {}}
-      />,
+  it('switches mode and shows that mode settings', async () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <NavigationSettings value={{ layout: 'expanded' }} onChange={onChange} />,
     );
-    expect(screen.getByRole('button', { name: 'Dock 面板' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: '手风琴' })).toBeNull();
+    expect(screen.getByText('收起行为')).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('radio', { name: /轨式/ }));
+    const railConfig = onChange.mock.calls.at(-1)?.[0];
+    expect(railConfig.layout).toBe('rail');
+    expect(railConfig.rail.variant).toBe('full-height');
+
+    rerender(<NavigationSettings value={railConfig} onChange={onChange} />);
+    expect(screen.getByText('浮层行为')).toBeTruthy();
+    expect(screen.queryByText('收起行为')).toBeNull();
+    expect(screen.getByRole('button', { name: '全高 Card' })).toBeTruthy();
   });
 
   it('only exposes a curated set of fields', () => {
@@ -72,7 +54,7 @@ describe('NavigationSettings', () => {
     render(
       <NavigationSettings
         defaultValue={{ layout: 'rail' }}
-        presetId="n01-tree"
+        presetId="n04-rail-primary"
         onPresetChange={onPresetChange}
       />,
     );

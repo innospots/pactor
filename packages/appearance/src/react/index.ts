@@ -8,7 +8,7 @@ export { NavigationSettings } from './NavigationSettings.js';
 export type { NavigationSettingsProps } from './NavigationSettings.js';
 export { LayoutSection } from './navigation/LayoutSection.js';
 export { StyleSection } from './navigation/StyleSection.js';
-export { RegionsSection } from './navigation/RegionsSection.js';
+export { ModeCards } from './navigation/ModeCards.js';
 export { setIn } from './navigation/shared.js';
 export type { NavigationDraftApi, NavigationTab } from './navigation/shared.js';
 export type { AppearanceSettingsProps } from './AppearanceSettings.js';
