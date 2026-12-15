@@ -202,11 +202,16 @@ function renderNode(
 
   const props = resolveProps(node.props, scope, value.context.localizationMode);
 
-  // events 绑定：事件对象放入 event 局部作用域，动作数组串行执行
+  // events 绑定：首参放入 event 局部作用域，完整参数数组放入 eventArgs
+  // （多参事件如 onRename(id, title) 经 ${eventArgs[1]} 取后续参数），动作数组串行执行
   if (node.events) {
     for (const [name, actions] of Object.entries(node.events)) {
-      props[name] = (event: unknown) => {
-        void value.engine.executeAll(actions, { ...value.scope, event });
+      props[name] = (...args: unknown[]) => {
+        void value.engine.executeAll(actions, {
+          ...value.scope,
+          event: args[0],
+          eventArgs: args,
+        });
       };
     }
   }

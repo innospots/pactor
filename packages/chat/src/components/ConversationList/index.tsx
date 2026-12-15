@@ -10,7 +10,7 @@ import {
 } from 'react';
 
 import { cn } from '../../lib/utils.js';
-import { Icon } from '@pactor-app/ui/components';
+import { DropdownMenu, Icon, type DropdownMenuItemData } from '@pactor-app/ui/components';
 
 /** 会话条目 */
 export interface ConversationItemData {
@@ -32,6 +32,27 @@ export interface ConversationItemData {
 
 /** 归档 / 删除的 Undo 窗口动作类型 */
 export type ConversationPendingAction = 'archive' | 'delete';
+
+/** 行「更多」菜单动作项的内置动作标识 */
+export type ConversationBuiltinAction =
+  | 'rename'
+  | 'pin'
+  | 'archive'
+  | 'unarchive'
+  | 'delete';
+
+/** 行「更多」菜单动作项；内置动作缺省 label / icon 取内置配置 */
+export interface ConversationActionItem {
+  /** 动作标识：rename / pin / archive / unarchive / delete 为内置动作，其余经 onAction 回传 */
+  key: string;
+  /** 自定义动作文案（内置动作缺省取内置文案） */
+  label?: string;
+  /** 图标名（Icon 白名单，内置动作有缺省图标） */
+  icon?: string;
+  /** 危险样式（destructive 语义） */
+  danger?: boolean;
+  disabled?: boolean;
+}
 
 export interface ConversationListProps {
   /** 会话列表（可含表达式解析后的数组） */
@@ -57,6 +78,15 @@ export interface ConversationListProps {
   onArchive?: (id: string) => void;
   /** 取消归档事件（条目 archived 为 true 时展示入口） */
   onUnarchive?: (id: string) => void;
+  /**
+   * 行「更多」下拉菜单动作（可含表达式解析后的数组）：提供时行悬浮区
+   * 改渲染单个更多按钮（点击展开 DropdownMenu）并隐藏时间文本，替代
+   * 行内图标排；内置动作（rename / pin / archive / unarchive / delete）
+   * 复用对应回调（缺回调的项不渲染），其余 key 经 onAction 回传
+   */
+  actions?: ConversationActionItem[];
+  /** 自定义动作事件（更多菜单内置动作之外的项），传出 { id, action } */
+  onAction?: (event: { id: string; action: string }) => void;
   /**
    * 归档 / 删除的 Undo 窗口时长（毫秒）；显式传入（含 0）才启用延迟执行，
    * 缺省时 `onDelete` 保持历史同步语义、归档按 5000 处理
@@ -88,6 +118,28 @@ const GROUP_LABEL_KEYS: Record<GroupKey, string> = {
   archived: 'pactor.chat.conversation.group.archived',
 };
 
+/** 内置动作的缺省图标与文案键 */
+const BUILTIN_ACTION_META: Record<
+  ConversationBuiltinAction | 'unpin',
+  { icon: string; labelKey: string; danger?: boolean }
+> = {
+  rename: { icon: 'pencil', labelKey: 'pactor.chat.conversation.rename' },
+  pin: { icon: 'pin', labelKey: 'pactor.chat.conversation.pin' },
+  unpin: { icon: 'pin-off', labelKey: 'pactor.chat.conversation.unpin' },
+  archive: { icon: 'archive', labelKey: 'pactor.chat.conversation.archive' },
+  unarchive: {
+    icon: 'archive-restore',
+    labelKey: 'pactor.chat.conversation.unarchive',
+  },
+  delete: {
+    icon: 'trash-2',
+    labelKey: 'pactor.chat.conversation.deleteShort',
+    danger: true,
+  },
+};
+
+const BUILTIN_ACTION_KEYS = new Set<string>(Object.keys(BUILTIN_ACTION_META));
+
 /** 本地时区日期的零点时间戳 */
 function startOfLocalDay(value: Date): number {
   return new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
@@ -116,6 +168,8 @@ function resolveGroup(item: ConversationItemData, now: Date): GroupKey {
  * 管理能力（全部 opt-in，不传时行为与旧版一致）：
  * - `groupByDate` 按置顶 / 今天 / 昨天 / 过去 7 天 / 更早 / 已归档分组；
  * - `onPin` / `onRename` / `onArchive` / `onUnarchive` 行内操作；
+ * - `actions` 行「更多」下拉菜单：悬浮显示更多按钮并隐藏时间，
+ *   内置动作复用对应回调，自定义动作经 `onAction` 回传 { id, action }；
  * - 归档 / 删除先隐藏，Undo 窗口（`undoMs`）结束后才触发回调；
  * - 键盘 ↑/↓/Home/End 在行间移动，Enter / Space 选择，
  *   激活项标记 `aria-current="page"`（roving tabindex）。
@@ -131,6 +185,8 @@ export function ConversationList({
   onPin,
   onArchive,
   onUnarchive,
+  actions,
+  onAction,
   undoMs,
   className,
   style,
@@ -286,6 +342,72 @@ export function ConversationList({
     setEditing(null);
   };
 
+  // 行「更多」菜单模式：提供 actions 时悬浮区改渲染单个更多按钮并隐藏时间
+  const useActionMenu = actions !== undefined && actions.length > 0;
+
+  /** 解析某行的菜单项：内置动作校验回调与条目状态，pin 按置顶态解析为 unpin */
+  const resolveMenuItems = (item: ConversationItemData): DropdownMenuItemData[] => {
+    if (!actions) return [];
+    const resolved: DropdownMenuItemData[] = [];
+    for (const action of actions) {
+      let key = action.key;
+      if (key === 'pin' && item.pinned) key = 'unpin';
+      if (BUILTIN_ACTION_KEYS.has(key)) {
+        const builtin = key as ConversationBuiltinAction | 'unpin';
+        const available =
+          (builtin === 'rename' && onRename !== undefined && !item.archived) ||
+          ((builtin === 'pin' || builtin === 'unpin') &&
+            onPin !== undefined &&
+            !item.archived) ||
+          (builtin === 'archive' && onArchive !== undefined && !item.archived) ||
+          (builtin === 'unarchive' && onUnarchive !== undefined && item.archived) ||
+          (builtin === 'delete' && onDelete !== undefined);
+        if (!available) continue;
+        const meta = BUILTIN_ACTION_META[builtin];
+        resolved.push({
+          value: builtin,
+          label: action.label ?? t(meta.labelKey),
+          icon: action.icon ?? meta.icon,
+          danger: action.danger ?? meta.danger,
+          disabled: action.disabled,
+        });
+        continue;
+      }
+      resolved.push({
+        value: key,
+        label: action.label ?? key,
+        icon: action.icon,
+        danger: action.danger,
+        disabled: action.disabled,
+      });
+    }
+    return resolved;
+  };
+
+  /** 执行菜单动作：内置动作复用既有行为，其余经 onAction 回传 */
+  const runMenuAction = (item: ConversationItemData, key: string): void => {
+    switch (key) {
+      case 'rename':
+        startRename(item);
+        return;
+      case 'pin':
+      case 'unpin':
+        onPin?.(item.id, key === 'pin');
+        return;
+      case 'archive':
+        scheduleRemoval(item, 'archive');
+        return;
+      case 'unarchive':
+        onUnarchive?.(item.id);
+        return;
+      case 'delete':
+        scheduleRemoval(item, 'delete');
+        return;
+      default:
+        onAction?.({ id: item.id, action: key });
+    }
+  };
+
   // roving tabindex：↑/↓/Home/End 在行间移动焦点
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (editing) return;
@@ -364,6 +486,8 @@ export function ConversationList({
           {group.items.map((item) => {
             const isActive = item.id === active;
             const isEditing = editing?.id === item.id;
+            const menuItems = useActionMenu ? resolveMenuItems(item) : [];
+            const showActionMenu = menuItems.length > 0;
             return (
               <div
                 key={item.id}
@@ -405,7 +529,10 @@ export function ConversationList({
                     tabIndex={isActive || (!active && group.items[0]?.id === item.id) ? 0 : -1}
                     aria-current={isActive ? 'page' : undefined}
                     aria-label={item.title}
-                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-1.5 pr-16 pl-2 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    className={cn(
+                      'flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-1.5 pr-16 pl-2 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                      showActionMenu && 'pr-2',
+                    )}
                     onDoubleClick={() => {
                       if (onRename) startRename(item);
                     }}
@@ -435,13 +562,19 @@ export function ConversationList({
                         {item.title}
                       </div>
                       {item.description ? (
-                        <div className="truncate text-xs text-muted-foreground">
+                        <div className="line-clamp-2 text-xs break-all text-muted-foreground">
                           {item.description}
                         </div>
                       ) : null}
                     </div>
                     {item.time ? (
-                      <span className="shrink-0 text-xs text-muted-foreground">
+                      <span
+                        className={cn(
+                          'shrink-0 text-xs text-muted-foreground',
+                          showActionMenu &&
+                            'group-hover:hidden group-focus-within:hidden group-has-[[aria-expanded=true]]:hidden',
+                        )}
+                      >
                         {item.time}
                       </span>
                     ) : null}
@@ -450,9 +583,32 @@ export function ConversationList({
                 {!isEditing ? (
                   <div
                     data-slot="conversation-list-actions"
-                    className="pointer-events-none absolute right-1 flex items-center gap-0.5 rounded-md bg-accent px-0.5 opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100"
+                    className="pointer-events-none absolute right-1 flex items-center gap-0.5 rounded-md bg-accent px-0.5 opacity-0 group-has-[[aria-expanded=true]]:pointer-events-auto group-has-[[aria-expanded=true]]:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100"
                   >
-                    {onPin && !item.archived ? (
+                    {showActionMenu ? (
+                      // 行点击 = 选择会话：菜单触发链路在外层阻止冒泡，
+                      // 触发器自身保持默认（否则 DropdownMenuTrigger 收不到点击）
+                      <div onClick={(event) => event.stopPropagation()}>
+                        <DropdownMenu
+                          items={menuItems}
+                          align="end"
+                          onSelect={(value) => runMenuAction(item, value)}
+                        >
+                          <span
+                            role="button"
+                            tabIndex={-1}
+                            data-slot="conversation-list-more"
+                            aria-label={t('pactor.chat.conversation.actions', {
+                              title: item.title,
+                            })}
+                            className="flex cursor-pointer rounded-sm p-1 text-muted-foreground hover:text-foreground"
+                          >
+                            <Icon name="more-horizontal" size={14} />
+                          </span>
+                        </DropdownMenu>
+                      </div>
+                    ) : null}
+                    {!showActionMenu && onPin && !item.archived ? (
                       <button
                         type="button"
                         data-slot="conversation-list-pin"
@@ -474,7 +630,7 @@ export function ConversationList({
                         <Icon name={item.pinned ? 'pin-off' : 'pin'} size={14} />
                       </button>
                     ) : null}
-                    {onRename && !item.archived ? (
+                    {!showActionMenu && onRename && !item.archived ? (
                       <button
                         type="button"
                         data-slot="conversation-list-rename-trigger"
@@ -488,7 +644,7 @@ export function ConversationList({
                         <Icon name="pencil" size={14} />
                       </button>
                     ) : null}
-                    {item.archived && onUnarchive ? (
+                    {!showActionMenu && item.archived && onUnarchive ? (
                       <button
                         type="button"
                         data-slot="conversation-list-unarchive"
@@ -502,7 +658,7 @@ export function ConversationList({
                         <Icon name="archive-restore" size={14} />
                       </button>
                     ) : null}
-                    {onArchive && !item.archived ? (
+                    {!showActionMenu && onArchive && !item.archived ? (
                       <button
                         type="button"
                         data-slot="conversation-list-archive"
@@ -516,7 +672,7 @@ export function ConversationList({
                         <Icon name="archive" size={14} />
                       </button>
                     ) : null}
-                    {onDelete ? (
+                    {!showActionMenu && onDelete ? (
                       <button
                         type="button"
                         data-slot="conversation-list-delete"

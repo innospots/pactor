@@ -43,9 +43,9 @@ export interface AgentQuestionProps {
   description?: string;
   /** 选项列表 */
   options?: AgentQuestionOption[];
-  /** 多选（缺省单选，单选点击即提交） */
+  /** 多选（缺省单选；两种模式都经确定按钮提交） */
   multiple?: boolean;
-  /** 允许自由输入（展示「其他…」卡片） */
+  /** 允许自由输入（展示「其他…」卡片；选项为空时自动启用） */
   allowOther?: boolean;
   /** agent 推荐项（高亮并展示理由） */
   suggested?: AgentQuestionSuggestion;
@@ -57,7 +57,7 @@ export interface AgentQuestionProps {
   onSelectedChange?: (optionIds: string[]) => void;
   /** 受控回答（answered / delegated 展示用） */
   answer?: AgentQuestionAnswer;
-  /** 提交回答（单选点击即提交；多选点击提交按钮） */
+  /** 提交回答（点击确定按钮提交；自由输入也可用 Enter） */
   onSubmit?: (answer: AgentQuestionAnswer) => void;
   /** 让 agent 自行决定 */
   onDelegate?: () => void;
@@ -69,14 +69,50 @@ export interface AgentQuestionProps {
   style?: CSSProperties;
 }
 
+/** 单选圆点 / 多选勾选框 */
+function SelectionIndicator({
+  selected,
+  multiple,
+}: {
+  selected: boolean;
+  multiple: boolean;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      data-slot="agent-question-indicator"
+      data-selected={selected || undefined}
+      className={cn(
+        'mt-0.5 flex size-5 shrink-0 items-center justify-center border transition-colors',
+        multiple ? 'rounded-[5px]' : 'rounded-full',
+        selected
+          ? 'border-primary bg-primary text-primary-foreground'
+          : 'border-muted-foreground/40 bg-background text-transparent group-hover:border-primary/50',
+      )}
+    >
+      {multiple ? (
+        <Icon name="check" size={12} strokeWidth={3} />
+      ) : (
+        <span
+          className={cn(
+            'size-2 rounded-full transition-colors',
+            selected ? 'bg-primary-foreground' : 'bg-transparent',
+          )}
+        />
+      )}
+    </span>
+  );
+}
+
 /**
  * AgentQuestion：agent 向用户提问的交互卡。
  *
- * - 单选（`radiogroup`）点击选项即提交；多选（`group`）用提交按钮
+ * - 单选（`radiogroup`）/ 多选（`group`）都只标记选中，经确定按钮统一提交
  * - `suggested` 推荐项高亮并展示理由
- * - `allowOther` 提供「其他…」自由输入卡片
- * - 「让 agent 决定」进入 delegated；已回答 / 已委托可 Undo
- * - 方向键按网格实际列数移动焦点（roving tabindex）
+ * - `allowOther` 提供「其他…」自定义输入（展开输入框，Enter 提交、
+ *   Shift+Enter 换行、Esc 收起；选项为空时自动启用）
+ * - 「让 agent 决定」进入 delegated；已回答 / 已委托可 Undo 并展示答案 chips
+ * - 方向键在选项间移动焦点（roving tabindex），Home / End 到首尾
  * - 状态跟读经 `role="status" aria-live="polite"` 播报
  *
  * 同时作为 DSL 组件注册（registerChatComponents），可被 LLM 生成的
@@ -102,7 +138,11 @@ export function AgentQuestion({
   const { t } = useI18n();
   const titleId = useId();
   const descId = useId();
+  const otherInputId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
+  const otherButtonRef = useRef<HTMLButtonElement>(null);
+  const otherInputRef = useRef<HTMLTextAreaElement>(null);
+  const prevStatusRef = useRef<AgentQuestionStatus | undefined>(statusProp);
 
   const [innerStatus, setInnerStatus] = useState<AgentQuestionStatus>('pending');
   const statusControlled = statusProp !== undefined;
@@ -119,16 +159,27 @@ export function AgentQuestion({
   const [announcement, setAnnouncement] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
 
+  // 选项为空时也必须能回答：自动启用自由输入
+  const otherEnabled = allowOther || options.length === 0;
   // 选项总数（含「其他」卡片）用于 roving tabindex
-  const optionCount = options.length + (allowOther ? 1 : 0);
+  const optionCount = options.length + (otherEnabled ? 1 : 0);
 
   useEffect(() => {
-    if (status === 'pending') {
+    const previous = prevStatusRef.current;
+    prevStatusRef.current = status;
+    if (status === 'pending' && previous !== undefined && previous !== 'pending') {
       // 外部撤销后重置本地输入
       setOther('');
       setOtherOpen(false);
+      setInnerAnswer(undefined);
+      setActiveIndex(0);
+      setAnnouncement('');
     }
   }, [status]);
+
+  useEffect(() => {
+    if (otherOpen) otherInputRef.current?.focus();
+  }, [otherOpen]);
 
   const setStatus = (next: AgentQuestionStatus): void => {
     if (!statusControlled) setInnerStatus(next);
@@ -150,20 +201,71 @@ export function AgentQuestion({
     setAnnouncement(t('pactor.chat.agentQuestion.answer', { answer: labels }));
   };
 
+  const trimmedOther = other.trim();
+  const hasCustom = otherOpen && trimmedOther.length > 0;
+  const selectionCount = selected.length + (hasCustom ? 1 : 0);
+  const submitDisabled = selected.length === 0 && !hasCustom;
+
   const chooseOption = (option: AgentQuestionOption): void => {
     if (status !== 'pending') return;
     if (multiple) {
-      const next = selected.includes(option.id)
+      const wasSelected = selected.includes(option.id);
+      const next = wasSelected
         ? selected.filter((id) => id !== option.id)
         : [...selected, option.id];
       setSelected(next);
       setAnnouncement(
-        t('pactor.chat.agentQuestion.selected', { option: option.label }),
+        t(
+          wasSelected
+            ? 'pactor.chat.agentQuestion.deselected'
+            : 'pactor.chat.agentQuestion.selected',
+          { option: option.label },
+        ),
       );
     } else {
+      // 单选只标记选中，经确定按钮提交；若此前展开了自定义输入，一并收起
+      setOtherOpen(false);
+      setOther('');
       setSelected([option.id]);
-      submit({ optionIds: [option.id] });
+      setAnnouncement(
+        t('pactor.chat.agentQuestion.selected', { option: option.label }),
+      );
     }
+  };
+
+  const openOther = (): void => {
+    if (status !== 'pending') return;
+    if (!multiple && selected.length > 0) {
+      // 单选下切到自定义回答时，取消已选项
+      setSelected([]);
+    }
+    setOtherOpen(true);
+    setActiveIndex(options.length);
+  };
+
+  const closeOther = (): void => {
+    setOtherOpen(false);
+    setOther('');
+    setAnnouncement('');
+    otherButtonRef.current?.focus();
+  };
+
+  const submitCustom = (): void => {
+    if (!trimmedOther) return;
+    if (multiple) {
+      submit({ optionIds: selected, other: trimmedOther });
+    } else {
+      submit({ optionIds: [], other: trimmedOther });
+    }
+  };
+
+  const submitCurrent = (): void => {
+    if (submitDisabled) return;
+    if (hasCustom) {
+      submitCustom();
+      return;
+    }
+    submit({ optionIds: selected });
   };
 
   const delegate = (): void => {
@@ -179,23 +281,9 @@ export function AgentQuestion({
     setSelected([]);
     setOther('');
     setOtherOpen(false);
+    setActiveIndex(0);
     setAnnouncement('');
     onUndo?.();
-  };
-
-  /** 网格实际列数：首个 offsetTop 变化的下标（无法测量时回退 1） */
-  const measureColumns = (): number => {
-    const buttons = Array.from(
-      containerRef.current?.querySelectorAll<HTMLElement>(
-        '[data-slot="agent-question-option"]',
-      ) ?? [],
-    );
-    if (buttons.length === 0) return 1;
-    const firstTop = buttons[0]!.offsetTop;
-    for (let index = 1; index < buttons.length; index += 1) {
-      if (buttons[index]!.offsetTop !== firstTop) return index;
-    }
-    return Math.max(buttons.length, 1);
   };
 
   const focusOption = (index: number): void => {
@@ -211,19 +299,12 @@ export function AgentQuestion({
     event: KeyboardEvent<HTMLButtonElement>,
     index: number,
   ): void => {
-    const columns = measureColumns();
-    if (event.key === 'ArrowRight') {
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
       event.preventDefault();
       focusOption(index + 1);
-    } else if (event.key === 'ArrowLeft') {
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
       event.preventDefault();
       focusOption(index - 1);
-    } else if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      focusOption(index + columns);
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      focusOption(index - columns);
     } else if (event.key === 'Home') {
       event.preventDefault();
       focusOption(0);
@@ -239,12 +320,19 @@ export function AgentQuestion({
       ? { optionIds: selected, other: other || undefined }
       : undefined);
 
-  const answerLabel = resolvedAnswer
-    ? resolvedAnswer.optionIds
-        .map((id) => options.find((option) => option.id === id)?.label ?? id)
-        .concat(resolvedAnswer.other ? [resolvedAnswer.other] : [])
-        .join(', ')
-    : '';
+  const answerItems = resolvedAnswer
+    ? [
+        ...resolvedAnswer.optionIds.map((id) => ({
+          id,
+          label: options.find((option) => option.id === id)?.label ?? id,
+          custom: false,
+        })),
+        ...(resolvedAnswer.other
+          ? [{ id: '__other__', label: resolvedAnswer.other, custom: true }]
+          : []),
+      ]
+    : [];
+  const answerLabel = answerItems.map((item) => item.label).join(', ');
 
   if (status !== 'pending') {
     return (
@@ -252,7 +340,7 @@ export function AgentQuestion({
         data-slot="agent-question"
         data-status={status}
         className={cn(
-          'flex flex-col gap-2 rounded-lg border border-border bg-card p-3 text-card-foreground',
+          'flex flex-col gap-2 rounded-xl border border-border bg-card p-3 text-card-foreground shadow-sm',
           className,
         )}
         style={style}
@@ -260,88 +348,81 @@ export function AgentQuestion({
         <p className="sr-only" role="status" aria-live="polite">
           {announcement}
         </p>
-        <div className="flex items-start gap-2">
-          <Icon
-            name={status === 'delegated' ? 'sparkles' : 'circle-check'}
-            size={16}
-            className={status === 'delegated' ? 'mt-0.5 text-info' : 'mt-0.5 text-success'}
-          />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium">{question}</p>
-            <p className="mt-0.5 text-xs text-muted-foreground" data-slot="agent-question-result">
-              {status === 'delegated'
-                ? t('pactor.chat.agentQuestion.delegated')
-                : answerLabel || t('pactor.chat.agentQuestion.answered')}
-            </p>
+        <div className="flex items-start gap-3">
+          <span
+            aria-hidden="true"
+            className={cn(
+              'flex size-7 shrink-0 items-center justify-center rounded-full',
+              status === 'delegated'
+                ? 'bg-info/10 text-info'
+                : 'bg-success/10 text-success',
+            )}
+          >
+            <Icon
+              name={status === 'delegated' ? 'sparkles' : 'circle-check'}
+              size={15}
+            />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex items-start gap-2">
+              <p className="min-w-0 flex-1 text-sm leading-5 font-medium">
+                {question}
+              </p>
+              {onUndo ? (
+                <button
+                  type="button"
+                  data-slot="agent-question-undo"
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  onClick={undo}
+                >
+                  <Icon name="rotate-ccw" size={12} />
+                  {t('pactor.chat.agentQuestion.undo')}
+                </button>
+              ) : null}
+            </div>
+            {status === 'delegated' ? (
+              <p
+                data-slot="agent-question-result"
+                className="text-xs text-muted-foreground"
+              >
+                {t('pactor.chat.agentQuestion.delegated')}
+              </p>
+            ) : answerItems.length > 0 ? (
+              <div
+                data-slot="agent-question-result"
+                aria-label={answerLabel}
+                className="flex flex-wrap items-center gap-1.5"
+              >
+                {answerItems.map((item) => (
+                  <span
+                    key={item.id}
+                    data-slot="agent-question-answer-chip"
+                    className="inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-muted/60 px-1.5 py-0.5 text-xs font-medium"
+                  >
+                    <Icon
+                      name={item.custom ? 'pen-line' : 'check'}
+                      size={11}
+                      className={
+                        item.custom ? 'shrink-0 text-muted-foreground' : 'shrink-0 text-success'
+                      }
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p
+                data-slot="agent-question-result"
+                className="text-xs text-muted-foreground"
+              >
+                {t('pactor.chat.agentQuestion.answered')}
+              </p>
+            )}
           </div>
-          {onUndo ? (
-            <button
-              type="button"
-              data-slot="agent-question-undo"
-              className="shrink-0 rounded-sm px-1.5 py-0.5 text-xs font-medium text-primary hover:bg-accent"
-              onClick={undo}
-            >
-              {t('pactor.chat.agentQuestion.undo')}
-            </button>
-          ) : null}
         </div>
       </div>
     );
   }
-
-  const otherButton = allowOther ? (
-    <div data-slot="agent-question-other" className="flex flex-col gap-1">
-      <button
-        type="button"
-        role={multiple ? undefined : 'radio'}
-        aria-checked={multiple ? undefined : otherOpen}
-        data-slot="agent-question-option"
-        data-option-id="__other__"
-        tabIndex={activeIndex === options.length ? 0 : -1}
-        className={cn(
-          'flex flex-col items-start gap-0.5 rounded-md border px-3 py-2 text-left text-sm transition-colors',
-          otherOpen
-            ? 'border-primary bg-accent'
-            : 'border-dashed border-border hover:bg-accent',
-        )}
-        onClick={() => {
-          setOtherOpen(true);
-          setActiveIndex(options.length);
-        }}
-        onFocus={() => setActiveIndex(options.length)}
-        onKeyDown={(event) => handleOptionKeyDown(event, options.length)}
-      >
-        <span className="flex items-center gap-1.5 font-medium">
-          <Icon name="plus" size="sm" />
-          {t('pactor.chat.agentQuestion.other')}
-        </span>
-      </button>
-      {otherOpen ? (
-        <textarea
-          autoFocus
-          data-slot="agent-question-other-input"
-          rows={2}
-          aria-label={t('pactor.chat.agentQuestion.otherPlaceholder')}
-          placeholder={t('pactor.chat.agentQuestion.otherPlaceholder')}
-          value={other}
-          className="w-full resize-none rounded-sm border border-input bg-background px-2 py-1 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          onChange={(event) => setOther(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey) {
-              event.preventDefault();
-              if (other.trim()) {
-                submit(
-                  multiple
-                    ? { optionIds: selected, other: other.trim() }
-                    : { optionIds: [], other: other.trim() },
-                );
-              }
-            }
-          }}
-        />
-      ) : null}
-    </div>
-  ) : null;
 
   return (
     <div
@@ -349,7 +430,7 @@ export function AgentQuestion({
       data-slot="agent-question"
       data-status="pending"
       className={cn(
-        'flex flex-col gap-3 rounded-lg border border-border bg-card p-3 text-card-foreground',
+        'flex flex-col gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-sm',
         className,
       )}
       style={style}
@@ -357,32 +438,48 @@ export function AgentQuestion({
       <p className="sr-only" role="status" aria-live="polite">
         {announcement}
       </p>
-      <div className="flex flex-col gap-1">
-        <div className="flex items-start gap-2">
-          <Icon name="help-circle" size={16} className="mt-0.5 text-info" />
-          <div className="min-w-0 flex-1">
-            <p id={titleId} className="text-sm font-medium">
+
+      <header data-slot="agent-question-header" className="flex items-start gap-3">
+        <span
+          aria-hidden="true"
+          className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"
+        >
+          <Icon name="help-circle" size={16} />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p id={titleId} className="text-sm leading-5 font-semibold">
               {question}
             </p>
-            {description ? (
-              <p id={descId} className="mt-0.5 text-xs text-muted-foreground">
-                {description}
-              </p>
-            ) : null}
+            <span
+              data-slot="agent-question-mode"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
+            >
+              {multiple ? (
+                <Icon name="list" size={11} />
+              ) : (
+                <Icon name="focus" size={11} />
+              )}
+              {t(
+                multiple
+                  ? 'pactor.chat.agentQuestion.multiple'
+                  : 'pactor.chat.agentQuestion.single',
+              )}
+            </span>
           </div>
+          {description ? (
+            <p id={descId} className="text-xs leading-5 text-muted-foreground">
+              {description}
+            </p>
+          ) : null}
         </div>
-        {multiple ? (
-          <p className="pl-6 text-xs text-muted-foreground">
-            {t('pactor.chat.agentQuestion.multiple')}
-          </p>
-        ) : null}
-      </div>
+      </header>
 
       <div
         role={multiple ? 'group' : 'radiogroup'}
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
-        className="grid gap-2 sm:grid-cols-2"
+        className="flex flex-col gap-2"
       >
         {options.map((option, index) => {
           const isSelected = selected.includes(option.id);
@@ -395,68 +492,188 @@ export function AgentQuestion({
               aria-checked={isSelected}
               data-slot="agent-question-option"
               data-option-id={option.id}
+              data-selected={isSelected || undefined}
               data-suggested={isSuggested || undefined}
               tabIndex={activeIndex === index ? 0 : -1}
               className={cn(
-                'relative flex flex-col items-start gap-0.5 rounded-md border px-3 py-2 text-left text-sm transition-colors',
-                isSelected || isSuggested
-                  ? 'border-primary bg-accent'
-                  : 'border-border hover:bg-accent',
+                'group relative flex w-full cursor-pointer items-start gap-3 rounded-lg border bg-background/60 px-3 py-2.5 text-left transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                isSelected
+                  ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
+                  : isSuggested
+                    ? 'border-primary/40 bg-primary/[0.03] hover:border-primary/60 hover:bg-accent'
+                    : 'border-border hover:border-primary/30 hover:bg-accent',
               )}
               onClick={() => chooseOption(option)}
               onFocus={() => setActiveIndex(index)}
               onKeyDown={(event) => handleOptionKeyDown(event, index)}
             >
-              <span className="flex w-full items-center gap-1.5 font-medium">
-                {option.icon ? <Icon name={option.icon} size="sm" /> : null}
-                <span className="min-w-0 flex-1">{option.label}</span>
-                {isSuggested ? (
-                  <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
-                    {t('pactor.chat.agentQuestion.suggested')}
+              <SelectionIndicator selected={isSelected} multiple={multiple} />
+              {option.icon ? (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md transition-colors',
+                    isSelected
+                      ? 'bg-primary/10 text-primary'
+                      : 'bg-muted text-muted-foreground',
+                  )}
+                >
+                  <Icon name={option.icon} size={16} />
+                </span>
+              ) : null}
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="text-sm leading-5 font-medium">
+                    {option.label}
+                  </span>
+                  {isSuggested ? (
+                    <span
+                      data-slot="agent-question-suggested-badge"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
+                    >
+                      <Icon name="sparkles" size={11} />
+                      {t('pactor.chat.agentQuestion.suggested')}
+                    </span>
+                  ) : null}
+                </span>
+                {option.description ? (
+                  <span className="text-xs leading-5 text-muted-foreground">
+                    {option.description}
+                  </span>
+                ) : null}
+                {isSuggested && suggested.reason ? (
+                  <span
+                    data-slot="agent-question-suggested-reason"
+                    className="mt-0.5 inline-flex items-start gap-1 text-xs leading-5 text-primary/80"
+                  >
+                    <Icon name="sparkles" size={12} className="mt-0.5" />
+                    <span>
+                      {t('pactor.chat.agentQuestion.suggestedReason', {
+                        reason: suggested.reason,
+                      })}
+                    </span>
                   </span>
                 ) : null}
               </span>
-              {option.description ? (
-                <span className="text-xs text-muted-foreground">
-                  {option.description}
-                </span>
-              ) : null}
-              {isSuggested && suggested.reason ? (
-                <span
-                  data-slot="agent-question-suggested-reason"
-                  className="text-xs text-primary/80"
-                >
-                  {t('pactor.chat.agentQuestion.suggestedReason', {
-                    reason: suggested.reason,
-                  })}
-                </span>
-              ) : null}
             </button>
           );
         })}
-        {otherButton}
+
+        {otherEnabled ? (
+          <div data-slot="agent-question-other" className="flex flex-col gap-2">
+            <button
+              ref={otherButtonRef}
+              type="button"
+              role={multiple ? undefined : 'radio'}
+              aria-checked={multiple ? undefined : otherOpen}
+              aria-expanded={multiple ? otherOpen : undefined}
+              aria-controls={multiple ? otherInputId : undefined}
+              data-slot="agent-question-option"
+              data-option-id="__other__"
+              data-selected={otherOpen || undefined}
+              tabIndex={activeIndex === options.length ? 0 : -1}
+              className={cn(
+                'group flex w-full cursor-pointer items-start gap-3 rounded-lg border bg-background/60 px-3 py-2.5 text-left transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                otherOpen
+                  ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
+                  : 'border-dashed border-border hover:border-primary/40 hover:bg-accent',
+              )}
+              onClick={openOther}
+              onFocus={() => setActiveIndex(options.length)}
+              onKeyDown={(event) => handleOptionKeyDown(event, options.length)}
+            >
+              <SelectionIndicator selected={otherOpen} multiple={multiple} />
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="flex items-center gap-1.5 text-sm leading-5 font-medium">
+                  <Icon
+                    name="pen-line"
+                    size={14}
+                    className="text-muted-foreground"
+                  />
+                  {t('pactor.chat.agentQuestion.other')}
+                </span>
+                <span className="text-xs leading-5 text-muted-foreground">
+                  {t('pactor.chat.agentQuestion.otherHint')}
+                </span>
+              </span>
+            </button>
+            {otherOpen ? (
+              <div className="flex flex-col gap-1.5 pl-11">
+                <div className="relative">
+                  <textarea
+                    id={otherInputId}
+                    ref={otherInputRef}
+                    data-slot="agent-question-other-input"
+                    rows={2}
+                    aria-label={t('pactor.chat.agentQuestion.otherPlaceholder')}
+                    placeholder={t('pactor.chat.agentQuestion.otherPlaceholder')}
+                    value={other}
+                    className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 pr-9 text-sm leading-5 outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    onChange={(event) => setOther(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.nativeEvent.isComposing) return;
+                      if (event.key === 'Enter' && !event.shiftKey) {
+                        event.preventDefault();
+                        submitCustom();
+                      } else if (event.key === 'Escape') {
+                        event.preventDefault();
+                        closeOther();
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    aria-label={t('pactor.chat.agentQuestion.otherClose')}
+                    title={t('pactor.chat.agentQuestion.otherClose')}
+                    className="absolute top-2 right-2 flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    onClick={closeOther}
+                  >
+                    <Icon name="x" size={12} />
+                  </button>
+                </div>
+                <p className="text-[11px] leading-4 text-muted-foreground">
+                  {t('pactor.chat.agentQuestion.otherKeyHint')}
+                </p>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button variant="ghost" size="sm" onClick={delegate}>
+      <footer
+        data-slot="agent-question-footer"
+        className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3"
+      >
+        <Button
+          variant="ghost"
+          size="sm"
+          className="-ml-2 text-muted-foreground hover:text-foreground"
+          onClick={delegate}
+        >
           <Icon name="sparkles" size={14} />
           {t('pactor.chat.agentQuestion.delegate')}
         </Button>
-        {multiple || otherOpen ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {multiple ? (
+            <span
+              data-slot="agent-question-count"
+              className="text-xs text-muted-foreground"
+            >
+              {t('pactor.chat.agentQuestion.selectedCount', {
+                count: selectionCount,
+              })}
+            </span>
+          ) : null}
           <Button
             size="sm"
-            disabled={selected.length === 0 && !other.trim()}
-            onClick={() =>
-              submit({
-                optionIds: selected,
-                other: other.trim() || undefined,
-              })
-            }
+            disabled={submitDisabled}
+            onClick={submitCurrent}
           >
+            <Icon name="send" size={14} />
             {t('pactor.chat.agentQuestion.submit')}
           </Button>
-        ) : null}
-      </div>
+        </div>
+      </footer>
     </div>
   );
 }

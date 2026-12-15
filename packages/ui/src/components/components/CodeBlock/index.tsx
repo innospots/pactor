@@ -12,7 +12,7 @@ registerCodeLanguages();
 export interface CodeBlockProps {
   /** 代码内容 */
   code?: string;
-  /** 语言（Prism 已注册表：bash/css/js/jsx/ts/tsx/json/md/python/yaml 等；未注册语言降级为纯文本） */
+  /** 语言（Prism 已注册表：bash/css/html/js/jsx/ts/tsx/json/md/python/xml/yaml 等；未注册语言降级为纯文本） */
   language?: string;
   /** 是否显示复制按钮，默认 true */
   copyable?: boolean;
@@ -58,7 +58,8 @@ export function CodeBlock({ code = '', language = 'text', copyable = true, class
         </button>
       ) : null}
       <div data-slot="code-block-body" className="overflow-x-auto p-3 text-sm [&_pre]:bg-transparent">
-        <HighlightedCodeBlock language={language}>{code}</HighlightedCodeBlock>
+        {/* 内层高亮器的复制按钮由本适配器统一提供（i18n + Icon），禁用内置按钮 */}
+        <HighlightedCodeBlock language={language} copyable={false}>{code}</HighlightedCodeBlock>
       </div>
     </div>
   );

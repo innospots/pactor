@@ -331,6 +331,143 @@ describe('MessageList 会话流增强', () => {
   });
 });
 
+describe('MessageList 贴底跟随', () => {
+  const t0 = new Date(2026, 0, 5, 10, 0).getTime();
+
+  function message(
+    id: string,
+    role: 'user' | 'assistant',
+    createdAt: number,
+    status: ChatMessage['status'] = 'completed',
+  ) {
+    return {
+      id,
+      role,
+      status,
+      createdAt,
+      parts: [{ type: 'text' as const, content: id }],
+    };
+  }
+
+  function mockViewport(scroller: HTMLDivElement): void {
+    Object.defineProperty(scroller, 'scrollHeight', {
+      configurable: true,
+      value: 1200,
+    });
+    Object.defineProperty(scroller, 'clientHeight', {
+      configurable: true,
+      value: 200,
+    });
+  }
+
+  it('用户上翻释放跟随：新消息不拽回底部，回底按钮计数并恢复跟随', () => {
+    const { container, rerender } = render(
+      <MessageList messages={[message('m1', 'assistant', t0)]} />,
+    );
+    const scroller = container.querySelector(
+      '[data-slot=message-list]',
+    ) as HTMLDivElement;
+    mockViewport(scroller);
+
+    // 用户上翻超过阈值 → 释放跟随，出现「回到底部」入口
+    scroller.scrollTop = 100;
+    fireEvent.scroll(scroller);
+    expect(screen.getByRole('button', { name: '回到底部' })).toBeTruthy();
+
+    // 流式追加两条消息：scrollTop 不被重置，计数累计
+    rerender(
+      <MessageList
+        messages={[
+          message('m1', 'assistant', t0),
+          message('m2', 'assistant', t0 + 1000),
+        ]}
+      />,
+    );
+    expect(scroller.scrollTop).toBe(100);
+    rerender(
+      <MessageList
+        messages={[
+          message('m1', 'assistant', t0),
+          message('m2', 'assistant', t0 + 1000),
+          message('m3', 'assistant', t0 + 2000),
+        ]}
+      />,
+    );
+    expect(scroller.scrollTop).toBe(100);
+    const button = screen.getByRole('button', {
+      name: '回到底部 · 2 条新消息',
+    });
+    expect(button.getAttribute('data-new-messages')).toBe('2');
+
+    // 点击恢复跟随并滚到底
+    fireEvent.click(button);
+    expect(scroller.scrollTop).toBe(1200);
+    expect(screen.queryByRole('button', { name: /回到底部/ })).toBeNull();
+  });
+
+  it('跟随中流式增长自动钉底', () => {
+    const { container, rerender } = render(
+      <MessageList
+        messages={[message('m1', 'assistant', t0, 'streaming')]}
+      />,
+    );
+    const scroller = container.querySelector(
+      '[data-slot=message-list]',
+    ) as HTMLDivElement;
+    mockViewport(scroller);
+
+    rerender(
+      <MessageList
+        messages={[
+          {
+            ...message('m1', 'assistant', t0, 'streaming'),
+            parts: [{ type: 'text' as const, content: '增长后的内容' }],
+          },
+        ]}
+      />,
+    );
+    expect(scroller.scrollTop).toBe(1200);
+  });
+
+  it('手动滚回底部恢复跟随时同步钉底，不回跳', () => {
+    const { container } = render(
+      <MessageList messages={[message('m1', 'assistant', t0)]} />,
+    );
+    const scroller = container.querySelector(
+      '[data-slot=message-list]',
+    ) as HTMLDivElement;
+    mockViewport(scroller);
+
+    // 上翻释放跟随
+    scroller.scrollTop = 100;
+    fireEvent.scroll(scroller);
+    expect(screen.getByRole('button', { name: '回到底部' })).toBeTruthy();
+
+    // 手动滚回距底 40px 内（1200 - 980 - 200 = 20）→ 恢复跟随并钉底
+    scroller.scrollTop = 980;
+    fireEvent.scroll(scroller);
+    expect(scroller.scrollTop).toBe(1200);
+    expect(screen.queryByRole('button', { name: /回到底部/ })).toBeNull();
+  });
+
+  it('autoScroll=false 不自动滚动也不展示回底按钮', () => {
+    const { container } = render(
+      <MessageList
+        autoScroll={false}
+        messages={[message('m1', 'assistant', t0)]}
+      />,
+    );
+    const scroller = container.querySelector(
+      '[data-slot=message-list]',
+    ) as HTMLDivElement;
+    mockViewport(scroller);
+    scroller.scrollTop = 100;
+    fireEvent.scroll(scroller);
+    expect(scroller.scrollTop).toBe(100);
+    expect(screen.queryByRole('button', { name: /回到底部/ })).toBeNull();
+  });
+});
+
 describe('ChatView 自动滚动与排队排空', () => {
   it('上翻释放跟随：回到底部按钮展示新增消息计数，点击恢复跟随', () => {
     const store = new ConversationStore();

@@ -876,4 +876,86 @@ describe('ConversationList', () => {
     const { container } = renderDsl({ type: 'ConversationList', props: { items, ...COMMON_PROPS } });
     expectCommonProps(container.querySelector('[data-slot=conversation-list]'));
   });
+
+  it('actions 更多菜单：时间悬浮隐藏，行内按钮被更多按钮替代', async () => {
+    renderDsl({
+      type: 'ConversationList',
+      props: {
+        items,
+        actions: [
+          { key: 'rename' },
+          { key: 'share', label: '分享', icon: 'share-2' },
+          { key: 'delete' },
+        ],
+      },
+      events: {
+        onDelete: { action: 'setState', params: { deleted: '${event}' } },
+      },
+    });
+
+    // 时间带悬浮隐藏类；行内 rename/delete 按钮被单个更多按钮替代
+    expect(screen.getByText('09:30').className).toContain('group-hover:hidden');
+    const moreButtons = document.querySelectorAll('[data-slot=conversation-list-more]');
+    expect(moreButtons).toHaveLength(items.length);
+    expect(document.querySelector('[data-slot=conversation-list-rename-trigger]')).toBeNull();
+    expect(document.querySelector('[data-slot=conversation-list-delete]')).toBeNull();
+  });
+
+  it('actions 更多菜单：自定义动作经 onAction 回传 { id, action }，不触发选择', async () => {
+    const { context } = renderDsl({
+      type: 'ConversationList',
+      props: {
+        items,
+        actions: [
+          { key: 'rename' },
+          { key: 'share', label: '分享', icon: 'share-2' },
+          { key: 'delete' },
+        ],
+      },
+      events: {
+        onSelect: { action: 'setState', params: { selected: '${event}' } },
+        onAction: { action: 'setState', params: { custom: '${event}' } },
+      },
+    });
+
+    fireEvent.click(document.querySelectorAll('[data-slot=conversation-list-more]')[0]!);
+    fireEvent.click(await screen.findByText('分享'));
+    await expectEventState(context, 'custom', { id: 'c1', action: 'share' });
+    expect(context.state.get('selected')).toBeUndefined();
+  });
+
+  it('actions 更多菜单：内置 rename 打开行内编辑', async () => {
+    renderDsl({
+      type: 'ConversationList',
+      props: { items, actions: [{ key: 'rename' }] },
+      events: {
+        onRename: { action: 'setState', params: { renamed: '${event}' } },
+      },
+    });
+
+    fireEvent.click(document.querySelectorAll('[data-slot=conversation-list-more]')[1]!);
+    fireEvent.click(await screen.findByText('重命名'));
+    const input = document.querySelector(
+      '[data-slot=conversation-list-rename]',
+    ) as HTMLInputElement;
+    expect(input).toBeTruthy();
+    expect(input.value).toBe('架构评审');
+  });
+
+  it('actions 更多菜单：内置 delete 回调 id（undoMs 未配置时同步）', async () => {
+    const { context } = renderDsl({
+      type: 'ConversationList',
+      props: { items, actions: [{ key: 'delete' }] },
+      events: {
+        onSelect: { action: 'setState', params: { selected: '${event}' } },
+        onDelete: { action: 'setState', params: { deleted: '${event}' } },
+      },
+    });
+
+    fireEvent.click(document.querySelectorAll('[data-slot=conversation-list-more]')[1]!);
+    fireEvent.click(await screen.findByText('删除'));
+    await expectEventState(context, 'deleted', 'c2');
+    // 菜单动作不触发选择
+    expect(context.state.get('selected')).toBeUndefined();
+  });
 });

@@ -113,6 +113,8 @@ export type {
 } from './MessageBranches/index.js';
 export { ConversationList } from './ConversationList/index.js';
 export type {
+  ConversationActionItem,
+  ConversationBuiltinAction,
   ConversationItemData,
   ConversationListProps,
 } from './ConversationList/index.js';

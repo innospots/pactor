@@ -252,6 +252,36 @@ describe('events 绑定', () => {
     });
   });
 
+  it('多参事件：event 为首参，eventArgs 暴露完整参数数组', async () => {
+    const Emitter = ({ onEmit }: { onEmit?: (...args: unknown[]) => void }) => (
+      <button onClick={() => onEmit?.('first', 'second')}>go</button>
+    );
+    const context = createRuntimeContext({ state: {} });
+    context.components.register('Emitter', Emitter);
+    registerBuiltinActions(context.actions);
+
+    render(
+      <DslRenderer
+        context={context}
+        node={{
+          type: 'Emitter',
+          events: {
+            onEmit: {
+              action: 'setState',
+              params: { first: '${event}', second: '${eventArgs[1]}' },
+            },
+          },
+        }}
+      />,
+    );
+
+    screen.getByRole('button').click();
+    await vi.waitFor(() => {
+      expect(context.state.get('first')).toBe('first');
+      expect(context.state.get('second')).toBe('second');
+    });
+  });
+
   it('onClick 多动作按声明顺序串行执行', async () => {
     const order: string[] = [];
     const Button = ({ onClick }: { onClick?: () => void }) => (
