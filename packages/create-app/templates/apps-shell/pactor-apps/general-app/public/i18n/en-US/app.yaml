@@ -45,6 +45,10 @@ page.roles.title: Roles
 page.role-detail.title: Role details
 page.users.title: Users
 page.themes.title: Themes
+page.appearance.title: Appearance
+appearance.subtitle: Colors, theme, typography and navigation in one place.
+appearance.loadError: Failed to load saved settings, showing defaults.
+menu.appearance: Appearance
 page.profile.title: Profile
 page.profile.subtitle: View information for the current signed-in account.
 page.profile.section: Account details
@@ -400,3 +404,5 @@ themePage.subtitle: "Choose a workspace color from the built-in palettes."
 themePage.sectionTitle: "Fourteen color families"
 themePage.sectionDescription: "Changes apply immediately; switch light or dark mode from the account menu."
 themePage.count: "14 themes"
+appearance.saved: Saved
+appearance.saveError: Save failed, please retry

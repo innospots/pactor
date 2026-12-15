@@ -21,7 +21,7 @@ apps-shell-starter/
 │   │   ├── backend/                 # 演示会话占位与 CORS（无业务数据）
 │   │   ├── shared/types/            # 模块入口的通配类型声明
 │   │   ├── shell/sitemap.yaml       # 品牌 + 全量导航（模块菜单统一 hidden）
-│   │   └── modules/                 # module-list.json（启停 / menuMode / access）与基础皮肤 theme.css
+│   │   └── modules/                 # module-list.json（启停 / menuMode / access）
 │   ├── scripts/                     # smoke-module-api 冒烟脚本
 │   ├── .generated/pactor/           # 装配产物（pactor-shell assemble 生成，已 gitignore）
 │   ├── public/modules/              # 模块静态资源 <moduleId>/<version>/（含 i18n/）
@@ -62,7 +62,7 @@ pactor-apps/<app>/
 | 导航 | `web-shell/src/shell/sitemap.yaml` | 品牌 + 全量菜单（全局 `pageId` + 显式 `path`） |
 | 国际化（页面） | 模块 `public/i18n/<locale>/app.yaml` + `fields.json` | DSL 文案与自定义组件可翻译字段 |
 | 国际化（组件） | 模块 `src/frontend/i18n/messages.ts` + `locale.tsx` | React 组件内的文案与语言切换 |
-| 基础皮肤 | `web-shell/src/modules/styles/theme.css` | 皮肤系统默认基底；预置皮肤经 `/themes/[skin]` 路由从 `@pactor-app/theme` 读取 |
+| 主题 | 无基础皮肤文件 | 默认走 Pactor 中性基座；预置皮肤经 `/themes/[skin]` 路由从 `@pactor-app/theme` 读取，由「外观设置」切换 |
 | 会话 | `web-shell/src/backend/session.ts` | 演示会话占位，接真实登录时替换 |
 | 路由重定向 | `web-shell/next.config.ts` | `/`、`/workspace` 指向 general-app 工作台 |
 
@@ -116,7 +116,7 @@ pnpm dev      # http://localhost:8030
 
 | 模块 | 公开路径 | 说明 |
 | --- | --- | --- |
-| general-app | `/general-app/*` | 工作台 / 数据概览 / 系统管理（系统设置 / 字典 / 审计 / 角色 / 用户），含 `/api/general-app/*` 服务端 API 与中英文语言包 |
+| general-app | `/general-app/*` | 工作台 / 数据概览 / 系统管理（系统设置 / 字典 / 审计 / 角色 / 用户 / 外观设置），含 `/api/general-app/*` 服务端 API 与中英文语言包 |
 | data-analysis | `/data-analysis/*` | 数据看板 / 数据报表 / 用户分析 / 数据详情 |
 | product-center | `/product-center/*` | 产品管理 / 产品配置设置 / 产品状态任务看板 |
 
@@ -367,9 +367,17 @@ Shell 按当前 locale（`<html lang>` 对应的 cookie / Accept-Language）把�
 3. 组件的 `messages.ts` / `locale.tsx` 增加该语言分支（如使用组件文案）；
 4. 重新 `build:module`、`pack:module`、`install`、`assemble`。
 
+## 外观与导航设置
+
+- 页面：`general-app` 的 `/general-app/appearance`（`AppearanceStudio`），**不含自建导航**——作用于 Shell 的导航与整页外观。
+- 读取：页面 `dataSources.appearance` → `GET /api/general-app/appearance`；保存：`onSubmit` → `request POST` 整份 JSON → `reload` 数据源 + `message`。组件契约与 `Form` 一致，详见 `skills/pactor-dsl/references/component-contracts.md` 7.2。
+- Shell 侧读取：`GET /api/settings/appearance`（`web-shell/src/app/api/settings/appearance/route.ts`），与模块 handler 共用 `.data/appearance.json`（`fileSettingsStore`，已 gitignore）。
+- Shell 导航：默认 admin 布局使用 `@pactor-app/shell` 的 `ShellNavigation`（Pactor `Navigation`）：三种形态（展开式 / 轨式 / Dock）与结构（树形·手风琴·分组 / 全高一级·卡片·面板 / Dock 一级·卡片·面板）都由外观设置驱动。
+- 默认无基础皮肤：`appearance.theme = null` 时走 Pactor 中性基座；需要品牌底色时在 `web-shell/src/app/(workspace)/layout.tsx` 重新 import 一份自定义 `theme.css`，或在设置里选预置皮肤。
+
 ## 其他宿主配置
 
-- **皮肤**：基础皮肤在 `web-shell/src/modules/styles/theme.css`；预置皮肤的 CSS 由
+- **皮肤**：默认无基础皮肤（Pactor 中性基座）；需要品牌底色时在 `web-shell/src/modules/styles/theme.css` 放一份自定义皮肤并在 `(workspace)/layout.tsx` import。预置皮肤的 CSS 由
   `web-shell/src/app/themes/[skin]/route.ts` 直接从已安装的 `@pactor-app/theme`
   读取（`createThemeAssetHandler`），不再复制到 `public/themes/`。
   首屏由 `SkinHeadScript` 插入 `/themes/<skin>.css`（`generateStaticParams`

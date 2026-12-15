@@ -1,4 +1,5 @@
 import { corsHeaders } from "./http";
+import * as appearance from "./appearance";
 import * as auditLogs from "./audit-logs";
 import * as dashboard from "./dashboard";
 import * as dataList from "./data-list";
@@ -9,6 +10,7 @@ import * as systemSettings from "./system-settings";
 import * as users from "./users";
 
 const handlers: Record<string, Record<string, unknown>> = {
+  appearance,
   dashboard,
   monitoring,
   "data-list": dataList,
