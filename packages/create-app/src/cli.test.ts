@@ -118,26 +118,6 @@ describe('create-pactor-app', () => {
     }
 
     // 多工程模板：子包名互相引用（module-list / tgz file: / manifest id），必须保留
-    const shell = readPkg(join(target, 'web-shell'));
-    expect(shell.name).toBe('innospots-web-shell');
-    expectNoLinkDeps(shell);
-    const shellDeps = shell.dependencies as Record<string, string>;
-    expect(shellDeps['general-app']).toBe(
-      'file:../pactor-apps/general-app/general-app-0.1.0.tgz',
-    );
-    expect(shellDeps['data-analysis']).toBe(
-      'file:../pactor-apps/data-analysis/data-analysis-0.1.0.tgz',
-    );
-    expect(shellDeps['product-center']).toBe(
-      'file:../pactor-apps/product-center/product-center-0.1.0.tgz',
-    );
-    // 外壳能力由 @pactor-app/shell 提供：依赖版本可安装，装配/校验委托其 CLI
-    // （预置皮肤改由 @pactor-app/theme 直接提供，不再有 theme:sync 拷贝步骤）
-    expect(shellDeps['@pactor-app/shell']).toMatch(/^\^\d+\.\d+\.\d+$/);
-    const shellScripts = shell.scripts as Record<string, string>;
-    expect(shellScripts['assemble:modules']).toBe('pactor-shell assemble');
-    expect(shellScripts['validate:modules']).toBe('pactor-shell validate');
-
     const generalApp = readPkg(join(target, 'pactor-apps/general-app'));
     expect(generalApp.name).toBe('general-app');
     expectNoLinkDeps(generalApp);
@@ -148,19 +128,40 @@ describe('create-pactor-app', () => {
     expect(productCenter.name).toBe('product-center');
     expectNoLinkDeps(productCenter);
 
+    const shell = readPkg(join(target, 'web-shell'));
+    expect(shell.name).toBe('innospots-web-shell');
+    expectNoLinkDeps(shell);
+    const shellDeps = shell.dependencies as Record<string, string>;
+    // tgz 引用随子包实际版本派生，不硬编码（模板版本升级不再破坏断言）
+    expect(shellDeps['general-app']).toBe(
+      `file:../pactor-apps/general-app/general-app-${generalApp.version}.tgz`,
+    );
+    expect(shellDeps['data-analysis']).toBe(
+      `file:../pactor-apps/data-analysis/data-analysis-${dataAnalysis.version}.tgz`,
+    );
+    expect(shellDeps['product-center']).toBe(
+      `file:../pactor-apps/product-center/product-center-${productCenter.version}.tgz`,
+    );
+    // 外壳能力由 @pactor-app/shell 提供：依赖版本可安装，装配/校验委托其 CLI
+    // （预置皮肤改由 @pactor-app/theme 直接提供，不再有 theme:sync 拷贝步骤）
+    expect(shellDeps['@pactor-app/shell']).toMatch(/^\^\d+\.\d+\.\d+$/);
+    const shellScripts = shell.scripts as Record<string, string>;
+    expect(shellScripts['assemble:modules']).toBe('pactor-shell assemble');
+    expect(shellScripts['validate:modules']).toBe('pactor-shell validate');
+
     // 根 README 首行替换为应用名；子工程 README 标题保留
     const rootReadme = readFileSync(join(target, 'README.md'), 'utf8');
     expect(rootReadme.slice(0, rootReadme.indexOf('\n'))).toBe('# my-apps');
     const shellReadme = readFileSync(join(target, 'web-shell/README.md'), 'utf8');
     expect(shellReadme.startsWith('# InnoSpots Web Shell')).toBe(true);
 
-    // 产物不进入模板
+    // 产物不进入模板（tgz 文件名随子包版本派生）
     for (const absent of [
       'web-shell/.generated',
       'pactor-apps/general-app/dist-module',
       'pactor-apps/data-analysis/dist-module',
-      'pactor-apps/data-analysis/data-analysis-0.1.0.tgz',
-      'pactor-apps/product-center/product-center-0.1.0.tgz',
+      `pactor-apps/data-analysis/data-analysis-${dataAnalysis.version}.tgz`,
+      `pactor-apps/product-center/product-center-${productCenter.version}.tgz`,
       'web-shell/pnpm-lock.yaml',
     ]) {
       expect(existsSync(join(target, absent)), absent).toBe(false);
