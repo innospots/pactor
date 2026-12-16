@@ -16,6 +16,7 @@ import {
   DictionaryEditor,
   PermissionGrantPanel,
 } from "@pactor-app/blocks";
+import { AppearanceStudioPanel } from "./appearance-studio";
 import {
   WorkbenchAssistant,
   WorkbenchEntry,
@@ -23,6 +24,7 @@ import {
 } from "./workbench/workbench-home";
 
 export const pactorComponents: Record<string, unknown> = {
+  AppearanceStudio: AppearanceStudioPanel,
   CatalogTree,
   DictionaryEditor,
   PermissionGrantPanel,

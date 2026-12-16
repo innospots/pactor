@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { isValidElement, type ReactNode } from 'react';
 import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter';
 import bash from 'react-syntax-highlighter/dist/esm/languages/prism/bash';
@@ -7,6 +7,7 @@ import javascript from 'react-syntax-highlighter/dist/esm/languages/prism/javasc
 import json from 'react-syntax-highlighter/dist/esm/languages/prism/json';
 import jsx from 'react-syntax-highlighter/dist/esm/languages/prism/jsx';
 import markdown from 'react-syntax-highlighter/dist/esm/languages/prism/markdown';
+import markup from 'react-syntax-highlighter/dist/esm/languages/prism/markup';
 import python from 'react-syntax-highlighter/dist/esm/languages/prism/python';
 import tsx from 'react-syntax-highlighter/dist/esm/languages/prism/tsx';
 import typescript from 'react-syntax-highlighter/dist/esm/languages/prism/typescript';
@@ -24,17 +25,20 @@ import oneLight from 'react-syntax-highlighter/dist/esm/styles/prism/one-light';
 const LANGUAGES: Record<string, unknown> = {
   bash,
   css,
+  html: markup,
   javascript,
   js: javascript,
   json,
   jsx,
   markdown,
   md: markdown,
+  markup,
   python,
   py: python,
   tsx,
   typescript,
   ts: typescript,
+  xml: markup,
   yaml,
   yml: yaml,
 };
@@ -61,6 +65,12 @@ export function isCodeLanguageRegistered(language: string): boolean {
 export interface CodeBlockProps {
   language: string;
   children: string;
+  /** 是否显示复制按钮（hover 出现），默认 true */
+  copyable?: boolean;
+  /** 复制按钮无障碍文案（缺省 Copy code；宿主可传入本地化文案） */
+  copyLabel?: string;
+  /** 复制成功后的无障碍文案（缺省 Copied） */
+  copiedLabel?: string;
 }
 
 /**
@@ -108,18 +118,131 @@ function useDarkMode(): boolean {
   return dark;
 }
 
-/** fenced 代码块高亮渲染（Prism Light + one-light / one-dark 随深浅模式切换） */
-export function CodeBlock({ language, children }: CodeBlockProps) {
-  const dark = useDarkMode();
+/** 写剪贴板：clipboard API 优先，非安全上下文回退隐藏 textarea + execCommand */
+async function writeClipboard(text: string): Promise<boolean> {
+  try {
+    if (
+      typeof navigator !== 'undefined' &&
+      typeof navigator.clipboard?.writeText === 'function'
+    ) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // 剪贴板权限被拒时继续走回退路径
+  }
+  if (typeof document === 'undefined') {
+    return false;
+  }
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch {
+    ok = false;
+  }
+  textarea.remove();
+  return ok;
+}
+
+/** 复制状态：成功后 2s 复位；卸载时清理定时器 */
+function useCopyState(text: string): {
+  copied: boolean;
+  copy: () => Promise<void>;
+} {
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    [],
+  );
+  const copy = useCallback(async () => {
+    if (!(await writeClipboard(text))) return;
+    setCopied(true);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setCopied(false), 2000);
+  }, [text]);
+  return { copied, copy };
+}
+
+function CopyIcon(): ReactNode {
   return (
-    <SyntaxHighlighter
-      language={language.toLowerCase()}
-      style={dark ? oneDark : oneLight}
-      customStyle={{ margin: 0, background: 'transparent', fontSize: '0.85em' }}
-      codeTagProps={{ className: `language-${language.toLowerCase()}` }}
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
     >
-      {children.replace(/\n$/, '')}
-    </SyntaxHighlighter>
+      <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+    </svg>
+  );
+}
+
+function CheckIcon(): ReactNode {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  );
+}
+
+/** fenced 代码块高亮渲染（Prism Light + one-light / one-dark 随深浅模式切换）+ 复制按钮 */
+export function CodeBlock({
+  language,
+  children,
+  copyable = true,
+  copyLabel = 'Copy code',
+  copiedLabel = 'Copied',
+}: CodeBlockProps) {
+  const dark = useDarkMode();
+  const code = children.replace(/\n$/, '');
+  const { copied, copy } = useCopyState(code);
+  return (
+    <div data-slot="pactor-code-block" className="pactor-code-block">
+      {copyable ? (
+        <button
+          type="button"
+          data-slot="pactor-code-block-copy"
+          className="pactor-code-block-copy"
+          aria-label={copied ? copiedLabel : copyLabel}
+          title={copied ? copiedLabel : copyLabel}
+          onClick={() => {
+            void copy();
+          }}
+        >
+          {copied ? <CheckIcon /> : <CopyIcon />}
+        </button>
+      ) : null}
+      <SyntaxHighlighter
+        language={language.toLowerCase()}
+        style={dark ? oneDark : oneLight}
+        customStyle={{ margin: 0, background: 'transparent', fontSize: '0.85em' }}
+        codeTagProps={{ className: `language-${language.toLowerCase()}` }}
+      >
+        {code}
+      </SyntaxHighlighter>
+    </div>
   );
 }
 

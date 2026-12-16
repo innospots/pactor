@@ -10,7 +10,7 @@
 
 ## 宿主与模块边界
 
-- **Shell（本工程）**：Next 路由骨架、AppShell / PactorShellHost、Runtime DSL API（bootstrap / pages / fragments / modules 分发）、会话占位、模块装配配置、基础皮肤与预置皮肤。
+- **Shell（本工程）**：Next 路由骨架、AppShell / PactorShellHost、Runtime DSL API（bootstrap / pages / fragments / modules 分发）、会话占位、模块装配配置、外观设置端点与预置皮肤。
 - **模块（`pactor-apps/*`）**：页面 DSL、自定义组件 / Actions、业务 API（server entry）、演示数据、i18n 语言包与可翻译字段；以 tgz 交付，`pactor.module.json` 声明 `id` / `basePath` / `apiPrefixes`。
 - 装配器把模块页面按 `basePath` 拼成公开路径、把模块 API 挂到 `/api/modules/<moduleId>/*`；Shell 不复制任何业务页面或数据实现。
 
@@ -149,7 +149,8 @@
 | 项 | 现状 | 影响 |
 | --- | --- | --- |
 | 模块样式 | 三个 tgz 都在 `module/client.ts` 中 import 页面 CSS，构建后 manifest 声明 `styles`；装配器生成 `.generated/pactor/module-styles.ts`，layout 固定引入该文件 | 新模块需在 `module/client.ts` import 自己的 CSS，并在 `package.json` 声明 `exports["./styles.css"]`；Shell 不再手工补齐模块页面样式 |
-| 皮肤 / 主题 | 基础皮肤 `src/modules/styles/theme.css`（晨雾奶芙）；预置皮肤切换、light/dark 模式与持久化由 `@pactor-app/shell` 提供（SkinHeadScript 首屏恢复 + 侧栏底部 SkinSwitcher，DSL 组件名 `SkinSwitcher`） | 预置皮肤由 `src/app/themes/[skin]/route.ts` 从 `@pactor-app/theme` 按需读取（构建期预渲染），无需同步副本 |
+| 导航 | `@pactor-app/shell` 的 `ShellNavigation`（Pactor `Navigation`）渲染会话菜单，布局 / 结构 / 密度取自外观设置（`GET /api/settings/appearance`） |
+| 皮肤 / 主题 | 默认无基础皮肤（Pactor 中性基座）；预置皮肤切换、light/dark 模式与持久化由 `@pactor-app/shell` 提供（SkinHeadScript 首屏恢复 + 侧栏底部 SkinSwitcher，DSL 组件名 `SkinSwitcher`） | 预置皮肤由 `src/app/themes/[skin]/route.ts` 从 `@pactor-app/theme` 按需读取（构建期预渲染），无需同步副本 |
 | Pactor 版本 | Shell `package.json` 与模块 `peerDependencies` 需人工对齐 | 版本漂移可能导致运行时异常 |
 | 组件/动作重名 | 多模块同名时先注册者占用短名，后续模块只保留命名空间键并 `console.warn` | 缺少构建期硬失败与白名单策略 |
 
@@ -291,14 +292,15 @@ web-shell/
 │   │   └── api/
 │   │       ├── runtime/           # bootstrap / pages（按模块语言包本地化）/ fragments
 │   │       ├── auth/              # 演示会话（admin / admin123，cookie）
-│   │       └── modules/[moduleId]/ # createModuleDispatcher(moduleServers) 分发
+│   │       ├── modules/[moduleId]/ # createModuleDispatcher(moduleServers) 分发
+│   │       └── settings/appearance/ # 外观设置读取（与模块 handler 共用 .data/appearance.json）
 │   ├── frontend/WorkspaceShell.tsx # AppShell + PactorShellHost 装配（client）
 │   ├── backend/                   # session.ts / cors.ts（演示会话与 CORS）
 │   ├── shared/types/pactor-modules.d.ts # 模块 client/server 入口的通配类型声明
 │   ├── shell/sitemap.yaml         # 品牌 + 全量导航（模块菜单统一 hidden，导航在此定义）
 │   └── modules/
 │       ├── module-list.json       # 启用哪些 UI 包、菜单接入模式、访问级别
-│       └── styles/theme.css       # Shell 基础皮肤（晨雾奶芙，皮肤系统的默认基底）
+│       └── styles/                # 可选：自定义基础皮肤 theme.css（默认不启用）
 ├── .generated/pactor/             # pactor-shell assemble 生成（勿手改，已 gitignore）
 ├── public/
 │   └── modules/                   # 模块静态资源：<moduleId>/<version>/（含 i18n/）
@@ -428,7 +430,7 @@ pnpm add ../pactor-apps/general-app/general-app-0.1.0.tgz \
 
 | 依赖 | 位置 | 说明 |
 | --- | --- | --- |
-| 皮肤 / 主题令牌 | `src/modules/styles/theme.css` | 两个应用皮肤一致，移到 Shell 统一引入 |
+| 皮肤 / 主题令牌 | `src/modules/styles/theme.css` | 默认不启用；需要品牌基底时在这里统一引入 |
 | 模块页面 / 外壳 / 分页补丁 | tgz 的 `dist-module/client/index.css` | 子应用 `module/client.ts` import，装配后由 `module-styles.ts` 自动加载 |
 | Pactor 聚合组件样式 | 根 layout 引入 `pactor-app/styles.css` | 含 chart 组件样式（散点 / 柱状 / 组合图） |
 | 数据接口 | tgz 的 `dist-module/server/index.mjs` | 模块在 `module/server.ts` 导出 handlers；装配器生成 `server-registry.ts`，Shell 由 `/api/modules/<moduleId>/*` 统一分发，无需复制业务路由 |

@@ -45,6 +45,10 @@ page.roles.title: 角色管理
 page.role-detail.title: 角色详情
 page.users.title: 用户管理
 page.themes.title: 主题设置
+page.appearance.title: 外观设置
+appearance.subtitle: 颜色模式、主题、字体与导航形态的统一配置。
+appearance.loadError: 未能读取已保存的配置，当前展示默认值。
+menu.appearance: 外观设置
 page.profile.title: 个人中心
 page.profile.subtitle: 查看当前登录账户的信息。
 page.profile.section: 个人信息
@@ -400,3 +404,5 @@ themePage.subtitle: "从内置配色中选择适合你的工作空间色彩。"
 themePage.sectionTitle: "十四色系"
 themePage.sectionDescription: "选用后立即应用，明暗模式可在账户菜单切换。"
 themePage.count: "14 套主题"
+appearance.saved: 已保存
+appearance.saveError: 保存失败，请重试

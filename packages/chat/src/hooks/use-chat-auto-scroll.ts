@@ -100,6 +100,18 @@ export function useChatAutoScroll({
     return () => container.removeEventListener('scroll', onScroll);
   }, []);
 
+  // 恢复跟随（含手动滚回底部触发）时同步钉底：「回到底部」按钮卸载会
+  // 收缩 scrollHeight，浏览器钳制 scrollTop 会造成内容上跳——在
+  // useLayoutEffect（绘制前）补一次钉底，消除可见抖动
+  const wasFollowingRef = useRef(true);
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!wasFollowingRef.current && followRef.current && container) {
+      container.scrollTop = container.scrollHeight;
+    }
+    wasFollowingRef.current = followRef.current;
+  });
+
   const scrollToBottom = useCallback((): void => {
     const container = containerRef.current;
     if (container) {

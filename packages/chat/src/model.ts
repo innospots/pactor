@@ -39,7 +39,7 @@ export interface ChatQuestion {
   question: string;
   description?: string;
   options?: ChatQuestionOption[];
-  /** 多选（缺省单选，单选点击即提交） */
+  /** 多选（缺省单选；两种模式都经确定按钮提交） */
   multiple?: boolean;
   /** 允许自由输入 */
   allowOther?: boolean;

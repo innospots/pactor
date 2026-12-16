@@ -1,8 +1,10 @@
-import { Fragment, useEffect, useRef, type CSSProperties } from 'react';
+import { Fragment, type CSSProperties } from 'react';
 
 import { useI18n } from '@pactor-app/runtime';
+import { Icon } from '@pactor-app/ui/components';
 
 import { cn } from '../../lib/utils.js';
+import { useChatAutoScroll } from '../../hooks/use-chat-auto-scroll.js';
 import { ChatMessage, type ChatMessageProps } from '../ChatMessage/index.js';
 
 /** 消息条目（ChatMessage props + 可选 id / 时间戳，onAction 随事件传出） */
@@ -15,7 +17,11 @@ export interface MessageListItem extends ChatMessageProps {
 export interface MessageListProps {
   /** 消息列表（可含表达式解析后的数组） */
   messages?: MessageListItem[];
-  /** 消息变化后自动滚动到底部，默认 true */
+  /**
+   * 贴底跟随自动滚动，默认 true：跟随中消息变化自动滚到底部；用户上翻
+   * 超过 80px 释放跟随（新内容不再打断阅读），回底 40px 内自动恢复；
+   * 释放期间底部展示「回到底部 · N 条新消息」入口，false 时完全关闭
+   */
   autoScroll?: boolean;
   /**
    * 同侧消息分组窗口（毫秒）：窗口内连续同角色消息视为一组，仅组首展示
@@ -79,20 +85,26 @@ export function MessageList({
   style,
 }: MessageListProps) {
   const { t, locale } = useI18n();
-  const listRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!autoScroll) return;
-    const el = listRef.current;
-    if (el) {
-      el.scrollTop = el.scrollHeight;
-    }
-  }, [messages, autoScroll]);
 
   const isBusy = messages.some(
     (message) =>
       message.status === 'pending' || message.status === 'streaming',
   );
+
+  // 流式贴底跟随（useChatAutoScroll）：跟随中滚到底；用户上翻超阈值
+  // 释放跟随（新内容不再拽回底部），回底自动恢复；释放期间展示
+  // 「回到底部 · N 条新消息」入口。autoScroll=false 时不挂滚动容器，整体停用
+  const last = messages[messages.length - 1];
+  const lastContentLength = (last?.parts ?? []).reduce((sum, part) => {
+    const content = (part as { content?: unknown }).content;
+    return sum + (typeof content === 'string' ? content.length : 0);
+  }, 0);
+  const { containerRef, isFollowing, newMessageCount, scrollToBottom } =
+    useChatAutoScroll({
+      messageCount: messages.length,
+      lastContentLength,
+      isStreaming: isBusy,
+    });
 
   const formatDate = (ts: number): string => {
     const today = startOfLocalDay(Date.now());
@@ -161,13 +173,16 @@ export function MessageList({
 
   return (
     <div
-      ref={listRef}
+      ref={autoScroll ? containerRef : undefined}
       data-slot="message-list"
       role="log"
       aria-label={ariaLabel ?? t('pactor.chat.messageList.label')}
       aria-busy={isBusy || undefined}
       tabIndex={0}
-      className={cn('flex w-full flex-col gap-4 overflow-y-auto', className)}
+      className={cn(
+        'flex w-full flex-col gap-4 overflow-y-auto [overflow-anchor:none]',
+        className,
+      )}
       style={style}
     >
       {rows.map((row) => {
@@ -225,6 +240,22 @@ export function MessageList({
           </Fragment>
         );
       })}
+      {autoScroll && !isFollowing ? (
+        <button
+          type="button"
+          data-slot="message-list-scroll-bottom"
+          className="pactor-chat-scroll-bottom"
+          data-new-messages={newMessageCount || undefined}
+          onClick={scrollToBottom}
+        >
+          <Icon name="arrow-down" size={13} />
+          {newMessageCount > 0
+            ? t('pactor.chat.view.backToBottomWithCount', {
+                count: newMessageCount,
+              })
+            : t('pactor.chat.view.backToBottom')}
+        </button>
+      ) : null}
     </div>
   );
 }

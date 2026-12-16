@@ -355,7 +355,7 @@ describe('ResponseFeedback', () => {
 });
 
 describe('AgentQuestion', () => {
-  it('单选点击即提交；推荐项标记与理由；回答后可 Undo', () => {
+  it('单选点击只选中，确定按钮提交；推荐项标记与理由；回答后可 Undo', () => {
     const onSubmit = vi.fn();
     const onUndo = vi.fn();
     const { container } = render(
@@ -372,8 +372,17 @@ describe('AgentQuestion', () => {
     const group = screen.getByRole('radiogroup', { name: '选择部署方案' });
     expect(group).toBeTruthy();
     expect(screen.getByText('推荐理由：风险最低')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '提交' }).hasAttribute('disabled')).toBe(
+      true,
+    );
 
     fireEvent.click(screen.getByRole('radio', { name: /方案 B/ }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('radio', { name: /方案 B/ }).getAttribute('aria-checked'),
+    ).toBe('true');
+
+    fireEvent.click(screen.getByRole('button', { name: '提交' }));
     expect(onSubmit).toHaveBeenCalledWith({ optionIds: ['b'] });
     expect(container.querySelector('[data-status=answered]')).not.toBeNull();
     expect(
@@ -416,6 +425,111 @@ describe('AgentQuestion', () => {
       other: '留存率',
     });
     expect(container.querySelector('[data-status=answered]')).not.toBeNull();
+  });
+
+  it('单选：自定义输入通过提交按钮提交并展示答案 chip', () => {
+    const onSubmit = vi.fn();
+    const { container } = render(
+      <AgentQuestion
+        question="选择部署方案"
+        options={OPTIONS}
+        allowOther
+        onSubmit={onSubmit}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('radio', { name: /其他…/ }));
+    const input = container.querySelector<HTMLTextAreaElement>(
+      '[data-slot=agent-question-other-input]',
+    )!;
+    expect(document.activeElement).toBe(input);
+    expect(screen.getByRole('button', { name: '提交' }).hasAttribute('disabled')).toBe(
+      true,
+    );
+
+    fireEvent.change(input, { target: { value: '  灰度发布到香港区  ' } });
+    fireEvent.click(screen.getByRole('button', { name: '提交' }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      optionIds: [],
+      other: '灰度发布到香港区',
+    });
+    expect(
+      container.querySelector('[data-slot=agent-question-result]')?.textContent,
+    ).toBe('灰度发布到香港区');
+    expect(
+      container.querySelectorAll('[data-slot=agent-question-answer-chip]').length,
+    ).toBe(1);
+  });
+
+  it('多选：取消选择、已选计数、Enter 提交与 Esc 收起自定义输入', () => {
+    const onSubmit = vi.fn();
+    const { container } = render(
+      <AgentQuestion
+        question="选择关注指标"
+        options={OPTIONS}
+        multiple
+        allowOther
+        onSubmit={onSubmit}
+      />,
+    );
+
+    const optionA = screen.getByRole('checkbox', { name: /方案 A/ });
+    fireEvent.click(optionA);
+    expect(
+      container.querySelector('[data-slot=agent-question-count]')?.textContent,
+    ).toBe('已选 1 项');
+    fireEvent.click(optionA);
+    expect(optionA.getAttribute('aria-checked')).toBe('false');
+    expect(
+      container.querySelector('[data-slot=agent-question-count]')?.textContent,
+    ).toBe('已选 0 项');
+
+    const otherButton = screen.getByRole('button', { name: /其他…/ });
+    fireEvent.click(otherButton);
+    const input = container.querySelector<HTMLTextAreaElement>(
+      '[data-slot=agent-question-other-input]',
+    )!;
+    fireEvent.change(input, { target: { value: '临时输入' } });
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(
+      container.querySelector('[data-slot=agent-question-other-input]'),
+    ).toBeNull();
+    expect(document.activeElement).toBe(otherButton);
+
+    fireEvent.click(otherButton);
+    const reopened = container.querySelector<HTMLTextAreaElement>(
+      '[data-slot=agent-question-other-input]',
+    )!;
+    fireEvent.change(reopened, { target: { value: '留存率' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: /方案 B/ }));
+    fireEvent.keyDown(reopened, { key: 'Enter' });
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      optionIds: ['b'],
+      other: '留存率',
+    });
+    expect(container.querySelector('[data-status=answered]')).not.toBeNull();
+    expect(
+      container.querySelectorAll('[data-slot=agent-question-answer-chip]').length,
+    ).toBe(2);
+  });
+
+  it('选项为空时自动启用自定义输入', () => {
+    const onSubmit = vi.fn();
+    render(
+      <AgentQuestion
+        question="补充你的想法"
+        options={[]}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('radio', { name: /其他…/ }));
+    const input = screen.getByLabelText('输入你的回答');
+    fireEvent.change(input, { target: { value: '先等等' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onSubmit).toHaveBeenCalledWith({ optionIds: [], other: '先等等' });
   });
 
   it('让 agent 决定：delegated 状态与 Undo', () => {
@@ -491,6 +605,7 @@ describe('AgentQuestion', () => {
     );
 
     fireEvent.click(screen.getByRole('radio', { name: /方案 A/ }));
+    fireEvent.click(screen.getByRole('button', { name: '提交' }));
     expect(onQuestionAnswer).toHaveBeenCalledWith({
       messageId: 'a1',
       partId: 'q1',

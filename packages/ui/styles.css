@@ -4851,6 +4851,43 @@
   background: transparent;
   font-size: inherit;
 }
+.pactor-code-block {
+  position: relative;
+}
+.pactor-code-block-copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--pactor-markdown-border, var(--border, light-dark(#d1d9e0, #3d444d)));
+  border-radius: 6px;
+  background: var( --pactor-markdown-muted-bg, var(--muted, light-dark(#f6f8fa, #262c36)) );
+  color: var( --pactor-markdown-muted-fg, var(--muted-foreground, light-dark(#59636e, #9198a1)) );
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+.pactor-code-block:hover .pactor-code-block-copy, .pactor-code-block:focus-within .pactor-code-block-copy, .pactor-code-block-copy:focus-visible {
+  opacity: 1;
+}
+.pactor-code-block-copy:hover {
+  color: var( --pactor-markdown-fg, var(--foreground, light-dark(#1f2328, #e6edf3)) );
+}
+.pactor-code-block-copy:focus-visible {
+  outline: 2px solid var(--pactor-markdown-link, var(--primary, light-dark(#0969da, #4493f8)));
+  outline-offset: 1px;
+}
+.pactor-code-block-copy > svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
 .pactor-markdown table {
   display: block;
   width: max-content;
