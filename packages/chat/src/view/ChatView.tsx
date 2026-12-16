@@ -493,63 +493,65 @@ export function ChatView({
     <div
       className={`pactor-chat-view${isEmpty ? ' pactor-chat-view--empty' : ''}${className ? ` ${className}` : ''}`}
     >
-      <div className="pactor-chat-messages" ref={containerRef}>
-        {isEmpty ? (
-          <div className="pactor-chat-view__empty-stack">
-            <EmptyState
-              greeting={greeting}
-              subtitle={subtitle}
-              suggestions={suggestions}
-              onSuggestionClick={handleSend}
-            />
-            {composerDock}
-          </div>
-        ) : (
-          messages.map((message) => (
-            <MessageBubble
-              key={message.id}
-              message={message}
-              agent={agent}
-              runtime={runtime}
-              scope={scope}
-              showRegenerate={message.id === regenerableMessageId}
-              onRegenerate={transport ? handleRegenerate : undefined}
-              onRetry={transport ? handleRegenerate : undefined}
-              onEditResend={(text) => handleEditResend(message.id, text)}
-              messageActions={messageActions}
-              callService={callService}
-              onMessageAction={onMessageAction}
-              onQuestionAnswer={
-                onQuestionAnswer
-                  ? (answer, part) =>
-                      onQuestionAnswer({
-                        messageId: message.id,
-                        partId: part.id,
-                        answer,
-                      })
-                  : undefined
-              }
-              onQuestionDelegate={
-                onQuestionDelegate
-                  ? (part) =>
-                      onQuestionDelegate({
-                        messageId: message.id,
-                        partId: part.id,
-                      })
-                  : undefined
-              }
-              onQuestionUndo={
-                onQuestionUndo
-                  ? (part) =>
-                      onQuestionUndo({
-                        messageId: message.id,
-                        partId: part.id,
-                      })
-                  : undefined
-              }
-            />
-          ))
-        )}
+      <div className="pactor-chat-messages-shell">
+        <div className="pactor-chat-messages" ref={containerRef}>
+          {isEmpty ? (
+            <div className="pactor-chat-view__empty-stack">
+              <EmptyState
+                greeting={greeting}
+                subtitle={subtitle}
+                suggestions={suggestions}
+                onSuggestionClick={handleSend}
+              />
+              {composerDock}
+            </div>
+          ) : (
+            messages.map((message) => (
+              <MessageBubble
+                key={message.id}
+                message={message}
+                agent={agent}
+                runtime={runtime}
+                scope={scope}
+                showRegenerate={message.id === regenerableMessageId}
+                onRegenerate={transport ? handleRegenerate : undefined}
+                onRetry={transport ? handleRegenerate : undefined}
+                onEditResend={(text) => handleEditResend(message.id, text)}
+                messageActions={messageActions}
+                callService={callService}
+                onMessageAction={onMessageAction}
+                onQuestionAnswer={
+                  onQuestionAnswer
+                    ? (answer, part) =>
+                        onQuestionAnswer({
+                          messageId: message.id,
+                          partId: part.id,
+                          answer,
+                        })
+                    : undefined
+                }
+                onQuestionDelegate={
+                  onQuestionDelegate
+                    ? (part) =>
+                        onQuestionDelegate({
+                          messageId: message.id,
+                          partId: part.id,
+                        })
+                    : undefined
+                }
+                onQuestionUndo={
+                  onQuestionUndo
+                    ? (part) =>
+                        onQuestionUndo({
+                          messageId: message.id,
+                          partId: part.id,
+                        })
+                    : undefined
+                }
+              />
+            ))
+          )}
+        </div>
         {!isFollowing && (
           <button
             type="button"

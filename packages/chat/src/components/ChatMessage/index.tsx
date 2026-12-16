@@ -1,4 +1,5 @@
-import { useI18n } from '@pactor-app/runtime';
+import { useI18n, useRendererOptional } from '@pactor-app/runtime';
+import type { DslNode } from '@pactor-app/core';
 import type { CSSProperties } from 'react';
 
 import { cn } from '../../lib/utils.js';
@@ -21,6 +22,8 @@ export type ChatMessagePart =
   | { type: 'status'; text: string }
   /** 产物计数段：展示「已生成 n 个产物」，提供 onOpenArtifacts 时可点击（打开产物栏） */
   | { type: 'artifacts'; count: number }
+  /** 内联 DSL 段：经宿主渲染器渲染（可用任意已注册组件，如审批卡片） */
+  | { type: 'dsl'; schema: DslNode }
   | { type: 'error'; message: string };
 
 /** 消息状态（对齐 chat 消息状态机） */
@@ -75,6 +78,8 @@ function PartView({
   onOpenArtifacts?: () => void;
 }) {
   const { t } = useI18n();
+  // 组件可被独立使用（非 DSL 渲染）：无 Renderer 时 dsl 段降级不渲染
+  const renderer = useRendererOptional();
   // system 消息（参考 @pactor-app/chat MessageBubble）：居中弱提示——
   // 无气泡、无底色，仅 12px 浅色文字居中
   if (role === 'system' && (part.type === 'text' || part.type === 'markdown')) {
@@ -151,6 +156,12 @@ function PartView({
           {part.message}
         </div>
       );
+    case 'dsl':
+      return renderer ? (
+        <div data-slot="chat-message-dsl" className="w-full min-w-0">
+          {renderer.renderChildren([part.schema])}
+        </div>
+      ) : null;
     default:
       return null;
   }
@@ -173,7 +184,7 @@ const ACTION_ICON_BY_NAME: Record<string, string> = {
  * user 右侧气泡；assistant 左侧通栏（Sender + 有序 parts）；system
  * 居中弱提示（无气泡、12px 浅色文字，参考 @pactor-app/chat
  * MessageBubble 的 system 约定）。parts 渲染（text / markdown /
- * thinking / tool-call / tool-result / status / error）+ streaming 光标 +
+ * thinking / tool-call / tool-result / status / dsl / error）+ streaming 光标 +
  * 操作行（onAction 传出 name）。props 驱动，不感知会话 store；
  * dsl / artifact 段与完整会话能力由 @pactor-app/chat 产品层承接。
  */

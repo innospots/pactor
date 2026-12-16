@@ -45,6 +45,14 @@ export function useRenderer(): RendererContextValue {
 }
 
 /**
+ * useRenderer 的可选变体：不在 <DslRenderer> 内时返回 null——
+ * 供可被独立使用（非 DSL 渲染）的组件对 DSL 槽位做降级处理
+ */
+export function useRendererOptional(): RendererContextValue | null {
+  return useContext(RendererReactContext);
+}
+
+/**
  * 订阅 StateStore（决策 D5）。`path` 为点路径；缺省返回整个 state。
  * 基于 `useSyncExternalStore`，state 变化时组件重渲染。
  */

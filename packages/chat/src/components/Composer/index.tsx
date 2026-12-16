@@ -1,6 +1,7 @@
 import type { DslNode } from '@pactor-app/core';
 import {
   isValidElement,
+  useEffect,
   useRef,
   useState,
   type ChangeEvent,
@@ -236,6 +237,16 @@ export interface ComposerProps {
    * 渲染 '+' 钮，点击经本回调传出锚点 rect，不再打开内建候选弹层
    */
   onPlusMenu?: (anchorRect: DOMRect) => void;
+  /**
+   * 语音输入（语音转文字）：true 时工具栏右端渲染麦克风钮（模型 chip 之前），
+   * 点击开始 / 停止听写；识别文本实时追加到输入区（经 onChange 传出）。
+   * 基于 Web Speech API，浏览器不支持时不渲染按钮
+   */
+  voice?: boolean;
+  /** 语音识别语言（BCP-47，缺省 zh-CN） */
+  voiceLang?: string;
+  /** 语音听写状态变化事件（开始 / 停止） */
+  onVoiceListeningChange?: (listening: boolean) => void;
   /** 工具栏左端槽（渲染在内建 '+' / 附件钮之前；DslNode 或 React 元素） */
   toolbarStart?: DslNode | ReactNode;
   /** 工具栏右端槽（渲染在模型选择 chip 之后、发送钮之前；DslNode 或 React 元素） */
@@ -287,6 +298,37 @@ let queueSeq = 0;
 function createQueueItem(text: string): ComposerQueueItem {
   queueSeq += 1;
   return { id: `queue-${Date.now()}-${queueSeq}`, text };
+}
+
+/** Web Speech API 最小类型（TS DOM lib 未内置 SpeechRecognition） */
+interface SpeechRecognitionResultEntry {
+  isFinal: boolean;
+  0: { transcript: string };
+}
+
+interface SpeechRecognitionEventLike {
+  resultIndex: number;
+  results: ArrayLike<SpeechRecognitionResultEntry>;
+}
+
+interface SpeechRecognitionLike {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onend: (() => void) | null;
+  onerror: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
+function resolveSpeechRecognition(): SpeechRecognitionCtor | null {
+  if (typeof window === 'undefined') return null;
+  const w = window as unknown as Record<string, unknown>;
+  const ctor = w['SpeechRecognition'] ?? w['webkitSpeechRecognition'];
+  return typeof ctor === 'function' ? (ctor as SpeechRecognitionCtor) : null;
 }
 
 /**
@@ -352,6 +394,9 @@ export function Composer({
   onContextItemsChange,
   onMentionTrigger,
   onPlusMenu,
+  voice = false,
+  voiceLang,
+  onVoiceListeningChange,
   toolbarStart,
   toolbarEnd,
   hideToolbar = false,
@@ -488,6 +533,63 @@ export function Composer({
     }
   };
 
+  // 语音转文字：听写中文本 = 起始文本 + 已确认片段 + 临时片段（实时上屏）
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const [listening, setListening] = useState(false);
+  const voiceBaseRef = useRef('');
+  const voiceFinalRef = useRef('');
+  const voiceCtor = voice ? resolveSpeechRecognition() : null;
+
+  const stopVoice = (): void => {
+    recognitionRef.current?.stop();
+  };
+
+  // 卸载时停止听写（释放麦克风）
+  useEffect(
+    () => () => {
+      recognitionRef.current?.stop();
+    },
+    [],
+  );
+
+  const toggleVoice = (): void => {
+    if (listening) {
+      stopVoice();
+      return;
+    }
+    if (!voiceCtor) return;
+    const recognition = new voiceCtor();
+    recognition.lang = voiceLang ?? 'zh-CN';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    voiceBaseRef.current = text.trim() === '' ? '' : `${text.trimEnd()} `;
+    voiceFinalRef.current = '';
+    recognition.onresult = (event) => {
+      let interim = '';
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        const entry = event.results[i]!;
+        if (entry.isFinal) {
+          voiceFinalRef.current += entry[0].transcript;
+        } else {
+          interim += entry[0].transcript;
+        }
+      }
+      handleChange(voiceBaseRef.current + voiceFinalRef.current + interim);
+    };
+    recognition.onerror = () => {
+      recognition.stop();
+    };
+    recognition.onend = () => {
+      recognitionRef.current = null;
+      setListening(false);
+      onVoiceListeningChange?.(false);
+    };
+    recognitionRef.current = recognition;
+    recognition.start();
+    setListening(true);
+    onVoiceListeningChange?.(true);
+  };
+
   const enqueue = (submitted: string): void => {
     const next = [...queueItems, createQueueItem(submitted.trim())];
     if (queue === undefined) {
@@ -503,6 +605,8 @@ export function Composer({
   };
 
   const handleSubmit = (submitted: string): void => {
+    // 发送时停止听写（释放麦克风，避免识别文本继续追加）
+    stopVoice();
     // streaming 且启用排队：Enter 入队而非发送（宿主在运行结束后发下一条）
     if (streaming && queueEnabled && submitted.trim() !== '') {
       enqueue(submitted);
@@ -725,24 +829,113 @@ export function Composer({
       </>
     ) : undefined;
 
-  const builtinToolbarEnd = modelEnabled ? (
+  const voiceButton = voiceCtor ? (
     <button
       type="button"
-      aria-label={t('pactor.chat.composer.selectModel')}
-      title={t('pactor.chat.composer.selectModel')}
-      className="flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
-      onClick={() => {
-        if (!modelOpen) {
-          setModelQuery('');
-        }
-        setModelOpen((prev) => !prev);
-        setPlusOpen(false);
-      }}
+      data-slot="composer-voice"
+      data-listening={listening || undefined}
+      aria-label={t(
+        listening
+          ? 'pactor.chat.composer.voiceStop'
+          : 'pactor.chat.composer.voiceInput',
+      )}
+      title={t(
+        listening
+          ? 'pactor.chat.composer.voiceStop'
+          : 'pactor.chat.composer.voiceInput',
+      )}
+      aria-pressed={listening}
+      className={cn(
+        toolButtonClass,
+        listening && 'animate-pulse bg-destructive/10 text-destructive',
+      )}
+      onClick={toggleVoice}
     >
-      {currentModel?.label}
-      <Icon name="chevrons-up-down" size={12} />
+      <Icon name={listening ? 'square' : 'mic'} size="sm" />
     </button>
   ) : undefined;
+
+  // 模型弹层锚定在 chip 上（向上打开、右缘对齐触发器）；样式对齐主流
+  // 模型选择器：圆角面板 + 图标 / 名称 / 描述三要素选项，选中项右侧打勾
+  const builtinToolbarEnd =
+    modelEnabled || voiceButton ? (
+      <>
+        {voiceButton}
+        {modelEnabled ? (
+          <span className="relative">
+            <button
+              type="button"
+              aria-label={t('pactor.chat.composer.selectModel')}
+              title={t('pactor.chat.composer.selectModel')}
+              aria-expanded={modelOpen}
+              className="flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+              onClick={() => {
+                if (!modelOpen) {
+                  setModelQuery('');
+                }
+                setModelOpen((prev) => !prev);
+                setPlusOpen(false);
+              }}
+            >
+              {currentModel?.label}
+              <Icon name="chevrons-up-down" size={12} />
+            </button>
+            {modelOpen ? (
+              <div
+                data-slot="composer-model-popover"
+                className={cn(
+                  'absolute right-0 bottom-full z-50 mb-2 max-h-80 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg',
+                  modelExtended ? 'w-80' : 'w-60',
+                )}
+              >
+                {modelExtended ? (
+                  <input
+                    type="search"
+                    data-slot="composer-model-search"
+                    aria-label={t('pactor.chat.modelPicker.search')}
+                    placeholder={t('pactor.chat.modelPicker.search')}
+                    value={modelQuery}
+                    autoFocus
+                    className="mb-1 w-full rounded-md border border-border bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                    onChange={(event) => setModelQuery(event.target.value)}
+                  />
+                ) : null}
+                <div
+                  role="listbox"
+                  aria-label={t('pactor.chat.composer.selectModel')}
+                >
+                  {visibleModels.length === 0 ? (
+                    <div
+                      data-slot="composer-model-empty"
+                      className="px-2 py-3 text-center text-xs text-muted-foreground"
+                    >
+                      {t('pactor.chat.modelPicker.empty')}
+                    </div>
+                  ) : modelGrouped ? (
+                    modelGroups.map((group) => (
+                      <div
+                        key={group.provider ?? '__default__'}
+                        data-slot="composer-model-group"
+                        data-provider={group.provider}
+                      >
+                        {group.provider !== undefined ? (
+                          <div className="px-2.5 py-1 text-xs text-muted-foreground">
+                            {group.provider}
+                          </div>
+                        ) : null}
+                        {group.options.map(renderModelOption)}
+                      </div>
+                    ))
+                  ) : (
+                    visibleModels.map(renderModelOption)
+                  )}
+                </div>
+              </div>
+            ) : null}
+          </span>
+        ) : null}
+      </>
+    ) : undefined;
 
   const hasToolbarStart =
     (toolbarStart !== undefined && toolbarStart !== null) ||
@@ -784,8 +977,9 @@ export function Composer({
     }
   };
 
-  // 模型选项：基础字段只渲染 label + 选中标记；扩展元数据按需追加
-  const renderModelOption = (option: ComposerModelOption) => {
+  // 模型选项：图标（可选）+ 名称 / 描述两行文列 + 选中右勾；扩展元数据按需追加
+  // （函数声明提升：builtinToolbarEnd 的弹层在本声明之前求值）
+  function renderModelOption(option: ComposerModelOption) {
     const selected = option.value === currentModel?.value;
     return (
       <button
@@ -795,15 +989,22 @@ export function Composer({
         data-slot="composer-model-option"
         data-value={option.value}
         aria-selected={selected}
-        className={popoverItemClass}
+        className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-accent"
         onClick={() => {
           onModelChange?.(option.value);
           closePopovers();
         }}
       >
+        {option.icon ? (
+          <Icon
+            name={option.icon}
+            size={18}
+            className="shrink-0 text-muted-foreground"
+          />
+        ) : null}
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
-            <span className="truncate">{option.label}</span>
+            <span className="truncate font-medium">{option.label}</span>
             {option.recommended ? (
               <span
                 data-slot="composer-model-recommended"
@@ -842,10 +1043,10 @@ export function Composer({
             </span>
           ) : null}
         </span>
-        {selected ? <Icon name="check" size={14} /> : null}
+        {selected ? <Icon name="check" size={14} className="shrink-0" /> : null}
       </button>
     );
-  };
+  }
 
   const activePopover = plusOpen ? 'plus' : modelOpen ? 'model' : null;
   const commandOpen =
@@ -1050,58 +1251,9 @@ export function Composer({
       ) : null}
       {activePopover !== null ? (
         <>
-          {/* 点击弹层外部关闭 */}
+          {/* 点击弹层外部关闭（模型弹层面板锚定在工具栏 chip 上，此处仅遮罩） */}
           <div className="fixed inset-0 z-40" onClick={closePopovers} />
-          {activePopover === 'model' ? (
-            <div
-              data-slot="composer-model-popover"
-              className={cn(
-                popoverPanelClass,
-                'right-0 left-auto',
-                modelExtended ? 'w-64' : 'w-48',
-              )}
-            >
-              {modelExtended ? (
-                <input
-                  type="search"
-                  data-slot="composer-model-search"
-                  aria-label={t('pactor.chat.modelPicker.search')}
-                  placeholder={t('pactor.chat.modelPicker.search')}
-                  value={modelQuery}
-                  autoFocus
-                  className="mb-1 w-full rounded-sm border border-border bg-transparent px-2 py-1 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                  onChange={(event) => setModelQuery(event.target.value)}
-                />
-              ) : null}
-              <div role="listbox" aria-label={t('pactor.chat.composer.selectModel')}>
-                {visibleModels.length === 0 ? (
-                  <div
-                    data-slot="composer-model-empty"
-                    className="px-2 py-3 text-center text-xs text-muted-foreground"
-                  >
-                    {t('pactor.chat.modelPicker.empty')}
-                  </div>
-                ) : modelGrouped ? (
-                  modelGroups.map((group) => (
-                    <div
-                      key={group.provider ?? '__default__'}
-                      data-slot="composer-model-group"
-                      data-provider={group.provider}
-                    >
-                      {group.provider !== undefined ? (
-                        <div className="px-2 py-1 text-xs text-muted-foreground">
-                          {group.provider}
-                        </div>
-                      ) : null}
-                      {group.options.map(renderModelOption)}
-                    </div>
-                  ))
-                ) : (
-                  visibleModels.map(renderModelOption)
-                )}
-              </div>
-            </div>
-          ) : (
+          {activePopover === 'plus' ? (
             <div data-slot="composer-context-popover" className={popoverPanelClass} role="listbox">
               {plusSources.map((source) =>
                 source.items.length === 0 ? null : (
@@ -1122,7 +1274,7 @@ export function Composer({
                 ),
               )}
             </div>
-          )}
+          ) : null}
         </>
       ) : null}
     </div>

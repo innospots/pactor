@@ -333,6 +333,8 @@ export const zhCN = {
   'pactor.chat.composer.addContext': '添加上下文',
   'pactor.chat.composer.addAttachment': '添加附件',
   'pactor.chat.composer.selectModel': '选择模型',
+  'pactor.chat.composer.voiceInput': '语音输入',
+  'pactor.chat.composer.voiceStop': '停止语音输入',
   'pactor.chat.composer.placeholder': '输入消息，Enter 发送，Shift+Enter 换行',
   'pactor.chat.composer.removeAttachment': '移除附件',
   'pactor.chat.composer.removeContext': '移除上下文 {{label}}',

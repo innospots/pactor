@@ -320,7 +320,7 @@ describe('MessageList 会话流增强', () => {
       />,
     );
     expectCommonProps(
-      container.querySelector('[data-slot=message-list]'),
+      container.querySelector('[data-slot=message-list-shell]'),
     );
     expect(
       container.querySelector('[data-slot=message-list-date]'),

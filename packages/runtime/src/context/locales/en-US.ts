@@ -339,6 +339,8 @@ export const enUS = {
   'pactor.chat.composer.addContext': 'Add context',
   'pactor.chat.composer.addAttachment': 'Add attachment',
   'pactor.chat.composer.selectModel': 'Select model',
+  'pactor.chat.composer.voiceInput': 'Voice input',
+  'pactor.chat.composer.voiceStop': 'Stop voice input',
   'pactor.chat.composer.placeholder':
     'Type a message. Enter to send, Shift+Enter for a new line',
   'pactor.chat.composer.removeAttachment': 'Remove attachment',

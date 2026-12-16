@@ -24,6 +24,11 @@ export interface MessageListProps {
    */
   autoScroll?: boolean;
   /**
+   * 强制钉底信号：值变化时恢复跟随并立即滚到底部（如发送新提问、
+   * 审批卡片展示等需要用户立即看到的内容），释放跟随状态下也生效
+   */
+  scrollSignal?: number | string;
+  /**
    * 同侧消息分组窗口（毫秒）：窗口内连续同角色消息视为一组，仅组首展示
    * 发送方行；缺省 5 分钟，0 关闭分组
    */
@@ -75,6 +80,7 @@ function startOfLocalDay(ts: number): number {
 export function MessageList({
   messages = [],
   autoScroll = true,
+  scrollSignal,
   groupWindowMs = DEFAULT_GROUP_WINDOW_MS,
   showDateDividers = false,
   unreadFrom,
@@ -104,6 +110,7 @@ export function MessageList({
       messageCount: messages.length,
       lastContentLength,
       isStreaming: isBusy,
+      scrollSignal,
     });
 
   const formatDate = (ts: number): string => {
@@ -173,73 +180,75 @@ export function MessageList({
 
   return (
     <div
-      ref={autoScroll ? containerRef : undefined}
-      data-slot="message-list"
-      role="log"
-      aria-label={ariaLabel ?? t('pactor.chat.messageList.label')}
-      aria-busy={isBusy || undefined}
-      tabIndex={0}
-      className={cn(
-        'flex w-full flex-col gap-4 overflow-y-auto [overflow-anchor:none]',
-        className,
-      )}
+      data-slot="message-list-shell"
+      className={cn('relative flex min-h-0 w-full flex-col', className)}
       style={style}
     >
-      {rows.map((row) => {
-        if (row.kind === 'date') {
+      <div
+        ref={autoScroll ? containerRef : undefined}
+        data-slot="message-list"
+        role="log"
+        aria-label={ariaLabel ?? t('pactor.chat.messageList.label')}
+        aria-busy={isBusy || undefined}
+        tabIndex={0}
+        className="flex min-h-0 w-full flex-1 flex-col gap-4 overflow-y-auto [overflow-anchor:none]"
+      >
+        {rows.map((row) => {
+          if (row.kind === 'date') {
+            return (
+              <div
+                key={row.key}
+                data-slot="message-list-date"
+                role="separator"
+                className="flex items-center gap-2 py-1 text-xs text-muted-foreground"
+              >
+                <span className="h-px flex-1 bg-border" />
+                <span className="shrink-0">{row.label}</span>
+                <span className="h-px flex-1 bg-border" />
+              </div>
+            );
+          }
+          if (row.kind === 'unread') {
+            return (
+              <div
+                key={row.key}
+                data-slot="message-list-unread"
+                role="separator"
+                className="flex items-center gap-2 text-xs font-medium text-primary"
+              >
+                <span className="h-px flex-1 bg-primary/40" />
+                <span className="shrink-0">
+                  {t('pactor.chat.messageList.unread')}
+                </span>
+                <span className="h-px flex-1 bg-primary/40" />
+              </div>
+            );
+          }
+          const { message, groupStart } = row;
           return (
-            <div
-              key={row.key}
-              data-slot="message-list-date"
-              role="separator"
-              className="flex items-center gap-2 py-1 text-xs text-muted-foreground"
-            >
-              <span className="h-px flex-1 bg-border" />
-              <span className="shrink-0">{row.label}</span>
-              <span className="h-px flex-1 bg-border" />
-            </div>
+            <Fragment key={row.key}>
+              <div
+                data-slot="message-list-group"
+                data-group-start={groupStart || undefined}
+                style={{ display: 'contents' }}
+              >
+                <ChatMessage
+                  {...message}
+                  showSender={Boolean(message.showSender) && groupStart}
+                  onAction={(action) =>
+                    onAction?.({ id: message.id, action })
+                  }
+                  onOpenArtifacts={
+                    onOpenArtifacts
+                      ? () => onOpenArtifacts({ id: message.id })
+                      : undefined
+                  }
+                />
+              </div>
+            </Fragment>
           );
-        }
-        if (row.kind === 'unread') {
-          return (
-            <div
-              key={row.key}
-              data-slot="message-list-unread"
-              role="separator"
-              className="flex items-center gap-2 text-xs font-medium text-primary"
-            >
-              <span className="h-px flex-1 bg-primary/40" />
-              <span className="shrink-0">
-                {t('pactor.chat.messageList.unread')}
-              </span>
-              <span className="h-px flex-1 bg-primary/40" />
-            </div>
-          );
-        }
-        const { message, groupStart } = row;
-        return (
-          <Fragment key={row.key}>
-            <div
-              data-slot="message-list-group"
-              data-group-start={groupStart || undefined}
-              style={{ display: 'contents' }}
-            >
-              <ChatMessage
-                {...message}
-                showSender={Boolean(message.showSender) && groupStart}
-                onAction={(action) =>
-                  onAction?.({ id: message.id, action })
-                }
-                onOpenArtifacts={
-                  onOpenArtifacts
-                    ? () => onOpenArtifacts({ id: message.id })
-                    : undefined
-                }
-              />
-            </div>
-          </Fragment>
-        );
-      })}
+        })}
+      </div>
       {autoScroll && !isFollowing ? (
         <button
           type="button"

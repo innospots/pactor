@@ -59,6 +59,7 @@ export type {
 export {
   useDataSource,
   useRenderer,
+  useRendererOptional,
   useRuntimeState,
 } from './renderer/renderer-context.js';
 export type { RendererContextValue } from './renderer/renderer-context.js';

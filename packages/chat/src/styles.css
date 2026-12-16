@@ -840,6 +840,15 @@
 /* 消息滚动区：overflow-anchor none 配合 useChatAutoScroll（防浏览器
    滚动锚定与贴底跟随互相拉扯）；上下 mask 渐隐 + 6px 细滚动条；
    顶部留 24px 内边距（与 mask 渐隐带同宽，首条消息不贴顶） */
+/* 消息区外壳：定位上下文（「回到底部」浮层锚点），弹性尺寸与原 messages 一致 */
+.pactor-chat-messages-shell {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .pactor-chat-messages {
   position: relative;
   flex: 1;
@@ -1104,11 +1113,14 @@
   transform: scale(0.92);
 }
 
-/* "回到底部"浮动按钮（bottom 避开滚动区底部 mask 渐隐带） */
+/* "回到底部"浮动按钮（bottom 避开滚动区底部 mask 渐隐带）；
+   绝对定位浮层：不占滚动流内空间，显隐不改变 scrollHeight，避免钉底抖动 */
 .pactor-chat-scroll-bottom {
-  position: sticky;
+  position: absolute;
   bottom: 28px;
-  align-self: center;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
   display: inline-flex;
   align-items: center;
   gap: 6px;

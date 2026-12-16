@@ -61,6 +61,8 @@ export interface ConversationListProps {
   activeId?: string;
   /** 是否展示搜索框（按 title / description 过滤），默认 false */
   searchable?: boolean;
+  /** 受控过滤词（外部搜索框场景）：提供时替代内置 keyword 按 title / description 过滤 */
+  query?: string;
   /**
    * 日期分组（置顶 / 今天 / 昨天 / 过去 7 天 / 更早 / 已归档），
    * 缺省 false（保持现有平铺顺序）
@@ -178,6 +180,7 @@ export function ConversationList({
   items = [],
   activeId,
   searchable,
+  query,
   groupByDate = false,
   onSelect,
   onDelete,
@@ -276,16 +279,16 @@ export function ConversationList({
   };
 
   const filtered = useMemo(() => {
-    const query = keyword.trim().toLowerCase();
+    const effectiveQuery = (query ?? keyword).trim().toLowerCase();
     return items.filter((item) => {
       if (hiddenIds.includes(item.id)) return false;
-      if (!query) return true;
+      if (!effectiveQuery) return true;
       return (
-        item.title.toLowerCase().includes(query) ||
-        (item.description ?? '').toLowerCase().includes(query)
+        item.title.toLowerCase().includes(effectiveQuery) ||
+        (item.description ?? '').toLowerCase().includes(effectiveQuery)
       );
     });
-  }, [items, keyword, hiddenIds]);
+  }, [items, keyword, query, hiddenIds]);
 
   const groups = useMemo(() => {
     if (!groupByDate) {
@@ -448,11 +451,11 @@ export function ConversationList({
       data-slot="conversation-list"
       role="list"
       aria-label={t('pactor.chat.conversation.listLabel')}
-      className={cn('flex w-full flex-col gap-1', className)}
+      className={cn('flex min-h-0 w-full flex-col gap-1', className)}
       style={style}
     >
       {searchable ? (
-        <div className="relative mb-1">
+        <div className="sticky top-0 z-10 bg-background pb-1">
           <span className="absolute top-1/2 left-2 -translate-y-1/2 text-muted-foreground">
             <Icon name="search" size="sm" />
           </span>

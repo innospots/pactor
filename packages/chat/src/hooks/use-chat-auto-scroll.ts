@@ -23,6 +23,8 @@ export interface UseChatAutoScrollOptions {
   lastContentLength: number;
   /** 是否处于流式中（仅流式中才需要高频跟随） */
   isStreaming: boolean;
+  /** 强制钉底信号：值变化时恢复跟随并立即滚到底部（如发送新提问、审批卡片展示） */
+  scrollSignal?: number | string;
 }
 
 export interface UseChatAutoScrollResult {
@@ -44,6 +46,7 @@ export function useChatAutoScroll({
   messageCount,
   lastContentLength,
   isStreaming,
+  scrollSignal,
 }: UseChatAutoScrollOptions): UseChatAutoScrollResult {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const followRef = useRef(true);
@@ -65,6 +68,21 @@ export function useChatAutoScroll({
       setNewMessageCount(0);
     }
   };
+
+  // 强制钉底信号：值变化时恢复跟随并立即滚到底（先于跟随钉底 effect 执行，
+  // 保证同一渲染批次内的消息增长也能被钉底捕获）
+  const lastSignalRef = useRef(scrollSignal);
+  useLayoutEffect(() => {
+    const changed =
+      scrollSignal !== undefined && scrollSignal !== lastSignalRef.current;
+    lastSignalRef.current = scrollSignal;
+    if (!changed) return;
+    const container = containerRef.current;
+    if (container) {
+      container.scrollTop = container.scrollHeight;
+    }
+    setFollow(true);
+  }, [scrollSignal]);
 
   // 跟随时钉底：依赖消息数量与末条长度（流式增长）；释放期间累计新消息
   useLayoutEffect(() => {

@@ -356,6 +356,48 @@ describe('ChatMessage', () => {
     expect(retry.querySelector('[data-slot=icon]')).not.toBeNull();
   });
 
+  it('dsl 段：经宿主注册表渲染内联组件，事件触发动作', async () => {
+    const Probe = ({
+      text,
+      onFire,
+    }: {
+      text?: string;
+      onFire?: (value: string) => void;
+    }) => (
+      <button type="button" onClick={() => onFire?.('fired')}>
+        {text}
+      </button>
+    );
+    const registry = createComponentRegistry();
+    registry.register('ProbeCard', Probe);
+    const { context } = renderDslWith(
+      registry,
+      {
+        type: 'ChatMessage',
+        props: {
+          role: 'assistant',
+          parts: [
+            {
+              type: 'dsl',
+              schema: {
+                type: 'ProbeCard',
+                props: { text: '审批卡片' },
+                events: {
+                  onFire: { action: 'setState', params: { last: '${event}' } },
+                },
+              },
+            },
+          ],
+        },
+      },
+    );
+
+    const button = screen.getByRole('button', { name: '审批卡片' });
+    expect(button.closest('[data-slot=chat-message-dsl]')).toBeTruthy();
+    fireEvent.click(button);
+    await expectEventState(context, 'last', 'fired');
+  });
+
   it('streaming 态渲染光标；操作经 onAction 传出 name', async () => {
     const { context } = renderDsl({
       type: 'ChatMessage',
@@ -462,7 +504,7 @@ describe('MessageList', () => {
 
   it('通用 props', () => {
     const { container } = renderDsl({ type: 'MessageList', props: { messages: [], ...COMMON_PROPS } });
-    expectCommonProps(container.querySelector('[data-slot=message-list]'));
+    expectCommonProps(container.querySelector('[data-slot=message-list-shell]'));
   });
 });
 

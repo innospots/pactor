@@ -165,6 +165,8 @@ export interface ChatModelOption {
   label: string;
   /** 次要说明（如「均衡 / 快速」） */
   description?: string;
+  /** 图标名（Icon 白名单，弹层选项左侧展示，如服务商徽标） */
+  icon?: string;
   /** 服务商（同一服务商的模型在弹层内分组展示） */
   provider?: string;
   /** 上下文窗口（tokens，弹层内作次要信息展示） */
