@@ -121,7 +121,7 @@ export type {
 export { MessageList } from './MessageList/index.js';
 export type { MessageListItem, MessageListProps } from './MessageList/index.js';
 export { Prompt } from './Prompt/index.js';
-export type { PromptProps } from './Prompt/index.js';
+export type { PromptAppBadge, PromptCategory, PromptProps } from './Prompt/index.js';
 export { ResponseFeedback } from './ResponseFeedback/index.js';
 export type {
   FeedbackRating,

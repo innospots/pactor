@@ -105,22 +105,15 @@ function ArtifactKindIcon({ artifact }: { artifact: ChatPageArtifact }) {
 /** 目录列表视图：目录（可折叠）+ 产物行（kind 图标 + 名称），点击经 onSelect 传出产物 id */
 function ArtifactListView({
   nodes,
-  activeId,
   onSelect,
 }: {
   nodes: ArtifactTreeNode[];
-  activeId?: string;
   onSelect?: (id: string) => void;
 }) {
   return (
     <ul data-slot="artifact-panel-list" className="flex flex-col gap-0.5">
       {nodes.map((node) => (
-        <ArtifactTreeRow
-          key={node.path}
-          node={node}
-          activeId={activeId}
-          onSelect={onSelect}
-        />
+        <ArtifactTreeRow key={node.path} node={node} onSelect={onSelect} />
       ))}
     </ul>
   );
@@ -128,11 +121,9 @@ function ArtifactListView({
 
 function ArtifactTreeRow({
   node,
-  activeId,
   onSelect,
 }: {
   node: ArtifactTreeNode;
-  activeId?: string;
   onSelect?: (id: string) => void;
 }) {
   const [open, setOpen] = useState(true);
@@ -142,8 +133,7 @@ function ArtifactTreeRow({
         <button
           type="button"
           data-slot="artifact-panel-list-item"
-          data-active={node.artifact.id === activeId}
-          className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent data-[active=true]:bg-accent"
+          className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
           onClick={() => onSelect?.(node.artifact!.id)}
         >
           <ArtifactKindIcon artifact={node.artifact} />
@@ -176,11 +166,7 @@ function ArtifactTreeRow({
       </button>
       {open && (
         <div className="pl-4">
-          <ArtifactListView
-            nodes={node.children}
-            activeId={activeId}
-            onSelect={onSelect}
-          />
+          <ArtifactListView nodes={node.children} onSelect={onSelect} />
         </div>
       )}
     </li>
@@ -515,8 +501,12 @@ export function ArtifactPanel({
         {view === "list" && artifacts !== undefined ? (
           <ArtifactListView
             nodes={buildArtifactTree(artifacts)}
-            activeId={activeId}
-            onSelect={onSelectArtifact}
+            onSelect={(id) => {
+              onSelectArtifact?.(id);
+              // 点击任意产物都打开内容视图：激活项未变时 activeId
+              // effect 不会触发，需显式切回（如重复点击当前产物）
+              switchView("content");
+            }}
           />
         ) : inspector !== undefined && inspector !== null ? (
           inspector

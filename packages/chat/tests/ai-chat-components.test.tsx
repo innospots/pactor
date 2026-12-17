@@ -196,6 +196,29 @@ describe('Prompt / Welcome', () => {
     await expectEventState(context, 'task', '生成月报');
   });
 
+  it('Prompt：起始卡形态（分类标签 + 应用徽标），点击传出 value', async () => {
+    const { container, context } = renderDsl({
+      type: 'Prompt',
+      props: {
+        title: '回复 Priya 的发布邮件',
+        description: '从她的 Gmail 线程确认新日期',
+        category: { label: 'Write', icon: 'pen-line', color: '#7c3aed' },
+        app: { name: 'Gmail', icon: 'mail' },
+      },
+      events: { onSelect: { action: 'setState', params: { task: '${event}' } } },
+    });
+
+    const category = container.querySelector('[data-slot=prompt-category]')!;
+    expect(category.textContent).toContain('Write');
+    expect(category.getAttribute('style')).toContain('rgb(124, 58, 237)');
+    expect(
+      container.querySelector('[data-slot=prompt-app]')?.textContent,
+    ).toContain('Gmail');
+
+    fireEvent.click(screen.getByText('回复 Priya 的发布邮件'));
+    await expectEventState(context, 'task', '回复 Priya 的发布邮件');
+  });
+
   it('Welcome：默认标题 + prompts 栅格，选择经 onSelect 传出', async () => {
     const { context } = renderDsl({
       type: 'Welcome',

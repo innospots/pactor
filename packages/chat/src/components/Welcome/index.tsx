@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react';
 import { cn } from '../../lib/utils.js';
 import { Icon } from '@pactor-app/ui/components';
 import { Prompt } from '../Prompt/index.js';
+import type { PromptAppBadge, PromptCategory } from '../Prompt/index.js';
 
 /** 起始任务项（value 缺省取 title） */
 export interface WelcomePromptItem {
@@ -11,6 +12,10 @@ export interface WelcomePromptItem {
   description?: string;
   icon?: string;
   value?: string;
+  /** 顶部分类标签（起始卡形态） */
+  category?: PromptCategory;
+  /** 右上角应用徽标（起始卡形态） */
+  app?: PromptAppBadge;
 }
 
 export interface WelcomeProps {
@@ -80,6 +85,8 @@ export function Welcome({
               title={item.title}
               description={item.description}
               icon={item.icon}
+              category={item.category}
+              app={item.app}
               value={item.value}
               onSelect={onSelect}
             />
