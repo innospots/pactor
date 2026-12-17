@@ -5,7 +5,7 @@
  */
 
 /* ============================================================
- * @pactor-app/ui@1.78.0（构建产物内联，源顺序：ui → blocks → chart → chat）
+ * @pactor-app/ui@1.79.0（构建产物内联，源顺序：ui → blocks → chart → chat）
  * ============================================================ */
 /*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
 @layer properties;
@@ -1792,7 +1792,7 @@ div.pactor-markdown-editor-root.mdxeditor, div.pactor-markdown-editor-root.mdxed
 }
 
 /* ============================================================
- * @pactor-app/blocks@1.78.0（构建产物内联，源顺序：ui → blocks → chart → chat）
+ * @pactor-app/blocks@1.79.0（构建产物内联，源顺序：ui → blocks → chart → chat）
  * ============================================================ */
 /*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
 @layer properties;
@@ -2149,7 +2149,7 @@ div.pactor-markdown-editor-root.mdxeditor, div.pactor-markdown-editor-root.mdxed
 }
 
 /* ============================================================
- * @pactor-app/chart@1.78.0（构建产物内联，源顺序：ui → blocks → chart → chat）
+ * @pactor-app/chart@1.79.0（构建产物内联，源顺序：ui → blocks → chart → chat）
  * ============================================================ */
 /*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
 @layer properties;
@@ -2293,7 +2293,7 @@ div.pactor-markdown-editor-root.mdxeditor, div.pactor-markdown-editor-root.mdxed
 }
 
 /* ============================================================
- * @pactor-app/chat@1.78.0（构建产物内联，源顺序：ui → blocks → chart → chat）
+ * @pactor-app/chat@1.79.0（构建产物内联，源顺序：ui → blocks → chart → chat）
  * ============================================================ */
 /*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
 @layer properties;
@@ -3136,6 +3136,13 @@ div.pactor-markdown-editor-root.mdxeditor, div.pactor-markdown-editor-root.mdxed
   line-height: 1.6;
   text-align: center;
 }
+.pactor-chat-messages-shell {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
 .pactor-chat-messages {
   position: relative;
   flex: 1;
@@ -3325,9 +3332,11 @@ div.pactor-markdown-editor-root.mdxeditor, div.pactor-markdown-editor-root.mdxed
   transform: scale(0.92);
 }
 .pactor-chat-scroll-bottom {
-  position: sticky;
+  position: absolute;
   bottom: 28px;
-  align-self: center;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -8108,9 +8117,6 @@ button.pactor-chat-trace__header:hover, .pactor-chat-trace__entry-header:hover, 
 .left-4 {
     left: calc(var(--spacing) * 4);
   }
-.left-auto {
-    left: auto;
-  }
 .-z-10 {
     z-index: calc(10 * -1);
   }
@@ -8272,6 +8278,10 @@ button.pactor-chat-trace__header:hover, .pactor-chat-trace__entry-header:hover, 
     width: calc(var(--spacing) * 2);
     height: calc(var(--spacing) * 2);
   }
+.size-4 {
+    width: calc(var(--spacing) * 4);
+    height: calc(var(--spacing) * 4);
+  }
 .size-5 {
     width: calc(var(--spacing) * 5);
     height: calc(var(--spacing) * 5);
@@ -8328,6 +8338,9 @@ button.pactor-chat-trace__header:hover, .pactor-chat-trace__entry-header:hover, 
 .max-h-72 {
     max-height: calc(var(--spacing) * 72);
   }
+.max-h-80 {
+    max-height: calc(var(--spacing) * 80);
+  }
 .max-h-\[40\%\] {
     max-height: 40%;
   }
@@ -8358,17 +8371,20 @@ button.pactor-chat-trace__header:hover, .pactor-chat-trace__entry-header:hover, 
 .w-7 {
     width: calc(var(--spacing) * 7);
   }
-.w-48 {
-    width: calc(var(--spacing) * 48);
-  }
 .w-56 {
     width: calc(var(--spacing) * 56);
+  }
+.w-60 {
+    width: calc(var(--spacing) * 60);
   }
 .w-64 {
     width: calc(var(--spacing) * 64);
   }
 .w-72 {
     width: calc(var(--spacing) * 72);
+  }
+.w-80 {
+    width: calc(var(--spacing) * 80);
   }
 .w-\[52px\] {
     width: 52px;
@@ -8559,6 +8575,9 @@ button.pactor-chat-trace__header:hover, .pactor-chat-trace__entry-header:hover, 
 .rounded-\[1px\] {
     border-radius: 1px;
   }
+.rounded-\[4px\] {
+    border-radius: 4px;
+  }
 .rounded-\[5px\] {
     border-radius: 5px;
   }
@@ -8674,6 +8693,12 @@ button.pactor-chat-trace__header:hover, .pactor-chat-trace__entry-header:hover, 
 .bg-chart-5 {
     background-color: var(--chart-5);
   }
+.bg-destructive\/10 {
+    background-color: var(--destructive);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--destructive) 10%, transparent);
+    }
+  }
 .bg-info {
     background-color: var(--info);
   }
@@ -8778,6 +8803,9 @@ button.pactor-chat-trace__header:hover, .pactor-chat-trace__entry-header:hover, 
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in oklab, var(--warning) 15%, transparent);
     }
+  }
+.object-contain {
+    object-fit: contain;
   }
 .object-cover {
     object-fit: cover;
@@ -9040,6 +9068,10 @@ button.pactor-chat-trace__header:hover, .pactor-chat-trace__entry-header:hover, 
   }
 .opacity-75 {
     opacity: 75%;
+  }
+.shadow-lg {
+    --tw-shadow: 0 10px 15px -3px var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 4px 6px -4px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
 .shadow-md {
     --tw-shadow: 0 4px 6px -1px var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 2px 4px -2px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
@@ -9927,6 +9959,14 @@ button.pactor-chat-trace__header:hover, .pactor-chat-trace__entry-header:hover, 
         border-color: color-mix(in oklab, var(--primary) 40%, transparent);
       }
     }
+    .hover\:border-primary\/50:hover {
+      border-color: var(--primary);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:border-primary\/50:hover {
+        border-color: color-mix(in oklab, var(--primary) 50%, transparent);
+      }
+    }
     .hover\:border-primary\/60:hover {
       border-color: var(--primary);
     }
@@ -9937,6 +9977,14 @@ button.pactor-chat-trace__header:hover, .pactor-chat-trace__entry-header:hover, 
     }
     .hover\:bg-accent:hover {
       background-color: var(--accent);
+    }
+    .hover\:bg-accent\/40:hover {
+      background-color: var(--accent);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-accent\/40:hover {
+        background-color: color-mix(in oklab, var(--accent) 40%, transparent);
+      }
     }
     .hover\:bg-accent\/60:hover {
       background-color: var(--accent);
@@ -10367,9 +10415,6 @@ button.pactor-chat-trace__header:hover, .pactor-chat-trace__entry-header:hover, 
     @supports (color: color-mix(in lab, red, red)) {
       --tw-ring-color: color-mix(in oklab, var(--ring) 50%, transparent);
     }
-  }
-.data-\[active\=true\]\:bg-accent[data-active="true"] {
-    background-color: var(--accent);
   }
 .data-\[align\=end\]\:flex-row-reverse[data-align="end"] {
     flex-direction: row-reverse;

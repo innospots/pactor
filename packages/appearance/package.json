@@ -1,6 +1,6 @@
 {
   "name": "@pactor-app/appearance",
-  "version": "1.78.0",
+  "version": "1.79.0",
   "description": "Pactor appearance & navigation settings: single JSON document, presets, dependency-aware panels and a framework-agnostic save endpoint",
   "keywords": [
     "pactor",
