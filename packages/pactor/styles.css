@@ -5,7 +5,7 @@
  */
 
 /* ============================================================
- * @pactor-app/ui@1.79.0（构建产物内联，源顺序：ui → blocks → chart → chat）
+ * @pactor-app/ui@1.80.0（构建产物内联，源顺序：ui → blocks → chart → chat）
  * ============================================================ */
 /*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
 @layer properties;
@@ -528,7 +528,10 @@
 }
 .pactor-markdown-editor {
   --pactor-markdown-fg: var(--foreground, light-dark(#1f2328, #e6edf3));
+  --pactor-markdown-muted-fg: var(--muted-foreground, light-dark(#59636e, #9198a1));
   --pactor-markdown-border: var(--border, light-dark(#d1d9e0, #3d444d));
+  --pactor-markdown-muted-bg: var(--muted, light-dark(#f6f8fa, #262c36));
+  --pactor-markdown-code-bg: var(--muted, light-dark(#eff1f3, #2a3139));
   --pactor-markdown-radius: var(--radius, 6px);
   border: 1px solid var(--pactor-markdown-border);
   border-radius: var(--pactor-markdown-radius);
@@ -538,13 +541,215 @@
 .pactor-markdown-editor:focus-within {
   border-color: var(--primary, light-dark(#0969da, #4493f8));
 }
-.pactor-markdown-editor .pactor-markdown-editor-toolbar {
+.pactor-markdown-editor-modebar {
+  display: flex;
+  align-items: center;
+  padding: 4px 8px;
   border-bottom: 1px solid var(--pactor-markdown-border);
+  background: var(--pactor-markdown-muted-bg);
+}
+.pactor-markdown-editor-modeswitch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--pactor-markdown-radius);
+  background: var(--pactor-markdown-code-bg);
+}
+.pactor-markdown-editor-modebtn {
+  appearance: none;
+  margin: 0;
+  padding: 3px 12px;
+  border: 1px solid transparent;
+  border-radius: calc(var(--pactor-markdown-radius) * 0.8);
+  background: transparent;
+  color: var(--pactor-markdown-muted-fg);
+  font: inherit;
+  font-size: 12px;
+  line-height: 20px;
+  cursor: pointer;
+}
+.pactor-markdown-editor-modebtn:hover {
+  color: var(--pactor-markdown-fg);
+}
+.pactor-markdown-editor-modebtn[aria-selected='true'] {
+  border-color: var(--pactor-markdown-border);
+  background: var(--card, light-dark(#ffffff, #1c2128));
+  color: var(--pactor-markdown-fg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+.pactor-markdown-editor-modebtn:focus-visible {
+  outline: 2px solid var(--pactor-markdown-link);
+  outline-offset: 1px;
+}
+.pactor-markdown-editor--preview .mdxeditor-root-contenteditable, .pactor-markdown-editor--source .mdxeditor-root-contenteditable, .pactor-markdown-editor.pactor-markdown-editor--preview .pactor-markdown-editor-toolbar {
+  display: none;
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--pactor-markdown-border);
+  border-radius: 0;
+  background: var(--card, light-dark(#ffffff, #1c2128));
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar > div:not([role='separator']), .pactor-markdown-editor .pactor-markdown-editor-toolbar [role='radiogroup'] {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar [role='separator'] {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  border: 0;
+  border-left: 1px solid var(--pactor-markdown-border);
+  background: transparent;
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar button {
+  appearance: none;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--pactor-markdown-radius) * 0.8) !important;
+  background-color: transparent;
+  color: var(--pactor-markdown-muted-fg);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  filter: none;
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar button span {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar button:hover:not([data-disabled]):not(:disabled), .pactor-markdown-editor .pactor-markdown-editor-toolbar button[data-state='on'], .pactor-markdown-editor .pactor-markdown-editor-toolbar button[data-state='open'] {
+  background-color: var(--pactor-markdown-muted-bg);
+  color: var(--pactor-markdown-fg);
+  filter: none;
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar button[data-disabled], .pactor-markdown-editor .pactor-markdown-editor-toolbar button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pactor-markdown-editor--source .pactor-markdown-editor-toolbar button[data-state='on'], .pactor-markdown-editor--source .pactor-markdown-editor-toolbar button[data-state='on']:hover, .pactor-markdown-editor--source .pactor-markdown-editor-toolbar button[aria-checked='true'] {
+  background-color: transparent;
+  color: var(--pactor-markdown-muted-fg);
+  box-shadow: none;
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar button svg {
+  width: 16px;
+  height: 16px;
+  color: inherit;
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar button:active svg {
+  transform: none;
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar button[class*='SelectTrigger'], .pactor-markdown-editor .pactor-markdown-editor-toolbar button[class*='selectTrigger'] {
+  width: auto;
+  min-width: 0;
+  gap: 4px;
+  padding: 0 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar button[class*='SelectTrigger'][data-placeholder] > span:first-child, .pactor-markdown-editor .pactor-markdown-editor-toolbar button[class*='selectTrigger'][data-placeholder] > span:first-child {
+  color: inherit;
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar button[class*='SelectTrigger'] span:first-child:empty::before, .pactor-markdown-editor .pactor-markdown-editor-toolbar button[class*='selectTrigger'] span:first-child:empty::before {
+  content: var(--pactor-markdown-editor-blocktype-placeholder, 'Block type');
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar button[class*='SelectTrigger'] svg, .pactor-markdown-editor .pactor-markdown-editor-toolbar button[class*='selectTrigger'] svg {
+  width: 14px;
+  height: 14px;
+}
+.pactor-markdown-editor-source {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 12em;
+  margin: 0;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--pactor-markdown-fg);
+  font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 0.875em;
+  line-height: 1.6;
+  outline: none;
+  resize: vertical;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+}
+.pactor-markdown-editor-preview {
+  padding: 8px 12px;
+  min-height: 8em;
+  color: var(--pactor-markdown-fg);
 }
 .pactor-markdown-editor .pactor-markdown-editor-content {
   padding: 8px 12px;
   min-height: 8em;
   outline: none;
+}
+.pactor-markdown-editor-content h1, .pactor-markdown-editor-content h2, .pactor-markdown-editor-content h3, .pactor-markdown-editor-content h4, .pactor-markdown-editor-content h5, .pactor-markdown-editor-content h6 {
+  margin: 1.4em 0 0.6em;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.pactor-markdown-editor-content h1 {
+  font-size: 1.5em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--pactor-markdown-border);
+}
+.pactor-markdown-editor-content h2 {
+  font-size: 1.3em;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--pactor-markdown-border);
+}
+.pactor-markdown-editor-content h3 {
+  font-size: 1.15em;
+}
+.pactor-markdown-editor-content h4 {
+  font-size: 1.05em;
+}
+.pactor-markdown-editor-content h5, .pactor-markdown-editor-content h6 {
+  font-size: 1em;
+}
+.pactor-markdown-editor-content h6 {
+  color: var(--pactor-markdown-muted-fg);
+}
+.pactor-markdown-editor-content ul, .pactor-markdown-editor-content ol {
+  margin: 0.75em 0;
+  padding-left: 1.6em;
+}
+.pactor-markdown-editor-content ul {
+  list-style: disc;
+}
+.pactor-markdown-editor-content ul ul {
+  list-style: circle;
+}
+.pactor-markdown-editor-content ul ul ul {
+  list-style: square;
+}
+.pactor-markdown-editor-content ol {
+  list-style: decimal;
+}
+.pactor-markdown-editor-content li[role='checkbox']::before {
+  top: calc((1lh - var(--spacing-4, 1rem)) / 2);
+}
+.pactor-markdown-editor-content li[role='checkbox']::after {
+  top: calc(var(--spacing-0_5, 0.125rem) + (1lh - var(--spacing-4, 1rem)) / 2);
 }
 div.pactor-markdown-editor-root.mdxeditor, div.pactor-markdown-editor-root.mdxeditor-popup-container {
   --basePageBg: var(--card, var(--slate-1));
@@ -924,16 +1129,16 @@ div.pactor-markdown-editor-root.mdxeditor, div.pactor-markdown-editor-root.mdxed
   @supports (color: color-mix(in lab, red, red)) {
     --navigation-panel-background: color-mix(in oklab, var(--popover) 82%, transparent);
   }
-  backdrop-filter: blur(12px) saturate(1.4);
   -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
 }
 [data-slot='navigation'][data-layout='rail'][data-background='glass'] {
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 [data-slot='navigation'][data-layout='rail'][data-background='glass'] [data-slot='navigation-surface'] {
-  backdrop-filter: blur(12px) saturate(1.4);
   -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
 }
 [data-slot='navigation'][data-item-radius='none'], [data-slot='navigation-panel'][data-item-radius='none'] {
   --navigation-item-radius: 0;
@@ -1792,7 +1997,7 @@ div.pactor-markdown-editor-root.mdxeditor, div.pactor-markdown-editor-root.mdxed
 }
 
 /* ============================================================
- * @pactor-app/blocks@1.79.0（构建产物内联，源顺序：ui → blocks → chart → chat）
+ * @pactor-app/blocks@1.80.0（构建产物内联，源顺序：ui → blocks → chart → chat）
  * ============================================================ */
 /*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
 @layer properties;
@@ -2149,7 +2354,7 @@ div.pactor-markdown-editor-root.mdxeditor, div.pactor-markdown-editor-root.mdxed
 }
 
 /* ============================================================
- * @pactor-app/chart@1.79.0（构建产物内联，源顺序：ui → blocks → chart → chat）
+ * @pactor-app/chart@1.80.0（构建产物内联，源顺序：ui → blocks → chart → chat）
  * ============================================================ */
 /*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
 @layer properties;
@@ -2293,7 +2498,7 @@ div.pactor-markdown-editor-root.mdxeditor, div.pactor-markdown-editor-root.mdxed
 }
 
 /* ============================================================
- * @pactor-app/chat@1.79.0（构建产物内联，源顺序：ui → blocks → chart → chat）
+ * @pactor-app/chat@1.80.0（构建产物内联，源顺序：ui → blocks → chart → chat）
  * ============================================================ */
 /*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
 @layer properties;
@@ -2534,7 +2739,10 @@ div.pactor-markdown-editor-root.mdxeditor, div.pactor-markdown-editor-root.mdxed
 }
 .pactor-markdown-editor {
   --pactor-markdown-fg: var(--foreground, light-dark(#1f2328, #e6edf3));
+  --pactor-markdown-muted-fg: var(--muted-foreground, light-dark(#59636e, #9198a1));
   --pactor-markdown-border: var(--border, light-dark(#d1d9e0, #3d444d));
+  --pactor-markdown-muted-bg: var(--muted, light-dark(#f6f8fa, #262c36));
+  --pactor-markdown-code-bg: var(--muted, light-dark(#eff1f3, #2a3139));
   --pactor-markdown-radius: var(--radius, 6px);
   border: 1px solid var(--pactor-markdown-border);
   border-radius: var(--pactor-markdown-radius);
@@ -2544,13 +2752,215 @@ div.pactor-markdown-editor-root.mdxeditor, div.pactor-markdown-editor-root.mdxed
 .pactor-markdown-editor:focus-within {
   border-color: var(--primary, light-dark(#0969da, #4493f8));
 }
-.pactor-markdown-editor .pactor-markdown-editor-toolbar {
+.pactor-markdown-editor-modebar {
+  display: flex;
+  align-items: center;
+  padding: 4px 8px;
   border-bottom: 1px solid var(--pactor-markdown-border);
+  background: var(--pactor-markdown-muted-bg);
+}
+.pactor-markdown-editor-modeswitch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--pactor-markdown-radius);
+  background: var(--pactor-markdown-code-bg);
+}
+.pactor-markdown-editor-modebtn {
+  appearance: none;
+  margin: 0;
+  padding: 3px 12px;
+  border: 1px solid transparent;
+  border-radius: calc(var(--pactor-markdown-radius) * 0.8);
+  background: transparent;
+  color: var(--pactor-markdown-muted-fg);
+  font: inherit;
+  font-size: 12px;
+  line-height: 20px;
+  cursor: pointer;
+}
+.pactor-markdown-editor-modebtn:hover {
+  color: var(--pactor-markdown-fg);
+}
+.pactor-markdown-editor-modebtn[aria-selected='true'] {
+  border-color: var(--pactor-markdown-border);
+  background: var(--card, light-dark(#ffffff, #1c2128));
+  color: var(--pactor-markdown-fg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+.pactor-markdown-editor-modebtn:focus-visible {
+  outline: 2px solid var(--pactor-markdown-link);
+  outline-offset: 1px;
+}
+.pactor-markdown-editor--preview .mdxeditor-root-contenteditable, .pactor-markdown-editor--source .mdxeditor-root-contenteditable, .pactor-markdown-editor.pactor-markdown-editor--preview .pactor-markdown-editor-toolbar {
+  display: none;
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--pactor-markdown-border);
+  border-radius: 0;
+  background: var(--card, light-dark(#ffffff, #1c2128));
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar > div:not([role='separator']), .pactor-markdown-editor .pactor-markdown-editor-toolbar [role='radiogroup'] {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar [role='separator'] {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  border: 0;
+  border-left: 1px solid var(--pactor-markdown-border);
+  background: transparent;
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar button {
+  appearance: none;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--pactor-markdown-radius) * 0.8) !important;
+  background-color: transparent;
+  color: var(--pactor-markdown-muted-fg);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  filter: none;
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar button span {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar button:hover:not([data-disabled]):not(:disabled), .pactor-markdown-editor .pactor-markdown-editor-toolbar button[data-state='on'], .pactor-markdown-editor .pactor-markdown-editor-toolbar button[data-state='open'] {
+  background-color: var(--pactor-markdown-muted-bg);
+  color: var(--pactor-markdown-fg);
+  filter: none;
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar button[data-disabled], .pactor-markdown-editor .pactor-markdown-editor-toolbar button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pactor-markdown-editor--source .pactor-markdown-editor-toolbar button[data-state='on'], .pactor-markdown-editor--source .pactor-markdown-editor-toolbar button[data-state='on']:hover, .pactor-markdown-editor--source .pactor-markdown-editor-toolbar button[aria-checked='true'] {
+  background-color: transparent;
+  color: var(--pactor-markdown-muted-fg);
+  box-shadow: none;
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar button svg {
+  width: 16px;
+  height: 16px;
+  color: inherit;
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar button:active svg {
+  transform: none;
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar button[class*='SelectTrigger'], .pactor-markdown-editor .pactor-markdown-editor-toolbar button[class*='selectTrigger'] {
+  width: auto;
+  min-width: 0;
+  gap: 4px;
+  padding: 0 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar button[class*='SelectTrigger'][data-placeholder] > span:first-child, .pactor-markdown-editor .pactor-markdown-editor-toolbar button[class*='selectTrigger'][data-placeholder] > span:first-child {
+  color: inherit;
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar button[class*='SelectTrigger'] span:first-child:empty::before, .pactor-markdown-editor .pactor-markdown-editor-toolbar button[class*='selectTrigger'] span:first-child:empty::before {
+  content: var(--pactor-markdown-editor-blocktype-placeholder, 'Block type');
+}
+.pactor-markdown-editor .pactor-markdown-editor-toolbar button[class*='SelectTrigger'] svg, .pactor-markdown-editor .pactor-markdown-editor-toolbar button[class*='selectTrigger'] svg {
+  width: 14px;
+  height: 14px;
+}
+.pactor-markdown-editor-source {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 12em;
+  margin: 0;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--pactor-markdown-fg);
+  font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 0.875em;
+  line-height: 1.6;
+  outline: none;
+  resize: vertical;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+}
+.pactor-markdown-editor-preview {
+  padding: 8px 12px;
+  min-height: 8em;
+  color: var(--pactor-markdown-fg);
 }
 .pactor-markdown-editor .pactor-markdown-editor-content {
   padding: 8px 12px;
   min-height: 8em;
   outline: none;
+}
+.pactor-markdown-editor-content h1, .pactor-markdown-editor-content h2, .pactor-markdown-editor-content h3, .pactor-markdown-editor-content h4, .pactor-markdown-editor-content h5, .pactor-markdown-editor-content h6 {
+  margin: 1.4em 0 0.6em;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.pactor-markdown-editor-content h1 {
+  font-size: 1.5em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--pactor-markdown-border);
+}
+.pactor-markdown-editor-content h2 {
+  font-size: 1.3em;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--pactor-markdown-border);
+}
+.pactor-markdown-editor-content h3 {
+  font-size: 1.15em;
+}
+.pactor-markdown-editor-content h4 {
+  font-size: 1.05em;
+}
+.pactor-markdown-editor-content h5, .pactor-markdown-editor-content h6 {
+  font-size: 1em;
+}
+.pactor-markdown-editor-content h6 {
+  color: var(--pactor-markdown-muted-fg);
+}
+.pactor-markdown-editor-content ul, .pactor-markdown-editor-content ol {
+  margin: 0.75em 0;
+  padding-left: 1.6em;
+}
+.pactor-markdown-editor-content ul {
+  list-style: disc;
+}
+.pactor-markdown-editor-content ul ul {
+  list-style: circle;
+}
+.pactor-markdown-editor-content ul ul ul {
+  list-style: square;
+}
+.pactor-markdown-editor-content ol {
+  list-style: decimal;
+}
+.pactor-markdown-editor-content li[role='checkbox']::before {
+  top: calc((1lh - var(--spacing-4, 1rem)) / 2);
+}
+.pactor-markdown-editor-content li[role='checkbox']::after {
+  top: calc(var(--spacing-0_5, 0.125rem) + (1lh - var(--spacing-4, 1rem)) / 2);
 }
 div.pactor-markdown-editor-root.mdxeditor, div.pactor-markdown-editor-root.mdxeditor-popup-container {
   --basePageBg: var(--card, var(--slate-1));

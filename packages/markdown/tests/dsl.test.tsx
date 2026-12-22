@@ -2,7 +2,7 @@
 import type { PageDsl } from '@pactor-app/core';
 import { Registry } from '@pactor-app/core';
 import { createPageRuntime, PageRuntimeView } from '@pactor-app/runtime';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -125,6 +125,88 @@ describe('PageRuntime 端到端', () => {
 
     expect(container.querySelector('[role="toolbar"]')).toBeNull();
     expect(container.querySelector('[contenteditable="true"]')).toBeNull();
+
+    await runtime.destroy();
+  });
+
+  it('DSL MarkdownEditor 支持 defaultMode 与 onModeChange 受控切换编辑/预览', async () => {
+    const pageDsl: PageDsl = {
+      dsl: '1.0',
+      page: { id: 'markdown-editor-mode', title: '编辑预览切换' },
+      state: { viewMode: 'edit' },
+      body: {
+        type: 'MarkdownEditor',
+        props: { value: '## 切换预览', mode: '${state.viewMode}', editLabel: '编写', previewLabel: '预览效果' },
+        events: {
+          onModeChange: [{ action: 'setState', params: { viewMode: '${event}' } }],
+        },
+      },
+    };
+
+    const components = new Registry<unknown>('ComponentRegistry');
+    registerMarkdownComponents(components);
+
+    const runtime = createPageRuntime(pageDsl, { components });
+    const { container } = render(<PageRuntimeView runtime={runtime} />);
+    await runtime.initialized;
+
+    const root = container.querySelector('.pactor-markdown-editor') as HTMLElement;
+    expect(root.classList.contains('pactor-markdown-editor--preview')).toBe(false);
+
+    fireEvent.click(within(container).getByRole('tab', { name: '预览效果' }));
+    await waitFor(() =>
+      expect(root.classList.contains('pactor-markdown-editor--preview')).toBe(true),
+    );
+    expect(container.querySelector('.pactor-markdown-editor-preview h2')?.textContent).toBe('切换预览');
+
+    fireEvent.click(within(container).getByRole('tab', { name: '编写' }));
+    await waitFor(() =>
+      expect(root.classList.contains('pactor-markdown-editor--preview')).toBe(false),
+    );
+
+    await runtime.destroy();
+  });
+
+  it('DSL MarkdownEditor 支持 source 源码模式与 sourceLabel / 工具栏插入语法', async () => {
+    const pageDsl: PageDsl = {
+      dsl: '1.0',
+      page: { id: 'markdown-editor-source', title: '源码模式' },
+      state: { viewMode: 'source' },
+      body: {
+        type: 'MarkdownEditor',
+        props: {
+          value: '正文',
+          mode: '${state.viewMode}',
+          sourceLabel: 'Markdown 源码',
+        },
+        events: {
+          onModeChange: [{ action: 'setState', params: { viewMode: '${event}' } }],
+        },
+      },
+    };
+
+    const components = new Registry<unknown>('ComponentRegistry');
+    registerMarkdownComponents(components);
+
+    const runtime = createPageRuntime(pageDsl, { components });
+    const { container } = render(<PageRuntimeView runtime={runtime} />);
+    await runtime.initialized;
+
+    const root = container.querySelector('.pactor-markdown-editor') as HTMLElement;
+    expect(root.classList.contains('pactor-markdown-editor--source')).toBe(true);
+    expect(within(container).getByRole('tab', { name: 'Markdown 源码' }).getAttribute('aria-selected')).toBe('true');
+
+    const textarea = container.querySelector('.pactor-markdown-editor-source') as HTMLTextAreaElement;
+    textarea.focus();
+    textarea.setSelectionRange(2, 2);
+    const toolbar = container.querySelector('.pactor-markdown-editor-toolbar') as HTMLElement;
+    expect(container.querySelector('.pactor-markdown-editor-source-toolbar')).toBeNull();
+    fireEvent.click(toolbar.querySelector('button[aria-label="加粗"]') as HTMLElement);
+    expect(textarea.value).toBe('正文****');
+    expect(textarea.selectionStart).toBe(4);
+
+    fireEvent.click(within(container).getByRole('tab', { name: '预览' }));
+    await waitFor(() => expect(root.classList.contains('pactor-markdown-editor--preview')).toBe(true));
 
     await runtime.destroy();
   });

@@ -6,6 +6,8 @@ import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { I18nContextProvider, useI18n } from './i18n-context.js';
+import { enUS } from './locales/en-US.js';
+import { zhCN } from './locales/zh-CN.js';
 
 function wrapper(messages: Record<string, string>) {
   const i18n = createI18nContext({ messages });
@@ -57,5 +59,11 @@ describe('useI18n', () => {
     expect(result.current.t('pactor.alertDialog.cancel')).toBe('Cancel');
     expect(result.current.t('pactor.command.empty')).toBe('No results found');
     expect(result.current.t('pactor.overlay.close')).toBe('Close');
+    expect(result.current.t('pactor.markdownEditor.mode.edit')).toBe('Edit');
+    expect(result.current.t('pactor.markdownEditor.blockType.heading', { level: 2 })).toBe('Heading 2');
+  });
+
+  it('内置 zh-CN 与 en-US 词条 key 集合保持一致，MarkdownEditor 词条无缺漏', () => {
+    expect(Object.keys(enUS).sort()).toEqual(Object.keys(zhCN).sort());
   });
 });

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 
-import { MarkdownEditor } from './editor.js';
+import { MarkdownEditor, type MarkdownEditorMode } from './editor.js';
 
 export interface MarkdownEditorDslComponentProps {
   /**
@@ -15,6 +15,20 @@ export interface MarkdownEditorDslComponentProps {
   readOnly?: boolean;
   /** 是否渲染工具栏，默认 true */
   toolbar?: boolean;
+  /** 是否显示编辑 / 预览切换栏，默认 true */
+  previewToggle?: boolean;
+  /** 受控视图模式（'edit' | 'source' | 'preview'），可绑定 state 表达式 */
+  mode?: MarkdownEditorMode;
+  /** 非受控初始视图模式，默认 'edit' */
+  defaultMode?: MarkdownEditorMode;
+  /** 切换视图模式回调（DSL events.onModeChange 绑定注入，${event} 为模式字符串） */
+  onModeChange?: (mode: MarkdownEditorMode) => void;
+  /** 编辑页签文案，默认 '编辑' */
+  editLabel?: string;
+  /** 预览页签文案，默认 '预览' */
+  previewLabel?: string;
+  /** 源码页签文案，默认 '源码' */
+  sourceLabel?: string;
   /** 自动聚焦 */
   autoFocus?: boolean;
   /**
@@ -40,6 +54,13 @@ export function MarkdownEditorDslComponent({
   placeholder,
   readOnly,
   toolbar,
+  previewToggle,
+  mode,
+  defaultMode,
+  onModeChange,
+  editLabel,
+  previewLabel,
+  sourceLabel,
   autoFocus,
   onChange,
   className,
@@ -52,6 +73,13 @@ export function MarkdownEditorDslComponent({
       placeholder={placeholder}
       readOnly={readOnly}
       toolbar={toolbar}
+      previewToggle={previewToggle}
+      mode={mode}
+      defaultMode={defaultMode}
+      onModeChange={onModeChange}
+      editLabel={editLabel}
+      previewLabel={previewLabel}
+      sourceLabel={sourceLabel}
       autoFocus={autoFocus}
       onChange={onChange}
       className={className}

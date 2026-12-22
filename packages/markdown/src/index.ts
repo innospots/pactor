@@ -19,7 +19,7 @@ export type { CodeBlockProps } from './code-block.js';
 
 // Markdown 富文本编辑器（基于 @mdxeditor/editor，需自行引入其 style.css）
 export { MarkdownEditor } from './editor.js';
-export type { MarkdownEditorProps, MarkdownEditorToolbarRender } from './editor.js';
+export type { MarkdownEditorProps, MarkdownEditorToolbarRender, MarkdownEditorMode } from './editor.js';
 
 // 编辑器 DSL 组件适配（events.onChange 绑定 action，事件对象为新 Markdown 字符串）
 export { MarkdownEditorDslComponent } from './dsl-editor-component.js';

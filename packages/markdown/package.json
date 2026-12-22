@@ -1,6 +1,6 @@
 {
   "name": "@pactor-app/markdown",
-  "version": "1.79.0",
+  "version": "1.80.0",
   "description": "Pactor Markdown module: safe Markdown renderer (react-markdown AST, no raw HTML) and DSL Markdown component adapter",
   "keywords": [
     "pactor",
@@ -56,6 +56,7 @@
   "dependencies": {
     "@mdxeditor/editor": "^4.3.4",
     "@pactor-app/core": "workspace:*",
+    "@pactor-app/runtime": "workspace:*",
     "katex": "^0.18.4",
     "react-markdown": "^10.1.0",
     "react-syntax-highlighter": "^16.1.1",
@@ -67,7 +68,6 @@
     "react": ">=18"
   },
   "devDependencies": {
-    "@pactor-app/runtime": "workspace:*",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/react": "^16.3.2",
     "@types/react": "^19.2.18",
