@@ -9,7 +9,7 @@ import { AlertDialog } from './components/AlertDialog/index.js';
 import { Anchor } from './components/Anchor/index.js';
 import { AspectRatio } from './components/AspectRatio/index.js';
 import { Audio } from './components/Audio/index.js';
-import { Avatar } from './components/Avatar/index.js';
+import { Avatar, AvatarGroup } from './components/Avatar/index.js';
 import { BackTop } from './components/BackTop/index.js';
 import { Badge } from './components/Badge/index.js';
 import { Breadcrumb } from './components/Breadcrumb/index.js';
@@ -177,6 +177,7 @@ export const builtinComponents = {
   // 展示类扩展组件
   Badge,
   Avatar,
+  AvatarGroup,
   Skeleton,
   Separator,
   Kbd,

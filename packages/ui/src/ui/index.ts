@@ -39,6 +39,14 @@ export {
 export { AspectRatio } from './aspect-ratio.js';
 export { Avatar, AvatarFallback, AvatarImage } from './avatar.js';
 export { Badge, badgeVariants } from './badge.js';
+export { BadgeSurface } from './badge-surface.js';
+export type {
+  BadgeColor,
+  BadgeSize,
+  BadgeTone,
+  BadgeSurfaceProps,
+  BadgeVariant,
+} from './badge-surface.js';
 export {
   Breadcrumb,
   BreadcrumbEllipsis,
@@ -86,6 +94,11 @@ export {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from './context-menu.js';
+export { ContextMenuSurface } from './context-menu-surface.js';
+export type {
+  ContextMenuSurfaceItem,
+  ContextMenuSurfaceProps,
+} from './context-menu-surface.js';
 export { CopyButton } from './copy-button.js';
 export type { CopyButtonProps } from './copy-button.js';
 export {
@@ -212,6 +225,8 @@ export {
 export { Popover, PopoverContent, PopoverTrigger } from './popover.js';
 export { Progress, ProgressIndicator, ProgressTrack } from './progress.js';
 export { RadioGroup, RadioGroupItem } from './radio-group.js';
+export { Rating } from './rating.js';
+export type { RatingProps } from './rating.js';
 export { Panel, PanelGroup, ResizableHandle } from './resizable.js';
 export { ScrollArea, ScrollBar } from './scroll-area.js';
 export {
@@ -255,6 +270,12 @@ export {
 } from './sidebar.js';
 export { Skeleton } from './skeleton.js';
 export { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from './slider.js';
+export { SliderSurface } from './slider-surface.js';
+export type {
+  SliderMark,
+  SliderSurfaceProps,
+  SliderValue,
+} from './slider-surface.js';
 export { Spinner } from './spinner.js';
 export { SplitButton } from './split-button.js';
 export type { SplitButtonOption, SplitButtonProps } from './split-button.js';
@@ -269,6 +290,7 @@ export {
   TableHeader,
   TableRow,
 } from './table.js';
+
 export {
   Tabs,
   TabsAddButton,

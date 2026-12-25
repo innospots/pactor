@@ -1,8 +1,7 @@
 import { useI18n } from '@pactor-app/runtime';
-import { Star } from 'lucide-react';
 import { useEffect, useId, useState, type CSSProperties } from 'react';
 
-import { cn } from '../../../lib/utils.js';
+import { Rating } from '../../../ui/rating.js';
 import { useFormContext } from '../Form/context.js';
 import { FieldShell } from '../Form/form-item.js';
 import type { FieldRule } from '../Input/index.js';
@@ -10,7 +9,7 @@ import type { FieldRule } from '../Input/index.js';
 export interface RateProps {
   /** 字段名；在 Form 内声明 name 即自动成为表单项 */
   name?: string;
-  /** 表单项标签 */
+  /** 标签（Form 内经 FieldShell 展示；独立渲染时显示在星组上方，同时作为星组无障碍名称） */
   label?: string;
   /** 校验规则 */
   rules?: FieldRule[];
@@ -18,10 +17,24 @@ export interface RateProps {
   value?: number;
   /** 星总数，缺省 5 */
   count?: number;
-  /** 允许半星（点击星左半得 x.5，右半得整数） */
+  /** 允许半星（指针、触摸与方向键按 0.5 步进） */
   allowHalf?: boolean;
+  /** 只读展示：渲染静态 role="img" 星组，不可交互 */
+  readOnly?: boolean;
   disabled?: boolean;
-  /** 评分变化事件，传出 number */
+  /** 星组下方辅助说明 */
+  description?: string;
+  /** 星形尺寸档位，缺省 md */
+  size?: 'sm' | 'md' | 'lg';
+  /** 再次选择当前值或按 Backspace / Delete 清除为 0（缺省 true） */
+  allowClear?: boolean;
+  /** 在星组旁显示预览值文字（缺省 true） */
+  showValue?: boolean;
+  /** 每个整星对应的评价词（缺省 5 星整星模式取 i18n 内置 5 档文案） */
+  valueLabels?: string[];
+  /** 值为 0 时显示的文字（缺省 i18n「未评分」/ Not rated） */
+  emptyLabel?: string;
+  /** 评分变化事件，传出 number（清除时为 0） */
   onChange?: (value: number) => void;
   /** 通用：根节点 class（Form 内为 form-item 容器，独立渲染时为控件本身） */
   className?: string;
@@ -33,9 +46,11 @@ export interface RateProps {
 }
 
 /**
- * Rate 适配器（shadcn kit）：lucide Star 星形评分，支持半星
- * （每星左/右两个点击区）；onChange 传出 number（DSL 语义值）；
- * Form 内声明 `name` 自动成为表单项。
+ * Rate 适配器（Arc 风格，参考 https://uiarc.dev/components/rating）：
+ * 标准 radiogroup / radio 语义与 roving tabindex；半星支持指针悬停预览、
+ * 触摸滑动选择与方向键步进；支持点击当前值或 Backspace/Delete 清除、
+ * 1-9 数字键、Home/End、旁侧预览文字、readOnly、description 与尺寸档位；
+ * Form 内声明 `name` 自动成为表单项。onChange 传出 number（DSL 语义值）。
  */
 export function Rate({
   name,
@@ -44,7 +59,14 @@ export function Rate({
   value,
   count = 5,
   allowHalf,
+  readOnly = false,
   disabled,
+  description,
+  size = 'md',
+  allowClear = true,
+  showValue = true,
+  valueLabels,
+  emptyLabel,
   onChange,
   className,
   style,
@@ -54,6 +76,7 @@ export function Rate({
   const generatedId = useId();
   const controlId = id ?? generatedId;
   const inForm = form?.inForm === true && typeof name === 'string' && name !== '';
+  const { t } = useI18n();
 
   useEffect(() => {
     if (inForm && form && name) {
@@ -63,9 +86,7 @@ export function Rate({
     return undefined;
   });
 
-  // 独立渲染：内部选中态（外部 value 变化时同步镜像）
   const [innerValue, setInnerValue] = useState(value);
-  const { t } = useI18n();
   useEffect(() => {
     if (!inForm) setInnerValue(value);
   }, [inForm, value]);
@@ -73,8 +94,8 @@ export function Rate({
   const current = inForm && form && name ? form.values[name] : innerValue;
   const rating = typeof current === 'number' ? current : 0;
 
-  const handleSelect = (next: number) => {
-    if (disabled) return;
+  const handleChange = (next: number) => {
+    if (disabled || readOnly) return;
     if (inForm && form && name) {
       form.setValue(name, next);
     } else {
@@ -83,67 +104,45 @@ export function Rate({
     onChange?.(next);
   };
 
-  const stars = [];
-  for (let i = 1; i <= count; i += 1) {
-    const full = rating >= i;
-    const half = !full && rating >= i - 0.5;
-    stars.push(
-      <span key={i} className="relative inline-flex" data-slot="rate-star">
-        <Star
-          className={cn(
-            'size-5',
-            full ? 'fill-warning text-warning' : 'text-muted-foreground',
-          )}
-        />
-        {half ? (
-          <span className="absolute inset-0 w-1/2 overflow-hidden" aria-hidden>
-            <Star className="size-5 fill-warning text-warning" />
-          </span>
-        ) : null}
-        {allowHalf ? (
-          <>
-            <button
-              type="button"
-              aria-label={t('pactor.rate.starLeft', { index: i })}
-              disabled={disabled}
-              className="absolute inset-y-0 left-0 w-1/2 cursor-pointer disabled:cursor-not-allowed"
-              onClick={() => handleSelect(i - 0.5)}
-            />
-            <button
-              type="button"
-              aria-label={t('pactor.rate.starRight', { index: i })}
-              disabled={disabled}
-              className="absolute inset-y-0 right-0 w-1/2 cursor-pointer disabled:cursor-not-allowed"
-              onClick={() => handleSelect(i)}
-            />
-          </>
-        ) : (
-          <button
-            type="button"
-            aria-label={t('pactor.rate.star', { index: i })}
-            disabled={disabled}
-            className="absolute inset-0 cursor-pointer disabled:cursor-not-allowed"
-            onClick={() => handleSelect(i)}
-          />
-        )}
-      </span>,
-    );
-  }
+  const defaultWords = [
+    t('pactor.rate.word1'),
+    t('pactor.rate.word2'),
+    t('pactor.rate.word3'),
+    t('pactor.rate.word4'),
+    t('pactor.rate.word5'),
+  ];
+  const resolvedLabels =
+    valueLabels ?? (count === 5 && !allowHalf ? defaultWords : undefined);
 
-  const control = (
-    <div
+  const ratingControl = (
+    <Rating
       id={controlId}
-      data-slot="rate"
-      role="radiogroup"
-      className={cn(
-        'inline-flex items-center gap-1',
-        disabled && 'opacity-50',
-        !inForm && className,
-      )}
+      label={inForm ? undefined : label}
+      value={rating}
+      onChange={handleChange}
+      max={count}
+      readOnly={readOnly}
+      disabled={disabled}
+      description={description}
+      size={size}
+      allowHalf={allowHalf}
+      allowClear={allowClear}
+      showValue={showValue}
+      valueLabels={resolvedLabels}
+      emptyLabel={emptyLabel ?? t('pactor.rate.empty')}
+      clearedLabel={t('pactor.rate.cleared')}
+      ariaLabel={label ?? t('pactor.rate.defaultLabel')}
+      name={!inForm ? name : undefined}
+      radioAriaLabel={(next) =>
+        !allowHalf
+          ? t('pactor.rate.star', { index: next })
+          : next % 1 !== 0
+            ? t('pactor.rate.starLeft', { index: Math.ceil(next) })
+            : t('pactor.rate.starRight', { index: next })
+      }
+      className={inForm ? undefined : className}
       style={inForm ? undefined : style}
-    >
-      {stars}
-    </div>
+    />
   );
 
   if (inForm && form && name) {
@@ -156,10 +155,10 @@ export function Rate({
         className={className}
         style={style}
       >
-        {control}
+        {ratingControl}
       </FieldShell>
     );
   }
 
-  return control;
+  return ratingControl;
 }

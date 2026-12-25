@@ -15,6 +15,8 @@ export interface RowTreeOptions {
   rowKey: string;
   /** 子级字段名；false 表示禁用树形（全部按平铺处理） */
   childrenField: string | false;
+  /** 可选懒加载标记字段（该字段为 true 时即使子级尚未加载也视为有子级） */
+  hasChildrenField?: string;
 }
 
 /** 行 key 取值：rowKey 字段缺失时回退为路径键（如 0 / 0-2），保证树内唯一 */
@@ -59,12 +61,15 @@ export function flattenRows(
       const path = keyPath === '' ? String(index) : `${keyPath}-${index}`;
       const key = rowKeyOf(row, options.rowKey, path);
       const children = childrenOf(row, options.childrenField);
+      const hasLazyChildren =
+        options.hasChildrenField !== undefined &&
+        row[options.hasChildrenField] === true;
       flat.push({
         row,
         key,
         level,
         parentKey,
-        hasChildren: children !== undefined,
+        hasChildren: children !== undefined || hasLazyChildren,
       });
       if (children && expandedKeys.has(key)) {
         walk(children, level + 1, key, path);

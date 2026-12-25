@@ -36,6 +36,7 @@ const BUILTIN_TYPES = [
 const EXTENDED_TYPES = [
   'Badge',
   'Avatar',
+  'AvatarGroup',
   'Skeleton',
   'Separator',
   'Kbd',

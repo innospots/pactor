@@ -5,8 +5,16 @@
  * ContextMenu 的 items 数据声明、事件值规范化（onSelect/onChange 语义值）
  * 与通用 props。
  */
-import { fireEvent, screen } from '@testing-library/react';
+import {
+  createRuntimeContext,
+  DslRenderer,
+  I18nContextProvider,
+  registerBuiltinActions,
+} from '@pactor-app/runtime';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+
+import { createComponentRegistry } from '../../src/components/index.js';
 
 import {
   COMMON_PROPS_PROBE,
@@ -299,7 +307,69 @@ describe('ContextMenu', () => {
     });
 
     fireEvent.contextMenu(container.querySelector('[data-slot=context-menu-trigger]')!);
-    const item = await screen.findByText('重命名');
+    const label = await screen.findByText('重命名');
+    const item = label.closest('[data-slot=context-menu-item]') as HTMLElement;
+    expect(item).not.toBeNull();
     expectIconBeforeLabel(item, '重命名');
+  });
+
+  it('默认无障碍 label 走 i18n（zh-CN 右键菜单 / en-US Context menu），显式 label 优先', () => {
+    const { container, unmount } = renderDsl({
+      type: 'ContextMenu',
+      props: { items: [{ label: '重命名', value: 'rename' }] },
+      children: [{ type: 'Text', props: { text: '文件.txt' } }],
+    });
+    expect(
+      container
+        .querySelector('[data-slot=context-menu-trigger]')!
+        .getAttribute('aria-label'),
+    ).toBe('右键菜单');
+    unmount();
+
+    const context = createRuntimeContext({
+      locale: 'en-US',
+      components: createComponentRegistry(),
+    });
+    registerBuiltinActions(context.actions);
+    render(
+      <I18nContextProvider value={context.i18n}>
+        <DslRenderer
+          context={context}
+          node={{
+            type: 'ContextMenu',
+            props: { items: [{ label: 'Rename', value: 'rename' }] },
+            children: [{ type: 'Text', props: { text: 'file.txt' } }],
+          }}
+        />
+      </I18nContextProvider>,
+    );
+    expect(
+      screen.getByText('file.txt').closest('[aria-haspopup="menu"]')?.getAttribute('aria-label'),
+    ).toBe('Context menu');
+  });
+
+  it('value 缺省回退 id/label，checked 项渲染为 menuitemcheckbox 且选中后保持展开', async () => {
+    const { container, context } = renderDsl({
+      type: 'ContextMenu',
+      props: {
+        items: [
+          { id: 'pin', label: '置顶', checked: true },
+          { label: '复制链接' },
+        ],
+      },
+      events: {
+        onSelect: { action: 'setState', params: { op: '${event}' } },
+      },
+      children: [{ type: 'Text', props: { text: '文件.txt' } }],
+    });
+    fireEvent.click(container.querySelector('[data-slot=context-menu-trigger]')!);
+    const checkbox = await screen.findByRole('menuitemcheckbox');
+    expect(checkbox.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(checkbox);
+    await expectEventState(context, 'op', 'pin');
+    expect(screen.getByRole('menu').getAttribute('data-state')).toBe('open');
+
+    fireEvent.click(screen.getByRole('menuitem', { name: '复制链接' }));
+    await expectEventState(context, 'op', '复制链接');
   });
 });

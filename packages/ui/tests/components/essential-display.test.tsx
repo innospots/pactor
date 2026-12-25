@@ -4,11 +4,12 @@
  * List / Tree / Descriptions / Timeline / Image / QRCode / Segmented 的
  * props 映射、受控/非受控、Form 集成（Segmented）与通用 props。
  */
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createComponentRegistry } from '../../src/components/index.js';
+import { Segmented } from '../../src/components/components/Segmented/index.js';
 import {
   COMMON_PROPS_PROBE,
   expectCommonProps,
@@ -896,5 +897,72 @@ describe('Segmented', () => {
       props: { options },
     });
     expect(unselected.querySelector('[data-slot=segmented-indicator]')).toBeNull();
+  });
+
+  it('Arc 扩展：默认圆角卡片 shape 与 pill 可选、badge/accessory 渲染与优先级', () => {
+    const { container } = renderDsl({
+      type: 'Segmented',
+      props: {
+        fullWidth: true,
+        value: 'inbox',
+        options: [
+          { label: '收件箱', value: 'inbox', badge: 3 },
+          { label: '已读', value: 'read', badge: 5 },
+        ],
+      },
+    });
+    const group = container.querySelector('[data-slot=segmented]')!;
+    expect(group.getAttribute('data-shape')).toBe('rounded');
+    expect(group.className).toContain('w-full');
+    expect(group.className).toContain('rounded-[var(--radius)]');
+    const items = container.querySelectorAll('[data-slot=segmented-item]');
+    expect(items[0].className).toContain('flex-1');
+    expect(items[0].querySelector('[data-slot=segmented-badge]')?.textContent).toBe('3');
+
+    const pill = renderDsl({
+      type: 'Segmented',
+      props: { shape: 'pill', options },
+    }).container.querySelector('[data-slot=segmented]')!;
+    expect(pill.getAttribute('data-shape')).toBe('pill');
+    expect(pill.className).toContain('rounded-full');
+  });
+
+  it('onOptionIntent 在指针进入与聚焦可用项时触发，禁用项不触发；accessory 优先于 badge', () => {
+    const intents: (string | number)[] = [];
+    const { container } = render(
+      <Segmented
+        options={[
+          { label: '全部', value: 'all', badge: 9, accessory: <b>99</b> },
+          { label: '停用', value: 'off', disabled: true },
+        ]}
+        onOptionIntent={(v) => intents.push(v)}
+      />,
+    );
+    const all = container.querySelector('[data-slot=segmented-item][data-value=all]')!;
+    const off = container.querySelector('[data-slot=segmented-item][data-value=off]')!;
+    expect(all.querySelector('b')?.textContent).toBe('99');
+    expect(all.querySelector('[data-slot=segmented-badge]')).toBeNull();
+
+    fireEvent.pointerEnter(all);
+    fireEvent.focus(all);
+    expect(intents).toEqual(['all', 'all']);
+
+    fireEvent.pointerEnter(off);
+    fireEvent.focus(off);
+    expect(intents).toEqual(['all', 'all']);
+  });
+
+  it('onValueChange 别名与 onChange 同时触发', async () => {
+    const onValueChange = vi.fn();
+    const { container } = render(
+      <Segmented
+        options={options}
+        value="day"
+        onChange={() => {}}
+        onValueChange={onValueChange}
+      />,
+    );
+    fireEvent.click(container.querySelector('[data-slot=segmented-item][data-value=week]')!);
+    expect(onValueChange).toHaveBeenCalledWith('week');
   });
 });

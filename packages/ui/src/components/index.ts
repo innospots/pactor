@@ -67,6 +67,7 @@ export type {
   AvatarGroupProps,
   AvatarKind,
   AvatarProps,
+  AvatarSize,
   AvatarStatus,
 } from './components/Avatar/index.js';
 export { Skeleton } from './components/Skeleton/index.js';
@@ -325,6 +326,7 @@ export type {
   TablePaginationInfo,
   TableProps,
 } from './components/Table/index.js';
+
 
 // 业务刚需类扩展组件（第五批：数据录入）
 export { Rate } from './components/Rate/index.js';

@@ -46,7 +46,8 @@ describe('Rate', () => {
     });
 
     expect(container.querySelector('[data-slot=rate]')).not.toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '第 4 星' }));
+    expect(container.querySelector('[role=radiogroup]')).not.toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: '第 4 星' }));
     await expectEventState(context, 'score', 4);
   });
 
@@ -59,9 +60,9 @@ describe('Rate', () => {
       },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: '第 2 星左半' }));
+    fireEvent.click(screen.getByRole('radio', { name: '第 2 星左半' }));
     await expectEventState(context, 'score', 1.5);
-    fireEvent.click(screen.getByRole('button', { name: '第 2 星右半' }));
+    fireEvent.click(screen.getByRole('radio', { name: '第 2 星右半' }));
     await expectEventState(context, 'score', 2);
   });
 
@@ -75,12 +76,54 @@ describe('Rate', () => {
     });
 
     expect(container.querySelector('[data-slot=form-item]')).not.toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '第 3 星' }));
+    fireEvent.click(screen.getByRole('radio', { name: '第 3 星' }));
     fireEvent.click(screen.getByRole('button', { name: '提交' }));
 
     await vi.waitFor(() => {
       expect(context.state.get('form')).toEqual({ score: 3 });
     });
+  });
+
+  it('Arc 交互：默认显示评价词，重复点击与 Delete 清除为 0，方向键步进', async () => {
+    const { container, context } = renderInput({
+      type: 'Rate',
+      props: { value: 3 },
+      events: {
+        onChange: { action: 'setState', params: { score: '${event}' } },
+      },
+    });
+
+    const currentText = () =>
+      document.querySelector('[data-slot="rate-value-current"]')?.textContent;
+    expect(currentText()).toBe('一般');
+    const three = screen.getByRole('radio', { name: '第 3 星' });
+    expect(three.getAttribute('aria-checked')).toBe('true');
+    expect(three.getAttribute('tabindex')).toBe('0');
+
+    fireEvent.keyDown(three, { key: 'ArrowRight' });
+    await expectEventState(context, 'score', 4);
+    expect(currentText()).toBe('很好');
+
+    fireEvent.keyDown(screen.getByRole('radio', { name: '第 4 星' }), { key: 'Delete' });
+    await expectEventState(context, 'score', 0);
+    expect(currentText()).toBe('未评分');
+
+    fireEvent.click(screen.getByRole('radio', { name: '第 5 星' }));
+    await expectEventState(context, 'score', 5);
+    fireEvent.click(screen.getByRole('radio', { name: '第 5 星' }));
+    await expectEventState(context, 'score', 0);
+    expect(container.querySelector('[data-slot=rate-value]')?.getAttribute('data-empty')).toBe('true');
+  });
+
+  it('readOnly 渲染静态 img 且无 radio，可展示半星平均分', () => {
+    const { container } = renderInput({
+      type: 'Rate',
+      props: { value: 3.5, readOnly: true, allowHalf: true, label: '平均分' },
+    });
+    expect(screen.queryByRole('radio')).toBeNull();
+    const img = screen.getByRole('img');
+    expect(img.getAttribute('aria-label')).toBe('平均分: 3.5 / 5');
+    expect(container.querySelectorAll('[data-slot=rate-star]').length).toBe(5);
   });
 
   it('通用 props 作用于根节点（独立渲染）', () => {

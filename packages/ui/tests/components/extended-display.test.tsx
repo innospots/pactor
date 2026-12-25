@@ -4,8 +4,10 @@
  * Badge / Avatar / Skeleton / Separator / Kbd / Spinner / Empty /
  * AspectRatio / Progress 的 props 映射、DSL 子树与通用 props。
  */
-import { act, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+
+import { Badge } from '../../src/components/components/Badge/index.js';
 
 import { COMMON_PROPS_PROBE, expectCommonProps, renderDsl } from './helpers.js';
 
@@ -18,8 +20,8 @@ describe('Badge', () => {
       props: { text: '草稿', variant: 'secondary' },
     });
 
-    const badge = screen.getByText('草稿');
-    expect(badge.getAttribute('data-slot')).toBe('badge');
+    const badge = screen.getByText('草稿').closest('[data-slot="badge"]')!;
+    expect(badge).not.toBeNull();
     expect(badge.className).toContain('bg-secondary');
   });
 
@@ -31,7 +33,8 @@ describe('Badge', () => {
   ] as const)('variant: %s 映射对应语义类', (variant, expectedClass) => {
     renderDsl({ type: 'Badge', props: { text: 'x', variant } });
 
-    expect(screen.getByText('x').className).toContain(expectedClass);
+    const badge = screen.getByText('x').closest('[data-slot="badge"]')!;
+    expect(badge.className).toContain(expectedClass);
   });
 
   it('通用 props 作用于根节点', () => {
@@ -40,6 +43,44 @@ describe('Badge', () => {
       props: { text: 'x', ...COMMON_PROPS },
     });
     expectCommonProps(container.querySelector('[data-slot=badge]'));
+  });
+
+  it('Arc 模式：tone/color 软色调属性、icon/dot、outline/pill 与 onRemove 回调', () => {
+    let removed = false;
+    renderDsl({
+      type: 'Badge',
+      props: {
+        text: '运行中',
+        tone: 'success',
+        icon: 'check',
+        dot: true,
+        outline: true,
+        pill: true,
+        size: 'sm',
+      },
+    });
+    const badge = screen.getByText('运行中').closest('[data-slot="badge"]')!;
+    expect(badge.getAttribute('data-tone')).toBe('success');
+    expect(badge.getAttribute('data-size')).toBe('sm');
+    expect(badge.classList.contains('pactor-badge-arc')).toBe(true);
+    expect(badge.classList.contains('rounded-full')).toBe(true);
+    // icon 存在时忽略 dot
+    expect(badge.querySelector('[data-slot="badge-icon"]')).not.toBeNull();
+    expect(badge.querySelector('[data-slot="badge-dot"]')).toBeNull();
+
+    renderDsl({
+      type: 'Badge',
+      props: { text: 'GET', color: 'teal', dot: true },
+    });
+    const methodBadge = screen.getByText('GET').closest('[data-slot="badge"]')!;
+    expect(methodBadge.getAttribute('data-color')).toBe('teal');
+    expect(methodBadge.querySelector('[data-slot="badge-dot"]')).not.toBeNull();
+
+    const { container } = render(
+      <Badge text="可移除" tone="info" onRemove={() => { removed = true; }} />,
+    );
+    fireEvent.click(container.querySelector('[data-slot="badge-remove"]')!);
+    expect(removed).toBe(true);
   });
 });
 

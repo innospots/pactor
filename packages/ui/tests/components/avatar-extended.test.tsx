@@ -3,8 +3,8 @@
  * Avatar 扩展契约：kind（user / agent）、在线状态点、AvatarGroup
  * 重叠展示与 +N 聚合、尺寸与通用 props。
  */
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Avatar, AvatarGroup } from '../../src/components/index.js';
 import { COMMON_PROPS_PROBE, expectCommonProps } from './helpers.js';
@@ -55,21 +55,42 @@ describe('Avatar kind / status', () => {
     const { container } = render(<Avatar fallback="张" {...COMMON_PROPS_PROBE} />);
     expectCommonProps(container.querySelector('[data-slot=avatar]'));
   });
+
+  it('Arc name 契约：自动首字母兜底、整体 role=img 可读标签合并状态，尺寸四档缩放', () => {
+    const { container, rerender } = render(
+      <Avatar name="Maya Chen" size="lg" status="online" />,
+    );
+    expect(screen.getByText('MC')).toBeTruthy();
+    const root = container.querySelector('[data-slot=avatar]')!;
+    expect(root.getAttribute('role')).toBe('img');
+    expect(root.getAttribute('aria-label')).toBe('Maya Chen, 在线');
+    expect(root.className).toContain('size-12');
+    const dot = root.querySelector('[data-slot=avatar-status]')!;
+    expect(dot.getAttribute('aria-hidden')).toBe('true');
+    expect(dot.className).toContain('size-3');
+
+    rerender(<Avatar name="张伟" size="xl" />);
+    expect(screen.getByText('张')).toBeTruthy();
+    expect(
+      container.querySelector('[data-slot=avatar]')!.className,
+    ).toContain('size-[88px]');
+  });
 });
 
 describe('AvatarGroup', () => {
   const ITEMS = ['A', 'B', 'C', 'D', 'E'].map((text) => ({ fallback: text }));
 
-  it('重叠展示前 max 个，溢出聚合为 +N（装饰性 aria-hidden）', () => {
+  it('重叠展示前 max 个，溢出聚合为 +N（role=img 可读标签）', () => {
     render(<AvatarGroup items={ITEMS} max={4} />);
 
-    expect(screen.getByRole('group')).toBeTruthy();
+    expect(screen.getByRole('group', { name: '团队成员' })).toBeTruthy();
     expect(
       document.querySelectorAll('[data-slot=avatar-group-item]'),
     ).toHaveLength(4);
     const more = document.querySelector('[data-slot=avatar-group-more]')!;
     expect(more.textContent).toBe('+1');
-    expect(more.getAttribute('aria-hidden')).toBe('true');
+    expect(more.getAttribute('role')).toBe('img');
+    expect(more.getAttribute('aria-label')).toBe('还有 1 人');
     expect(screen.queryByText('E')).toBeNull();
   });
 
@@ -97,7 +118,7 @@ describe('AvatarGroup', () => {
       />,
     );
     const avatar = document.querySelector('[data-slot=avatar]')!;
-    expect(avatar.className).toContain('size-6');
+    expect(avatar.className).toContain('size-7');
     expect(avatar.className).toContain('item-probe');
   });
 
@@ -106,5 +127,52 @@ describe('AvatarGroup', () => {
       <AvatarGroup items={ITEMS} {...COMMON_PROPS_PROBE} />,
     );
     expectCommonProps(container.querySelector('[data-slot=avatar-group]'));
+  });
+
+  it('支持 members 别名与 label，鼠标悬停延迟显示共享姓名气泡并跟随移动', () => {
+    vi.useFakeTimers();
+    render(
+      <AvatarGroup
+        members={[
+          { name: 'Maya Chen', fallback: 'M' },
+          { name: 'Leo Park', fallback: 'L' },
+        ]}
+        label="Editors"
+      />,
+    );
+    expect(screen.getByRole('group', { name: 'Editors' })).toBeTruthy();
+    const items = document.querySelectorAll('[data-slot=avatar-group-item]');
+    fireEvent.pointerEnter(items[0], { pointerType: 'mouse' });
+    expect(
+      document
+        .querySelector('[data-slot=avatar-group-tooltip]')
+        ?.getAttribute('data-visible'),
+    ).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(70);
+    });
+    const tip = document.querySelector('[data-slot=avatar-group-tooltip]')!;
+    expect(tip.getAttribute('data-visible')).toBe('true');
+    expect(tip.textContent).toBe('Maya Chen');
+
+    fireEvent.pointerEnter(items[1], { pointerType: 'mouse' });
+    expect(tip.textContent).toBe('Leo Park');
+
+    // 触摸指针不触发姓名气泡
+    fireEvent.pointerLeave(items[1], { pointerType: 'mouse' });
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(tip.getAttribute('data-visible')).toBeNull();
+    fireEvent.pointerEnter(items[0], { pointerType: 'touch' });
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(
+      document
+        .querySelector('[data-slot=avatar-group-tooltip]')
+        ?.getAttribute('data-visible') ?? null,
+    ).toBeNull();
+    vi.useRealTimers();
   });
 });

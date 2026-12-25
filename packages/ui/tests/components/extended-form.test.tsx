@@ -4,11 +4,13 @@
  * Textarea / Checkbox / RadioGroup / Switch / Slider / NumberInput / Label / Field 的
  * Form 集成（name 即成表单项、值收集、错误展示）、事件值规范化与通用 props。
  */
+import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Checkbox } from '../../src/components/components/Checkbox/index.js';
+import { Slider } from '../../src/components/components/Slider/index.js';
 import {
   COMMON_PROPS_PROBE,
   expectCommonProps,
@@ -737,6 +739,52 @@ describe('Slider', () => {
       props: { value: 2, ...COMMON_PROPS },
     });
     expectCommonProps(container.querySelector('[data-slot=slider]'));
+  });
+
+  it('新增能力：onValueCommit 键盘提交触发一次，format/marks 不影响原 props', async () => {
+    const { context } = renderDsl({
+      type: 'Slider',
+      props: {
+        min: 0,
+        max: 100,
+        step: 2,
+        value: 20,
+        label: '音量',
+        largeStep: 10,
+      },
+      events: {
+        onChange: { action: 'setState', params: { v: '${event}' } },
+        onValueCommit: { action: 'setState', params: { committed: '${event}' } },
+      },
+    });
+    const thumb = screen.getByRole('slider');
+    fireEvent.keyDown(thumb, { key: 'PageUp' });
+    await expectEventState(context, 'v', 30);
+    await expectEventState(context, 'committed', 30);
+  });
+
+  it('新增能力：value 传元组时渲染双拇指区间，thumbLabels 命名且选中变化传出数组', async () => {
+    function RangeHost() {
+      const [range, setRange] = useState<[number, number]>([20, 80]);
+      return (
+        <Slider
+          value={range}
+          onChange={(next) => {
+            const pair: [number, number] = next;
+            setRange(pair);
+          }}
+          min={0}
+          max={100}
+          step={10}
+          thumbLabels={['最低', '最高']}
+        />
+      );
+    }
+    render(<RangeHost />);
+    const low = screen.getByRole('slider', { name: '最低' });
+    expect(low.getAttribute('aria-valuenow')).toBe('20');
+    fireEvent.keyDown(low, { key: 'ArrowLeft' });
+    expect(screen.getByRole('slider', { name: '最低' }).getAttribute('aria-valuenow')).toBe('10');
   });
 });
 

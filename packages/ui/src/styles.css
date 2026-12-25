@@ -61,6 +61,13 @@
   --success: oklch(0.696 0.17 162.48);
   --warning: oklch(0.769 0.188 70.08);
   --info: oklch(0.623 0.214 259.815);
+  /* 分类色族（供 Badge 类别标签等使用，不承载状态语义） */
+  --tone-teal: oklch(0.7 0.12 185);
+  --tone-sky: oklch(0.68 0.14 240);
+  --tone-orchid: oklch(0.65 0.2 325);
+  --tone-violet: oklch(0.62 0.2 292);
+  --tone-rose: oklch(0.65 0.21 18);
+  --tone-amber: oklch(0.76 0.16 72);
   /* Alert 文字色：语义色向黑色混合压暗，白底上满足 WCAG AA（4.5:1）；
      皮肤覆盖语义色时文字色经 color-mix 自动跟随；暗色主题下重绑为语义色原值 */
   --alert-destructive-fg: color-mix(in oklab, var(--destructive) 85%, black);
@@ -672,6 +679,12 @@
   --success: oklch(0.696 0.17 162.48);
   --warning: oklch(0.769 0.188 70.08);
   --info: oklch(0.623 0.214 259.815);
+  --tone-teal: oklch(0.76 0.12 185);
+  --tone-sky: oklch(0.76 0.13 240);
+  --tone-orchid: oklch(0.74 0.18 325);
+  --tone-violet: oklch(0.72 0.18 292);
+  --tone-rose: oklch(0.73 0.18 18);
+  --tone-amber: oklch(0.82 0.15 72);
   /* 暗色背景上语义色原值即满足对比度，Alert 文字色重绑为原值 */
   --alert-destructive-fg: var(--destructive);
   --alert-success-fg: var(--success);
@@ -731,6 +744,12 @@
     --success: oklch(0.696 0.17 162.48);
     --warning: oklch(0.769 0.188 70.08);
     --info: oklch(0.623 0.214 259.815);
+    --tone-teal: oklch(0.76 0.12 185);
+    --tone-sky: oklch(0.76 0.13 240);
+    --tone-orchid: oklch(0.74 0.18 325);
+    --tone-violet: oklch(0.72 0.18 292);
+    --tone-rose: oklch(0.73 0.18 18);
+    --tone-amber: oklch(0.82 0.15 72);
     /* 与上方 [data-pactor-theme='dark'] 块一致：暗色下 Alert 文字色为语义色原值 */
     --alert-destructive-fg: var(--destructive);
     --alert-success-fg: var(--success);
@@ -1109,6 +1128,265 @@
 
   .group:hover .pactor-clearable-ghost {
     visibility: hidden;
+  }
+}
+
+/* 统一 Table 的 Arc 表面视觉（参考 TreeTable 语言并兼容原生 table 布局、
+ * fitContent、fixed 固定列与全局密度类）：圆角边框卡片、低饱和 12px 表头、
+ * 排序箭头仅在排序或悬停时显示、细分割线、选中行浅主色底与树形缩进引导线。 */
+.pactor-table-surface {
+  position: relative;
+  overflow: clip;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.pactor-table-surface [data-slot='table-container'] {
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+
+.pactor-table-surface [data-slot='table-head'] {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.pactor-table-surface [data-slot='table-sorter'] {
+  height: 28px;
+  margin: -4px -6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  transition:
+    color var(--duration-ui-fast) ease-out,
+    background-color var(--duration-ui-fast) ease-out;
+}
+
+.pactor-table-surface [data-slot='table-sorter'] [data-slot='icon'] {
+  opacity: 0;
+  transition: opacity var(--duration-ui-fast) ease-out;
+}
+
+.pactor-table-surface
+  [data-slot='table-sorter']:not([data-sort-state='none'])
+  [data-slot='icon'] {
+  opacity: 1;
+}
+
+.pactor-table-surface [data-slot='table-body'] [data-slot='table-row'] {
+  border-bottom-color: color-mix(in oklab, var(--border) 65%, transparent);
+  transition: background-color var(--duration-ui-fast) ease-out;
+}
+
+.pactor-table-surface
+  [data-slot='table-body']
+  [data-slot='table-row'][data-tree-selected] {
+  background-color: color-mix(in oklab, var(--primary) 7%, transparent);
+}
+
+.pactor-table-surface .pactor-table-tree-cell {
+  position: relative;
+}
+
+.pactor-table-surface
+  .pactor-table-tree-cell
+  > *:not([data-slot='table-indent-guide']) {
+  position: relative;
+  z-index: 1;
+}
+
+.pactor-table-surface [data-slot='table-indent-guide'] {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  pointer-events: none;
+  background: var(--border);
+  transition: background-color var(--duration-ui-fast) ease-out;
+}
+
+.pactor-table-surface [data-slot='table-indent-guide'][data-active] {
+  background: color-mix(in oklab, var(--foreground) 28%, var(--border));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pactor-table-surface
+    [data-slot='table-body']
+    [data-slot='table-row']:hover {
+    background-color: var(--muted);
+  }
+
+  .pactor-table-surface
+    [data-slot='table-body']
+    [data-slot='table-row'][data-tree-selected]:hover {
+    background-color: color-mix(in oklab, var(--primary) 11%, transparent);
+  }
+
+  .pactor-table-surface [data-slot='table-sorter']:hover {
+    background-color: var(--muted);
+  }
+
+  .pactor-table-surface
+    [data-slot='table-sorter']:hover
+    [data-slot='icon'] {
+    opacity: 0.65;
+  }
+
+  .pactor-table-surface
+    [data-slot='table-sorter']:hover:not([data-sort-state='none'])
+    [data-slot='icon'] {
+    opacity: 1;
+  }
+}
+
+/* Segmented 轨道：横向溢出时内部滚动且隐藏滚动条；data-fade-start/end 仅在有
+ * 更多内容的一侧生成 20px 渐隐遮罩（变量为 0px 时渐变起止点重合即无渐隐）。 */
+[data-slot='segmented'] {
+  --seg-fade-start: 0px;
+  --seg-fade-end: 0px;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--seg-fade-start),
+    #000 calc(100% - var(--seg-fade-end)),
+    transparent
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--seg-fade-start),
+    #000 calc(100% - var(--seg-fade-end)),
+    transparent
+  );
+}
+
+[data-slot='segmented'][data-fade-start] {
+  --seg-fade-start: 20px;
+}
+
+[data-slot='segmented'][data-fade-end] {
+  --seg-fade-end: 20px;
+}
+
+[data-slot='segmented']::-webkit-scrollbar {
+  display: none;
+}
+
+/* AvatarGroup 悬停：当前头像提到栈顶并加粗外环（背景色间隔 + 主题环色），
+ * 头像本身不位移。仅 hover 可用的精细指针生效。 */
+@media (hover: hover) and (pointer: fine) {
+  [data-slot='avatar-group-item']:hover {
+    z-index: 4;
+  }
+
+  [data-slot='avatar-group-item']:hover
+    > [data-slot='avatar-group-lift'] {
+    box-shadow:
+      0 0 0 2px var(--background),
+      0 0 0 3px var(--ring);
+  }
+}
+
+/* Arc 风格 Badge 软色调公式：背景为色调混入 card 表面，文字向 foreground 加深
+ * 以保证浅色底对比度，暗色改用更高明度的亮色文字；oklab 混合避免色相偏移。 */
+.pactor-badge-arc {
+  --badge-tint: 11%;
+  --badge-ink: 78%;
+  --badge-mark: color-mix(in oklab, var(--badge-tone) 88%, var(--foreground));
+  background-color: color-mix(
+    in oklab,
+    var(--badge-tone) var(--badge-tint),
+    var(--card)
+  );
+  color: color-mix(in oklab, var(--badge-tone) var(--badge-ink), var(--foreground));
+  border-color: transparent;
+}
+
+.pactor-badge-arc[data-tone='neutral'] {
+  --badge-tone: var(--muted-foreground);
+  --badge-ink: 88%;
+}
+
+.pactor-badge-arc[data-tone='success'] {
+  --badge-tone: var(--success);
+  --badge-ink: 74%;
+}
+
+.pactor-badge-arc[data-tone='info'] {
+  --badge-tone: var(--info);
+  --badge-ink: 80%;
+}
+
+.pactor-badge-arc[data-tone='warning'] {
+  --badge-tone: var(--warning);
+  --badge-ink: 64%;
+}
+
+.pactor-badge-arc[data-tone='danger'] {
+  --badge-tone: var(--destructive);
+  --badge-ink: 84%;
+}
+
+.pactor-badge-arc[data-color='teal'] {
+  --badge-tone: var(--tone-teal);
+}
+
+.pactor-badge-arc[data-color='sky'] {
+  --badge-tone: var(--tone-sky);
+}
+
+.pactor-badge-arc[data-color='orchid'] {
+  --badge-tone: var(--tone-orchid);
+}
+
+.pactor-badge-arc[data-color='violet'] {
+  --badge-tone: var(--tone-violet);
+}
+
+.pactor-badge-arc[data-color='rose'] {
+  --badge-tone: var(--tone-rose);
+}
+
+.pactor-badge-arc[data-color='amber'] {
+  --badge-tone: var(--tone-amber);
+  --badge-ink: 66%;
+}
+
+.pactor-badge-arc[data-outline] {
+  border-color: color-mix(in oklab, var(--badge-tone) 30%, var(--border));
+}
+
+[data-pactor-theme='dark'] .pactor-badge-arc {
+  --badge-tint: 14%;
+  --badge-ink: 92%;
+}
+
+[data-pactor-theme='dark'] .pactor-badge-arc[data-tone='warning'],
+[data-pactor-theme='dark'] .pactor-badge-arc[data-color='amber'] {
+  --badge-ink: 88%;
+}
+
+[data-pactor-theme='dark'] .pactor-badge-arc[data-outline] {
+  border-color: color-mix(in oklab, var(--badge-tone) 38%, var(--border));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-pactor-theme='light']):not([data-pactor-theme='dark']))
+    .pactor-badge-arc {
+    --badge-tint: 14%;
+    --badge-ink: 92%;
+  }
+
+  :root:where(:not([data-pactor-theme='light']):not([data-pactor-theme='dark']))
+    .pactor-badge-arc:is([data-tone='warning'], [data-color='amber']) {
+    --badge-ink: 88%;
+  }
+
+  :root:where(:not([data-pactor-theme='light']):not([data-pactor-theme='dark']))
+    .pactor-badge-arc[data-outline] {
+    border-color: color-mix(in oklab, var(--badge-tone) 38%, var(--border));
   }
 }
 
