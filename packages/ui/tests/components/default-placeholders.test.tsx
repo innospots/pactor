@@ -74,7 +74,7 @@ describe('缺省 placeholder', () => {
     ).toBe('');
   });
 
-  it('Combobox：缺省触发器与过滤输入均显示「请选择」', () => {
+  it('Combobox：缺省输入框 placeholder 显示「请选择」', () => {
     const { container } = renderDsl({
       type: 'Combobox',
       props: {
@@ -85,6 +85,6 @@ describe('缺省 placeholder', () => {
         ],
       },
     });
-    expect(container.textContent).toContain('请选择');
+    expect(container.querySelector<HTMLInputElement>('[data-slot="combobox-input"]')!.placeholder).toBe('请选择');
   });
 });

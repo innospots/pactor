@@ -508,11 +508,15 @@ describe('DatePicker', () => {
     await expectEventState(context, 'day', todayIso);
   });
 
-  it('selected / today 单元格 hover 时保持自身文字色（hover 文字不可见修复）', async () => {
+  it('selected / today 单元格 hover 时保持自身文字色（range 共享 DayPicker 样式回归）', async () => {
     renderDsl({
-      type: 'Calendar',
-      props: { mode: 'single', value: `${currentMonth}-15` },
+      type: 'DatePicker',
+      props: {
+        mode: 'range',
+        value: { start: `${currentMonth}-15`, end: `${currentMonth}-20` },
+      },
     });
+    await openPicker();
 
     const selectedCell = Array.from(document.querySelectorAll('td')).find(
       (td) => td.className.includes('calendar-selected-background'),
@@ -663,7 +667,7 @@ describe('DatePicker', () => {
       });
       await openPicker();
 
-      const singleCalendar = document.querySelector('.rdp-root')!;
+      const singleCalendar = document.querySelector('[data-slot="calendar-surface"]')!;
       const singleTime = timeColumn('datepicker-time');
       expect(singleCalendar.nextElementSibling).toBe(singleTime);
       expect(singleCalendar.className).toContain('bg-card');

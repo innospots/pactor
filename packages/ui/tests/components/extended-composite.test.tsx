@@ -124,16 +124,14 @@ describe('Combobox', () => {
       },
     });
 
-    const trigger = document.querySelector('[data-slot=combobox-trigger]')!;
-    expect(trigger.textContent).toContain('请选择操作');
-    fireEvent.click(trigger);
-
-    const search = await screen.findByPlaceholderText('请选择操作');
+    const search = document.querySelector<HTMLInputElement>('[data-slot="combobox-input"]')!;
+    expect(search.placeholder).toContain('请选择操作');
+    fireEvent.focus(search);
     fireEvent.change(search, { target: { value: '更新' } });
     fireEvent.click(await screen.findByText('更新'));
 
     await expectEventState(context, 'picked', 'update');
-    expect(trigger.textContent).toContain('更新');
+    expect(search.value).toBe('更新');
   });
 
   it('Form 内声明 name：选中后提交收集 value', async () => {
@@ -146,7 +144,7 @@ describe('Combobox', () => {
     });
 
     expect(container.querySelector('[data-slot=form-item]')).not.toBeNull();
-    fireEvent.click(document.querySelector('[data-slot=combobox-trigger]')!);
+    fireEvent.focus(document.querySelector('[data-slot="combobox-input"]')!);
     fireEvent.click(await screen.findByText('创建'));
     fireEvent.click(screen.getByRole('button', { name: '提交' }));
 
@@ -155,12 +153,12 @@ describe('Combobox', () => {
     });
   });
 
-  it('通用 props 作用于根节点（独立渲染为触发器）', () => {
-    renderDsl({
+  it('通用 props 作用于根节点（独立渲染）', () => {
+    const { container } = renderDsl({
       type: 'Combobox',
       props: { options, ...COMMON_PROPS },
     });
-    expectCommonProps(document.querySelector('[data-slot=combobox-trigger]'));
+    expectCommonProps(container.firstElementChild);
   });
 });
 

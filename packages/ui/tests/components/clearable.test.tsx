@@ -182,10 +182,10 @@ describe('hover 清除 allowClear', () => {
         options: [{ label: '选项A', value: 'a' }],
       },
     });
-    const comboTrigger = document.querySelector('[data-slot="combobox-trigger"]')!;
-    expect(comboTrigger.textContent).toContain('选项A');
+    const comboInput = document.querySelector<HTMLInputElement>('[data-slot="combobox-input"]')!;
+    expect(comboInput.value).toContain('选项A');
     await user.click(screen.getByLabelText(CLEAR_LABEL));
-    expect(comboTrigger.textContent).not.toContain('选项A');
+    expect(comboInput.value).not.toContain('选项A');
   });
 
   it('disabled 或无值时不渲染清除按钮', () => {

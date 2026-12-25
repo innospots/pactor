@@ -65,6 +65,12 @@ export {
   BubbleReactions,
 } from './bubble.js';
 export { Calendar } from './calendar.js';
+export { CalendarSurface, useToday } from './calendar-surface.js';
+export type {
+  CalendarDateMatcher,
+  CalendarSurfaceProps,
+  CalendarSurfaceTexts,
+} from './calendar-surface.js';
 export {
   Carousel,
   CarouselContent,
@@ -77,6 +83,12 @@ export type { CarouselApi } from './carousel.js';
 export { Checkbox } from './checkbox.js';
 export { Collapsible, CollapsibleContent, CollapsibleTrigger } from './collapsible.js';
 export { Combobox, ComboboxContent, ComboboxTrigger } from './combobox.js';
+export { ComboboxSurface } from './combobox-surface.js';
+export type {
+  ComboboxSurfaceOption,
+  ComboboxSurfaceProps,
+  ComboboxSurfaceTexts,
+} from './combobox-surface.js';
 export {
   Command,
   CommandEmpty,
@@ -202,6 +214,8 @@ export { Field, FieldDescription, FieldError, FieldLabel } from './field.js';
 export { Input } from './input.js';
 export { InputGroup, InputGroupAddon, InputGroupInput } from './input-group.js';
 export { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from './input-otp.js';
+export { OtpInputSurface } from './otp-input-surface.js';
+export type { OtpInputMode, OtpInputSize, OtpInputSurfaceProps } from './otp-input-surface.js';
 export { IconMorph, MORPH_PAIRS } from './icon-morph.js';
 export type { IconMorphPreset, IconMorphProps } from './icon-morph.js';
 export {

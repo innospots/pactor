@@ -14,10 +14,21 @@ import {
   subMonths,
 } from 'date-fns';
 import { enUS, zhCN } from 'date-fns/locale';
-import { Calendar as CalendarIcon } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { Calendar as CalendarIcon, ChevronDownIcon } from 'lucide-react';
+import { DayButton, type DayButtonProps, type Matcher } from 'react-day-picker';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from 'react';
 
 import { cn } from '../../../lib/utils.js';
+import { CalendarSurface } from '../../../ui/calendar-surface.js';
 import { Calendar as ShadcnCalendar } from '../../../ui/calendar.js';
 import { Popover, PopoverContent, PopoverTrigger } from '../../../ui/popover.js';
 import { CLEARABLE_GROUP, CLEARABLE_ICON_HIDE, ClearHoverButton } from '../../clearable.js';
@@ -63,6 +74,8 @@ interface DatePickerCommonProps {
   label?: string;
   /** 校验规则 */
   rules?: FieldRule[];
+  /** 字段下方辅助说明文案（与触发器经 aria-describedby 关联） */
+  description?: string;
   /** 占位文案（缺省取 i18n key，按 mode 区分 single/range） */
   placeholder?: string;
   disabled?: boolean;
@@ -72,14 +85,28 @@ interface DatePickerCommonProps {
   showTime?: boolean;
   /** 时间精度（仅在 showTime 时生效）：'HH:mm:ss'（缺省，含秒列）或 'HH:mm'（无秒列、值无秒） */
   timeFormat?: DatePickerTimeFormat;
-  /** hover 清除（缺省开启，传 false 关闭）：有值时悬停触发器，日历图标替换为 ×，点击清空当前值 */
+  /** hover 清除（缺省开启，传 false 关闭）：有值时悬停触发器，右侧箭头替换为 ×，点击清空当前值 */
   allowClear?: boolean;
   /**
    * 快捷预设栏：未提供时 range 模式缺省为内置三项（今天/本周/本月），
    * single 模式不渲染；`false` 显式关闭
    */
   presets?: DatePickerPreset[] | false;
-  /** 通用：根节点 class（Form 内为 form-item 容器，独立渲染时为触发器） */
+  /** 最早可选日期（ISO 日期字符串 yyyy-MM-dd），同时约束切月边界 */
+  minDate?: string;
+  /** 最晚可选日期（ISO 日期字符串 yyyy-MM-dd），同时约束切月边界 */
+  maxDate?: string;
+  /** 禁用日期：ISO 字符串数组（DSL 可用）或判定函数（React 用法） */
+  disabledDates?: string[] | ((date: Date) => boolean);
+  /** 按星期禁用（0 = 周日 … 6 = 周六，如 [0, 6] 禁用周末） */
+  disabledWeekdays?: number[];
+  /** 每周起始日（0 = 周日 … 6 = 周六），缺省随 locale */
+  weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  /** single 模式下在日历头部显示「今天」快捷按钮（缺省 false） */
+  showToday?: boolean;
+  /** 触发器值显示格式（Intl.DateTimeFormatOptions）；不传时沿用 ISO 字符串显示 */
+  formatOptions?: Intl.DateTimeFormatOptions;
+  /** 通用：根节点 class（Form 内为 form-item 容器；独立无 label/description 时为触发器，否则为字段容器） */
   className?: string;
   /** 通用：根节点内联样式（同 className 的挂载规则） */
   style?: CSSProperties;
@@ -87,7 +114,7 @@ interface DatePickerCommonProps {
   id?: string;
   /** 触发器 class：独立渲染时补充设计稿尺寸 / 圆角等样式 */
   triggerClassName?: string;
-  /** 触发器图标 class：定制图标尺寸 / 颜色，clearable 的悬停隐藏自动合并 */
+  /** 触发器右侧图标 class：定制图标尺寸 / 颜色，clearable 的悬停隐藏自动合并 */
   iconClassName?: string;
 }
 
@@ -138,33 +165,59 @@ function parseRange(value: unknown): { from: Date; to: Date } | undefined {
   return from && to ? { from, to } : undefined;
 }
 
-/** range 端点的选中态样式（与 vendored calendar 的 selected 类一致，经 modifiers 施加） */
+/** range 端点的选中态样式（含 calendar-selected-background 标记） */
 const RANGE_ENDPOINT_CLASSES =
   '[&>button]:bg-(--calendar-selected-background) [&>button]:text-(--calendar-selected-foreground) [&>button]:hover:bg-(--calendar-selected-background) [&>button]:hover:text-(--calendar-selected-foreground)';
-/** 区间中间日期的过渡样式（组件令牌 --calendar-range-*） */
+/** 区间中间日期的过渡样式（含 calendar-range-background 标记，胶囊色带在 CSS 中绘制） */
 const IN_RANGE_CLASSES =
   '[&>button]:bg-(--calendar-range-background) [&>button]:text-(--calendar-range-foreground) [&>button]:rounded-none';
 
+function prefersReducedMotion() {
+  try {
+    return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+}
+
+
+/** Arc 风格分段滚动值：仅变化的数字段上滚（更晚）/ 下滚（更早），分隔符静止，textContent 保持原字符串 */
+function RollingText({ text, direction }: { text: string; direction: number }) {
+  const parts = useMemo(() => text.split(/(\d+)/).filter((part) => part !== ''), [text]);
+  return (
+    <span className="pactor-dp-rolling">
+      {parts.map((part, index) => {
+        const isDigit = /^\d+$/.test(part);
+        return (
+          <span
+            key={`${index}-${part}`}
+            className={isDigit ? 'pactor-dp-roll-part' : 'pactor-dp-roll-sep'}
+            data-roll-dir={isDigit ? direction : undefined}
+          >
+            {part}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
 /**
- * DatePicker 适配器（shadcn kit）：input 风格触发器 + 受控 Popover 内嵌
- * vendored Calendar（react-day-picker）。`mode: 'single' | 'range'`；
- * 值契约：single 为 ISO 字符串（yyyy-MM-dd），range 为 `{ start, end }`
- * ISO 对象（仅两端齐备才触发 onChange）。range 为左右双面板（两个
- * `mode="single"` 日历，各自受控月份与导航箭头），选择语义为
- * 「任意面板两次点击」：首击设开始日并清空结束日，第二击不早于开始日
- * 即提交、早于则重新开始，已有完整区间再点击开始新一轮。
- * presets 快捷选择（除定位型「今天」外点击即完成选择、触发 onChange、
- * 不关浮层）；默认文案走 `pactor.datePicker.*` i18n key，日历本体按
- * useI18n().locale 映射 date-fns locale。Form 内声明 `name` 自动成为表单项。
- * `showTime` 开启后日历右侧渲染时/分（/秒）列（复用 TimePicker 的
- * TimeColumns，区域背景与日历一致、列高度撑满日历），值按 `timeFormat` 带时间；
- * 点日期/时间即时提交，range 的起点/终点时间列分别位于左右日历面板右侧。
+ * DatePicker 适配器（Arc 风格优化）：
+ * - 触发器：左日历图标 + 值（切换时淡入滚动）+ 右侧可旋转 chevron（hover 清除原位替换），
+ *   支持独立 label / description 与 formatOptions 格式化显示。
+ * - single：Arc CalendarSurface（固定六周、滑动圆盘、键盘导航、min/max/disabledDates 约束）
+ *   + 底部清除与状态栏；未开 showTime 时选中后短暂停留（约 180ms 让圆盘落位）自动收起。
+ * - range：双面板保持「任意面板两次点击」即时提交与 ISO `{ start, end }` 契约，叠加 Arc 的
+ *   悬停区间拉伸预览、连续胶囊区间色带、今日圆点、激活预设高亮、预设栏方向键导航与底部
+ *   区间摘要（天数 / 结束日提示）+ 清除 / 完成按钮。
  */
 export function DatePicker(props: DatePickerProps) {
   const {
     name,
     label,
     rules,
+    description,
     placeholder,
     disabled,
     size = 'middle',
@@ -172,6 +225,13 @@ export function DatePicker(props: DatePickerProps) {
     timeFormat = 'HH:mm:ss',
     allowClear,
     presets,
+    minDate,
+    maxDate,
+    disabledDates,
+    disabledWeekdays,
+    weekStartsOn,
+    showToday = false,
+    formatOptions,
     className,
     style,
     id,
@@ -182,8 +242,6 @@ export function DatePicker(props: DatePickerProps) {
   const isRange = mode === 'range';
   const timeEnabled = showTime === true;
   const withSeconds = timeFormat !== 'HH:mm';
-  // 时间区宽度：时/分（/秒）列 w-14 + gap-2 + 左右 p-3（+ 1px 分隔线）。
-  // 内容高度由日历决定，列以绝对定位撑满，避免百分比高度参与行高计算。
   const timePanelWidth = withSeconds ? 'w-[209px]' : 'w-[145px]';
   const value = props.value;
   const onChange = props.onChange as
@@ -193,10 +251,15 @@ export function DatePicker(props: DatePickerProps) {
   const form = useFormContext();
   const { locale, t } = useI18n();
   const dfLocale = toDateFnsLocale(locale);
+  const resolvedWeekStartsOn = (weekStartsOn ?? dfLocale.options?.weekStartsOn ?? (locale === 'zh-CN' ? 1 : 0)) as 0 | 1 | 2 | 3 | 4 | 5 | 6;
   const generatedId = useId();
   const controlId = id ?? generatedId;
+  const hintId = description ? `${controlId}-description` : undefined;
   const inForm = form?.inForm === true && typeof name === 'string' && name !== '';
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const closeTimerRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     if (inForm && form && name) {
@@ -206,22 +269,22 @@ export function DatePicker(props: DatePickerProps) {
     return undefined;
   });
 
-  // 独立渲染：内部选中态（外部 value 变化时同步镜像）
+  useEffect(() => {
+    return () => window.clearTimeout(closeTimerRef.current);
+  }, []);
+
   const [innerValue, setInnerValue] = useState(value);
   useEffect(() => {
     if (!inForm) setInnerValue(value);
   }, [inForm, value]);
 
-  // showTime 待选时间（single）：已有值取该值时刻，否则缺省 00:00:00
   const [pendingTime, setPendingTime] = useState<TimeParts>(() => {
     const parsed = parseDate(value);
     return parsed ? timeOfDate(parsed) : defaultStartTime();
   });
 
-  // range 双面板：pendingStart 为未提交的开始日（设定即清空结束日显示）；
-  // 两侧各自受控月份（缺省 今天月 / 下月）。pendingStart 始终为纯日期（startOfDay），
-  // 时间单独保存，避免时间参与「第二击早于开始日」的比较。
   const [pendingStart, setPendingStart] = useState<Date | undefined>();
+  const [hoverDate, setHoverDate] = useState<Date | undefined>();
   const [pendingStartTime, setPendingStartTime] = useState<TimeParts>(() =>
     defaultStartTime(),
   );
@@ -237,9 +300,36 @@ export function DatePicker(props: DatePickerProps) {
 
   const current = inForm && form && name ? form.values[name] : innerValue;
 
-  // 面板月份归一化：任何时候保证 startMonth < endMonth（右面板至少晚一个月）。
-  // 提交/回显定位走 setPanelMonths（右 = max(end 月, start 月 + 1)）；
-  // 单侧导航越界时对侧顺延/回退。
+  const minDateObj = parseDate(minDate);
+  const maxDateObj = parseDate(maxDate);
+
+  const isDateBlocked = useCallback(
+    (date: Date) => {
+      const day = startOfDay(date);
+      if (minDateObj && isBefore(day, startOfDay(minDateObj))) return true;
+      if (maxDateObj && isBefore(startOfDay(maxDateObj), day)) return true;
+      if (Array.isArray(disabledWeekdays) && disabledWeekdays.includes(date.getDay())) return true;
+      if (Array.isArray(disabledDates) && disabledDates.includes(format(day, 'yyyy-MM-dd'))) return true;
+      if (typeof disabledDates === 'function' && disabledDates(date)) return true;
+      return false;
+    },
+    [minDateObj?.getTime(), maxDateObj?.getTime(), disabledWeekdays, disabledDates],
+  );
+
+  const rangeDisabledMatchers = useMemo(() => {
+    const list: Matcher[] = [];
+    if (minDateObj) list.push({ before: startOfDay(minDateObj) });
+    if (maxDateObj) list.push({ after: startOfDay(maxDateObj) });
+    if (
+      (Array.isArray(disabledWeekdays) && disabledWeekdays.length > 0) ||
+      (Array.isArray(disabledDates) && disabledDates.length > 0) ||
+      typeof disabledDates === 'function'
+    ) {
+      list.push((date: Date) => isDateBlocked(date));
+    }
+    return list.length > 0 ? list : undefined;
+  }, [minDateObj?.getTime(), maxDateObj?.getTime(), disabledWeekdays, disabledDates, isDateBlocked]);
+
   const setPanelMonths = (start: Date, end: Date) => {
     const s = startOfMonth(start);
     const e = startOfMonth(end);
@@ -247,26 +337,33 @@ export function DatePicker(props: DatePickerProps) {
     setEndMonth(isBefore(e, addMonths(s, 1)) ? addMonths(s, 1) : e);
   };
 
+  const inMonthBounds = (target: Date) => {
+    const m = startOfMonth(target).getTime();
+    if (minDateObj && m < startOfMonth(minDateObj).getTime()) return false;
+    if (maxDateObj && m > startOfMonth(maxDateObj).getTime()) return false;
+    return true;
+  };
+
   const handleStartMonthChange = (month: Date) => {
     const s = startOfMonth(month);
+    if (!inMonthBounds(s)) return;
     setStartMonth(s);
     setEndMonth((prev) => (isBefore(s, prev) ? prev : addMonths(s, 1)));
   };
 
   const handleEndMonthChange = (month: Date) => {
     const e = startOfMonth(month);
+    if (!inMonthBounds(e)) return;
     setEndMonth(e);
     setStartMonth((prev) => (isBefore(prev, e) ? prev : subMonths(e, 1)));
   };
 
-  // 已提交值变化（用户选齐两端 / 预设 / 外部初始值）时重置 pending 与两侧月份。
-  // 仅区间日期部分变化时才重新定位面板：showTime 下调整时间会重新提交同一天的
-  // 区间，不应把用户翻到的月份拉回范围所在月。
   const lastRangeDaysRef = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!isRange) return;
     const parsed = parseRange(current);
     setPendingStart(undefined);
+    setHoverDate(undefined);
     setPendingStartTime(parsed ? timeOfDate(parsed.from) : defaultStartTime());
     setPendingEndTime(parsed ? timeOfDate(parsed.to) : defaultEndTime(withSeconds));
     const daysKey = parsed
@@ -280,12 +377,44 @@ export function DatePicker(props: DatePickerProps) {
     );
   }, [isRange, current, withSeconds]);
 
-  // showTime single：已提交值变化时同步待选时间（重选日期时保留时间）
   useEffect(() => {
     if (!timeEnabled || isRange) return;
     const parsed = parseDate(current);
     setPendingTime(parsed ? timeOfDate(parsed) : defaultStartTime());
   }, [timeEnabled, isRange, current]);
+
+  const closePopoverNow = useCallback(() => {
+    window.clearTimeout(closeTimerRef.current);
+    setOpen(false);
+  }, []);
+
+  const closePopover = useCallback(
+    (restoreFocus = true) => {
+      if (restoreFocus && popoverRef.current?.contains(document.activeElement)) {
+        triggerRef.current?.focus({ preventScroll: true });
+      }
+      closePopoverNow();
+    },
+    [closePopoverNow],
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(() => {
+      const root = popoverRef.current;
+      if (!root) return;
+      if (isRange) {
+        root
+          .querySelector<HTMLButtonElement>('[data-slot="datepicker-start-panel"] .rdp-day_button:not([disabled])')
+          ?.focus({ preventScroll: true });
+      } else {
+        root
+          .querySelector<HTMLButtonElement>('[data-slot="calendar-surface"] .pactor-cal-day[tabindex="0"]')
+          ?.focus({ preventScroll: true });
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [open, isRange]);
 
   const commit = (next: string | DateRangeValue | undefined) => {
     if (inForm && form && name) {
@@ -296,7 +425,6 @@ export function DatePicker(props: DatePickerProps) {
     onChange?.(next);
   };
 
-  /** 日期 + 时间 → 输出字符串（showTime 时为 yyyy-MM-dd HH:mm[:ss]，否则为 yyyy-MM-dd） */
   const formatDateTime = (date: Date, time: TimeParts) =>
     timeEnabled
       ? format(withTime(startOfDay(date), time), `yyyy-MM-dd ${timeFormat}`)
@@ -313,7 +441,6 @@ export function DatePicker(props: DatePickerProps) {
     );
   };
 
-  /** 预设提交：range 预设为整日语义，统一使用默认起止时间（00:00:00 / 23:59:59） */
   const commitPresetRange = (from: Date, to: Date) => {
     commit(
       timeEnabled
@@ -327,31 +454,75 @@ export function DatePicker(props: DatePickerProps) {
 
   const handleSingleSelect = (date: Date | undefined) => {
     commit(date ? formatDateTime(date, pendingTime) : undefined);
-  };
-
-  const parsedRange = isRange ? parseRange(current) : undefined;
-  // 显示用选中模型：pending 期间开始日取 pending、结束日视为清空
-  const rangeStart = pendingStart ?? parsedRange?.from;
-  const rangeEnd = pendingStart !== undefined ? undefined : parsedRange?.to;
-
-  // 「任意面板两次点击」：两个面板共用此处理（design D2b）
-  const handleRangeDaySelect = (date: Date | undefined) => {
-    if (!date) return;
-    const day = startOfDay(date);
-    if (pendingStart) {
-      if (isBefore(day, pendingStart)) {
-        // 第二击早于开始日：视为新的开始日重新开始
-        setPendingStart(day);
-      } else {
-        commitRange(pendingStart, day);
+    if (date && !timeEnabled) {
+      window.clearTimeout(closeTimerRef.current);
+      if (prefersReducedMotion()) {
+        closePopoverNow();
+        return;
       }
-    } else {
-      // 无选择或已有完整区间：开始新一轮（设开始日、清结束日）
-      setPendingStart(day);
+      // 让选中圆盘滑动落位后再收起弹层，焦点交还触发器
+      closeTimerRef.current = window.setTimeout(() => {
+        if (popoverRef.current?.contains(document.activeElement)) {
+          triggerRef.current?.focus({ preventScroll: true });
+        }
+        setOpen(false);
+      }, 180);
     }
   };
 
-  // 预设栏：range 缺省内置三项，single 缺省无，false 关闭
+  const parsedRange = isRange ? parseRange(current) : undefined;
+  const rangeStartDay = pendingStart ? startOfDay(pendingStart) : parsedRange ? startOfDay(parsedRange.from) : undefined;
+  const committedEndDay = pendingStart !== undefined ? undefined : parsedRange ? startOfDay(parsedRange.to) : undefined;
+
+  // Arc 悬停区间拉伸预览：首击选定开始日后，悬停日期作为临时另一端绘制区间条与端点
+  const previewDay = pendingStart && hoverDate ? startOfDay(hoverDate) : undefined;
+  const shownStartDay = previewDay && rangeStartDay && isBefore(previewDay, rangeStartDay)
+    ? previewDay
+    : rangeStartDay;
+  const shownEndDay = pendingStart
+    ? previewDay && !isBefore(previewDay, startOfDay(pendingStart))
+      ? previewDay
+      : undefined
+    : committedEndDay;
+
+  const handleRangeDaySelect = (date: Date | undefined) => {
+    if (!date) return;
+    const day = startOfDay(date);
+    if (isDateBlocked(day)) return;
+    if (pendingStart) {
+      if (isBefore(day, startOfDay(pendingStart))) {
+        setPendingStart(day);
+        setHoverDate(undefined);
+      } else {
+        commitRange(startOfDay(pendingStart), day);
+      }
+    } else {
+      setPendingStart(day);
+      setHoverDate(undefined);
+    }
+  };
+
+  const hoverDayRef = useRef<(date: Date) => void>(() => {});
+  hoverDayRef.current = (date: Date) => {
+    if (pendingStart && !isDateBlocked(date)) setHoverDate(startOfDay(date));
+  };
+  const rangeComponents = useMemo(
+    () => ({
+      DayButton: function HoverPreviewDayButton(dayProps: DayButtonProps) {
+        return (
+          <DayButton
+            {...dayProps}
+            onMouseEnter={(event) => {
+              dayProps.onMouseEnter?.(event);
+              hoverDayRef.current(dayProps.day.date);
+            }}
+          />
+        );
+      },
+    }),
+    [],
+  );
+
   const presetList =
     presets === false
       ? []
@@ -387,14 +558,12 @@ export function DatePicker(props: DatePickerProps) {
     };
   };
 
-  // 预设点击：「今天」为定位型——range 清空范围选择、定位当前月、
-  // 今天作为新的开始日（等结束日），不触发 onChange；single 选中今天并
-  // 触发 onChange。其余预设直接提交完整区间。
   const handlePresetClick = (preset: DatePickerPreset, from: Date, to: Date) => {
     if ('key' in preset && preset.key === 'today') {
       const today = startOfDay(new Date());
       if (isRange) {
         setPendingStart(today);
+        setHoverDate(undefined);
         setPanelMonths(today, addMonths(today, 1));
       } else {
         commit(formatDateTime(today, pendingTime));
@@ -406,14 +575,12 @@ export function DatePicker(props: DatePickerProps) {
 
   const singleDate = isRange ? undefined : parseDate(current);
 
-  // showTime single：点时间列——已有日期立即携带新时间提交，无日期仅暂存
   const handleSingleTimeChange = (parts: TimeParts) => {
     setPendingTime(parts);
     if (!timeEnabled || !singleDate) return;
     commit(formatDateTime(singleDate, parts));
   };
 
-  // showTime range：点时间列——待选轮次内只更新草稿；已提交区间立即重新提交该端
   const handleRangeTimeChange = (endpoint: 'start' | 'end', parts: TimeParts) => {
     if (!timeEnabled) return;
     if (endpoint === 'start') {
@@ -434,51 +601,128 @@ export function DatePicker(props: DatePickerProps) {
     });
   };
 
-  // 区间选中态经 modifiers 施加（开始日/结束日端点 + 严格位于两端之间的
-  // 过渡样式）；结束日清空（pending 期间）时无端点与中间样式。
-  // inRange 仅在 end 严格晚于 start（按日历日）时构造：同日区间（start==end）
-  // 的 { after, before } 会被 DayPicker 当作开放区间匹配几乎所有日期。
-  // 端点/区间修饰统一按日历日（startOfDay），time 仅参与值格式化
-  const rangeStartDay = rangeStart ? startOfDay(rangeStart) : undefined;
-  const rangeEndDay = rangeEnd ? startOfDay(rangeEnd) : undefined;
   const hasInnerRange =
     isRange &&
-    rangeStartDay !== undefined &&
-    rangeEndDay !== undefined &&
-    isBefore(rangeStartDay, rangeEndDay);
-  // 只传 modifiers / modifiersClassNames，不传 classNames，避免整体覆盖 vendored 样式
+    shownStartDay !== undefined &&
+    shownEndDay !== undefined &&
+    isBefore(shownStartDay, shownEndDay);
   const rangeModifiers = isRange
     ? {
-        ...(rangeStartDay ? { rangeStart: rangeStartDay } : {}),
-        ...(rangeEndDay ? { rangeEnd: rangeEndDay } : {}),
+        ...(shownStartDay ? { rangeStart: shownStartDay } : {}),
+        ...(shownEndDay ? { rangeEnd: shownEndDay } : {}),
         ...(hasInnerRange
-          ? { inRange: { after: rangeStartDay, before: rangeEndDay } }
+          ? { inRange: { after: shownStartDay, before: shownEndDay } }
           : {}),
       }
     : undefined;
   const rangeModifierClassNames = rangeModifiers
     ? {
-        ...(rangeStart ? { rangeStart: RANGE_ENDPOINT_CLASSES } : {}),
-        ...(rangeEnd ? { rangeEnd: RANGE_ENDPOINT_CLASSES } : {}),
+        ...(rangeModifiers.rangeStart
+          ? { rangeStart: `pactor-dp-range-start ${RANGE_ENDPOINT_CLASSES}` }
+          : {}),
+        ...(rangeModifiers.rangeEnd
+          ? { rangeEnd: `pactor-dp-range-end ${RANGE_ENDPOINT_CLASSES}` }
+          : {}),
         ...(hasInnerRange ? { inRange: IN_RANGE_CLASSES } : {}),
       }
     : undefined;
 
-  const displayText = isRange
-    ? typeof current === 'object' && current !== null
-      ? `${(current as DateRangeValue).start} ~ ${(current as DateRangeValue).end}`
-      : ''
-    : typeof current === 'string'
-      ? current
-      : '';
-  // hover 清除：有值且未禁用时，悬停把触发器右侧日历图标替换为 ×
+  const intlFormatter = useMemo(
+    () => (formatOptions ? new Intl.DateTimeFormat(locale, formatOptions) : undefined),
+    [locale, formatOptions],
+  );
+  const displayText = useMemo(() => {
+    if (isRange) {
+      if (typeof current !== 'object' || current === null) return '';
+      const { start, end } = current as DateRangeValue;
+      if (intlFormatter) {
+        const f = parseDate(start);
+        const tDate = parseDate(end);
+        if (f && tDate) {
+          const formatRange = (
+            intlFormatter as unknown as {
+              formatRange?: (start: Date, end: Date) => string;
+            }
+          ).formatRange;
+          return formatRange
+            ? formatRange.call(intlFormatter, f, tDate)
+            : `${intlFormatter.format(f)} ~ ${intlFormatter.format(tDate)}`;
+        }
+      }
+      return start && end ? `${start} ~ ${end}` : '';
+    }
+    if (typeof current !== 'string') return '';
+    if (intlFormatter) {
+      const d = parseDate(current);
+      if (d) {
+        const datePart = intlFormatter.format(d);
+        if (timeEnabled) return `${datePart} ${current.slice(11)}`;
+        return datePart;
+      }
+    }
+    return current;
+  }, [isRange, current, intlFormatter, timeEnabled]);
+
+  const [shownMeta, setShownMeta] = useState({ text: displayText, dir: 1 });
+  if (shownMeta.text !== displayText) {
+    const dir = displayText < shownMeta.text ? -1 : 1;
+    setShownMeta({ text: displayText, dir });
+  }
+
   const showClear = allowClear !== false && disabled !== true && displayText !== '';
   const placeholderText =
     placeholder ??
     t(isRange ? 'pactor.datePicker.placeholderRange' : 'pactor.datePicker.placeholder');
 
+  const activePresetIndex = presetList.findIndex((preset) => {
+    if (isRange) {
+      if ('key' in preset && preset.key === 'today') return false;
+      if (pendingStart || !parsedRange) return false;
+      const r = resolvePreset(preset);
+      return (
+        startOfDay(r.from).getTime() === startOfDay(parsedRange.from).getTime() &&
+        startOfDay(r.to).getTime() === startOfDay(parsedRange.to).getTime()
+      );
+    }
+    if (!singleDate) return false;
+    return startOfDay(resolvePreset(preset).from).getTime() === startOfDay(singleDate).getTime();
+  });
+
+  const onPresetRailKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const keys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+    if (!keys.includes(event.key)) return;
+    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button'));
+    const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    if (index < 0) return;
+    event.preventDefault();
+    const forward = event.key === 'ArrowDown' || event.key === 'ArrowRight';
+    const next = (index + (forward ? 1 : -1) + buttons.length) % buttons.length;
+    buttons[next]?.focus();
+  };
+
+  const handleCalendarKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      triggerRef.current?.focus({ preventScroll: true });
+      closePopover(false);
+    }
+  };
+
+  const dateDisabledMatcher = (() => {
+    const hasCustom =
+      (Array.isArray(disabledDates) && disabledDates.length > 0) ||
+      typeof disabledDates === 'function' ||
+      (Array.isArray(disabledWeekdays) && disabledWeekdays.length > 0);
+    return hasCustom ? isDateBlocked : undefined;
+  })();
+
   const calendar = isRange ? (
-    <div className="flex items-stretch">
+    <div
+      className="pactor-dp-calendar-row flex items-stretch"
+      onMouseLeave={() => {
+        if (pendingStart) setHoverDate(undefined);
+      }}
+    >
       <div
         data-slot="datepicker-start-panel"
         className="border-r border-border"
@@ -488,11 +732,14 @@ export function DatePicker(props: DatePickerProps) {
           month={startMonth}
           onMonthChange={handleStartMonthChange}
           onSelect={handleRangeDaySelect}
+          startMonth={minDateObj ? startOfMonth(minDateObj) : undefined}
+          endMonth={maxDateObj ? startOfMonth(maxDateObj) : undefined}
+          disabled={rangeDisabledMatchers}
           modifiers={rangeModifiers}
           modifiersClassNames={rangeModifierClassNames}
+          components={rangeComponents}
           locale={dfLocale}
-          // 双面板不渲染邻月补齐格：邻月在对侧面板完整可见，
-          // 且选中态 modifier 按日期匹配，会重复高亮到补齐格上
+          weekStartsOn={resolvedWeekStartsOn}
           showOutsideDays={false}
         />
       </div>
@@ -524,9 +771,14 @@ export function DatePicker(props: DatePickerProps) {
           month={endMonth}
           onMonthChange={handleEndMonthChange}
           onSelect={handleRangeDaySelect}
+          startMonth={minDateObj ? startOfMonth(minDateObj) : undefined}
+          endMonth={maxDateObj ? startOfMonth(maxDateObj) : undefined}
+          disabled={rangeDisabledMatchers}
           modifiers={rangeModifiers}
           modifiersClassNames={rangeModifierClassNames}
+          components={rangeComponents}
           locale={dfLocale}
+          weekStartsOn={resolvedWeekStartsOn}
           showOutsideDays={false}
         />
       </div>
@@ -548,12 +800,23 @@ export function DatePicker(props: DatePickerProps) {
       ) : null}
     </div>
   ) : (
-    <div className="flex items-stretch">
-      <ShadcnCalendar
-        mode="single"
-        selected={singleDate ? startOfDay(singleDate) : undefined}
-        onSelect={handleSingleSelect}
-        locale={dfLocale}
+    <div className="pactor-dp-calendar-row flex items-stretch">
+      <CalendarSurface
+        value={singleDate ? startOfDay(singleDate) : undefined}
+        onChange={handleSingleSelect}
+        minDate={minDateObj}
+        maxDate={maxDateObj}
+        disabledDates={dateDisabledMatcher}
+        weekStartsOn={resolvedWeekStartsOn}
+        locale={locale === 'zh-CN' ? 'zh-CN' : locale || 'en-US'}
+        showToday={showToday}
+        disabled={disabled === true}
+        texts={{
+          today: t('pactor.calendar.today'),
+          previousMonth: t('pactor.calendar.previousMonth'),
+          nextMonth: t('pactor.calendar.nextMonth'),
+        }}
+        className="bg-card"
       />
       {timeEnabled ? (
         <div
@@ -577,25 +840,155 @@ export function DatePicker(props: DatePickerProps) {
     </div>
   );
 
+  // range 底部摘要：区间文本 + 天数 / 结束日提示
+  const summaryDays = useMemo(() => {
+    const start = shownStartDay;
+    const end = shownEndDay;
+    if (!start || !end) return undefined;
+    return Math.round((startOfDay(end).getTime() - startOfDay(start).getTime()) / 864e5) + 1;
+  }, [shownStartDay?.getTime(), shownEndDay?.getTime()]);
+  const dayCountText =
+    summaryDays !== undefined
+      ? locale === 'en-US' && summaryDays === 1
+        ? t('pactor.datePicker.dayCountOne')
+        : t('pactor.datePicker.daysCount', { count: summaryDays })
+      : '';
+
+  const footer = (
+    <div data-slot="datepicker-footer" className="pactor-dp-footer" onKeyDown={handleCalendarKeyDown}>
+      {isRange ? (
+        <>
+          <div className="pactor-dp-summary">
+            <span className="pactor-dp-summary-value">
+              {pendingStart
+                ? `${format(startOfDay(pendingStart), 'yyyy-MM-dd')} ~ ${shownEndDay ? format(shownEndDay, 'yyyy-MM-dd') : '…'}`
+                : displayText || placeholderText}
+            </span>
+            <span className="pactor-dp-summary-sub">
+              {pendingStart ? t('pactor.datePicker.pickEndDate') : dayCountText}
+            </span>
+          </div>
+          <div className="pactor-dp-actions">
+            <button
+              type="button"
+              data-slot="datepicker-clear"
+              className="pactor-dp-clear-btn"
+              disabled={displayText === '' && !pendingStart}
+              onClick={() => {
+                setPendingStart(undefined);
+                setHoverDate(undefined);
+                commit(undefined);
+              }}
+            >
+              {t('pactor.control.clear')}
+            </button>
+            <button
+              type="button"
+              data-slot="datepicker-done"
+              className="pactor-dp-done-btn"
+              onClick={() => {
+                triggerRef.current?.focus({ preventScroll: true });
+                closePopover(false);
+              }}
+            >
+              {t('pactor.datePicker.done')}
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <button
+            type="button"
+            data-slot="datepicker-clear"
+            className="pactor-dp-clear-btn"
+            disabled={displayText === ''}
+            onClick={() => {
+              commit(undefined);
+              triggerRef.current?.focus({ preventScroll: true });
+              closePopover(false);
+            }}
+          >
+            {t('pactor.control.clear')}
+          </button>
+          <span key={displayText || '__hint__'} className="pactor-dp-status pactor-dp-status-anim">
+            {displayText !== '' ? displayText : t('pactor.datePicker.footerHint')}
+          </span>
+        </>
+      )}
+    </div>
+  );
+
+  const standaloneBare = !inForm && !label && !description;
+
+  const popoverBody = (
+    <>
+      <div className="pactor-dp-body">
+        {presetList.length > 0 ? (
+          <div
+            data-slot="datepicker-presets"
+            role="group"
+            aria-label="Presets"
+            className="pactor-dp-presets flex flex-col gap-1 border-r border-border p-3"
+            onKeyDown={onPresetRailKeyDown}
+          >
+            {presetList.map((preset, index) => {
+              const resolved = resolvePreset(preset);
+              return (
+                <button
+                  key={`${resolved.label}-${index}`}
+                  type="button"
+                  aria-pressed={index === activePresetIndex || undefined}
+                  className="pactor-dp-preset cursor-pointer rounded-md px-3 py-1.5 text-left text-sm whitespace-nowrap hover:bg-accent hover:text-accent-foreground"
+                  onClick={() =>
+                    handlePresetClick(preset, resolved.from, resolved.to)
+                  }
+                >
+                  {resolved.label}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+        {calendar}
+      </div>
+      {footer}
+    </>
+  );
+
   const control = (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
+        ref={triggerRef}
         id={controlId}
         type="button"
         disabled={disabled}
+        aria-describedby={hintId}
         data-slot="datepicker-trigger"
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown' && !open && !disabled) {
+            event.preventDefault();
+            setOpen(true);
+          }
+        }}
         className={cn(
-          'flex h-9 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-md border border-input bg-(--input-background) px-3 py-1 text-sm text-(--input-foreground) shadow-xs transition-colors outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50',
+          'pactor-dp-trigger flex h-9 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-md border border-input bg-(--input-background) px-3 py-1 text-sm text-(--input-foreground) shadow-xs transition-colors outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50',
           CONTROL_SIZE_BOX[size],
           CLEARABLE_GROUP,
           displayText === '' && 'text-muted-foreground',
-          !inForm && className,
+          standaloneBare && className,
           triggerClassName,
         )}
-        style={inForm ? undefined : style}
+        style={standaloneBare ? style : undefined}
       >
-        <span className="min-w-0 flex-1 truncate text-left">
-          {displayText === '' ? placeholderText : displayText}
+        <CalendarIcon
+          className="size-4 shrink-0 text-muted-foreground"
+          aria-hidden="true"
+        />
+        <span className="min-w-0 flex-1 truncate text-left tabular-nums">
+          <RollingText
+            text={displayText === '' ? placeholderText : displayText}
+            direction={shownMeta.dir}
+          />
         </span>
         {showClear ? (
           <ClearHoverButton
@@ -603,42 +996,25 @@ export function DatePicker(props: DatePickerProps) {
             onClear={() => commit(undefined)}
           />
         ) : null}
-        <CalendarIcon
+        <ChevronDownIcon
           className={cn(
-            'size-4 shrink-0 opacity-50',
+            'pactor-dp-chevron size-4 shrink-0 text-muted-foreground',
             showClear && CLEARABLE_ICON_HIDE,
             iconClassName,
           )}
+          aria-hidden="true"
         />
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0">
-        {presetList.length > 0 ? (
-          <div className="flex">
-            <div
-              data-slot="datepicker-presets"
-              className="flex flex-col gap-1 border-r border-border p-3"
-            >
-              {presetList.map((preset, index) => {
-                const resolved = resolvePreset(preset);
-                return (
-                  <button
-                    key={`${resolved.label}-${index}`}
-                    type="button"
-                    className="cursor-pointer rounded-md px-3 py-1.5 text-left text-sm whitespace-nowrap hover:bg-accent hover:text-accent-foreground"
-                    onClick={() =>
-                      handlePresetClick(preset, resolved.from, resolved.to)
-                    }
-                  >
-                    {resolved.label}
-                  </button>
-                );
-              })}
-            </div>
-            {calendar}
-          </div>
-        ) : (
-          calendar
-        )}
+      <PopoverContent
+        ref={popoverRef}
+        align="start"
+        sideOffset={8}
+        data-mode={isRange ? 'range' : 'single'}
+        data-time={timeEnabled ? 'true' : undefined}
+        onKeyDown={handleCalendarKeyDown}
+        className="pactor-dp-popover w-auto border-border p-0"
+      >
+        {popoverBody}
       </PopoverContent>
     </Popover>
   );
@@ -660,9 +1036,32 @@ export function DatePicker(props: DatePickerProps) {
           </label>
         ) : null}
         {control}
+        {description ? (
+          <div id={hintId} className="text-xs text-muted-foreground">
+            {description}
+          </div>
+        ) : null}
         {error ? (
           <div data-slot="form-error" className="text-sm text-destructive">
             {error}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (label || description) {
+    return (
+      <div className={cn('pactor-dp-field', className)} style={style} data-open={open || undefined}>
+        {label ? (
+          <label htmlFor={controlId} className="pactor-dp-label">
+            {label}
+          </label>
+        ) : null}
+        {control}
+        {description ? (
+          <div id={hintId} className="pactor-dp-description">
+            {description}
           </div>
         ) : null}
       </div>

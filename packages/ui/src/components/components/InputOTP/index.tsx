@@ -1,18 +1,15 @@
+import { useI18n } from '@pactor-app/runtime';
 import { useEffect, useId, useState, type CSSProperties } from 'react';
 
 import { cn } from '../../../lib/utils.js';
-import {
-  InputOTP as ShadcnInputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from '../../../ui/input-otp.js';
+import { OtpInputSurface, type OtpInputMode } from '../../../ui/otp-input-surface.js';
 import { formItemClass, useFormContext } from '../Form/context.js';
 import type { FieldRule } from '../Input/index.js';
 
 export interface InputOTPProps {
   /** 字段名；在 Form 内声明 name 即自动成为表单项 */
   name?: string;
-  /** 表单项标签 */
+  /** 表单项标签（独立渲染时也显示在验证码格上方） */
   label?: string;
   /** 校验规则 */
   rules?: FieldRule[];
@@ -20,6 +17,18 @@ export interface InputOTPProps {
   length?: number;
   /** 受控值（独立渲染时生效）；Form 内作为字段初始值 */
   value?: string;
+  /** 辅助说明文案（位于验证码格下方，经 aria-describedby 关联） */
+  description?: string;
+  /** 外部错误文案：设置 aria-invalid / role=alert 并触发整行轻晃；未传时 Form 内自动取字段校验错误 */
+  error?: string;
+  /** 输入模式：numeric 只接受数字（默认，手机唤起数字键盘），text 允许非空白字符 */
+  inputMode?: OtpInputMode;
+  /** 挂载后自动聚焦第一格，缺省 false */
+  autoFocus?: boolean;
+  /** 掩码显示（以圆点替代字符），缺省 false */
+  mask?: boolean;
+  /** 槽位尺寸（small / middle / large），缺省 middle（42×48） */
+  size?: 'small' | 'middle' | 'large';
   disabled?: boolean;
   /** 输入事件，传出当前字符串 */
   onChange?: (value: string) => void;
@@ -29,16 +38,15 @@ export interface InputOTPProps {
   className?: string;
   /** 通用：根节点内联样式（同 className 的挂载规则） */
   style?: CSSProperties;
-  /** 输入框 id（挂在隐藏的真实 input 上）；缺省自动生成。
-   * 独立渲染时供外部 label 的 htmlFor 关联 */
+  /** 第一格输入框 id；缺省自动生成。供外部 label 的 htmlFor 关联 */
   id?: string;
 }
 
 /**
- * InputOTP 适配器（shadcn kit）：基于 vendored InputOTP（input-otp）；
- * onChange 传出当前字符串、onComplete 传出完整 OTP（DSL 语义值）；
- * Form 内声明 `name` 自动成为表单项。独立渲染时内部维护输入态
- * （value prop 作为初始值/受控镜像）。
+ * InputOTP 适配器（参考 Arc OtpInput 优化）：每格独立单字符输入 + 整行共享滑动焦点环、
+ * 粘贴/多字符自动分发填充并触发左至右波浪进入、字符浮起去模糊、自动 one-time-code 属性。
+ * onChange 传出当前字符串、onComplete 满位触发；Form 内声明 `name` 自动成为表单项，
+ * 字段校验错误自动驱动错误样式、抖动与 role="alert" 文案。文案走 pactor.inputOtp.* i18n。
  */
 export function InputOTP({
   name,
@@ -46,6 +54,12 @@ export function InputOTP({
   rules,
   length = 6,
   value,
+  description,
+  error: errorProp,
+  inputMode = 'numeric',
+  autoFocus = false,
+  mask = false,
+  size = 'middle',
   disabled,
   onChange,
   onComplete,
@@ -54,6 +68,7 @@ export function InputOTP({
   id,
 }: InputOTPProps) {
   const form = useFormContext();
+  const { t } = useI18n();
   const generatedId = useId();
   const controlId = id ?? generatedId;
   const inForm = form?.inForm === true && typeof name === 'string' && name !== '';
@@ -66,7 +81,6 @@ export function InputOTP({
     return undefined;
   });
 
-  // 独立渲染：内部输入态（外部 value 变化时同步）
   const [innerValue, setInnerValue] = useState(typeof value === 'string' ? value : '');
   useEffect(() => {
     if (!inForm) setInnerValue(typeof value === 'string' ? value : '');
@@ -78,6 +92,9 @@ export function InputOTP({
         ? (form.values[name] as string)
         : ''
       : innerValue;
+
+  const formError = inForm && form && name ? form.errors[name] : undefined;
+  const resolvedError = errorProp ?? (typeof formError === 'string' ? formError : undefined);
 
   const handleChange = (next: string) => {
     if (inForm && form && name) {
@@ -92,23 +109,29 @@ export function InputOTP({
   };
 
   const control = (
-    <ShadcnInputOTP
+    <OtpInputSurface
       id={controlId}
-      maxLength={length}
+      length={length}
       value={current}
       onChange={handleChange}
+      label={inForm ? undefined : label}
+      groupLabel={label}
+      description={description}
+      error={resolvedError}
+      inputMode={inputMode}
+      autoFocus={autoFocus}
       disabled={disabled}
-    >
-      <InputOTPGroup>
-        {Array.from({ length }, (_, index) => (
-          <InputOTPSlot key={index} index={index} />
-        ))}
-      </InputOTPGroup>
-    </ShadcnInputOTP>
+      mask={mask}
+      size={size}
+      texts={{
+        defaultLabel: t('pactor.inputOtp.defaultLabel'),
+        formatSlotLabel: (groupLabel, index, total) =>
+          t('pactor.inputOtp.slotLabel', { label: groupLabel, index, length: total }),
+      }}
+    />
   );
 
   if (inForm && form && name) {
-    const error = form.errors[name];
     return (
       <div
         data-slot="form-item"
@@ -116,16 +139,14 @@ export function InputOTP({
         style={style}
       >
         {label ? (
-          <label className="shrink-0 text-sm leading-none font-medium whitespace-nowrap">
+          <label
+            htmlFor={controlId}
+            className="shrink-0 text-sm leading-none font-medium whitespace-nowrap"
+          >
             {label}
           </label>
         ) : null}
         {control}
-        {error ? (
-          <div data-slot="form-error" className="text-sm text-destructive">
-            {error}
-          </div>
-        ) : null}
       </div>
     );
   }

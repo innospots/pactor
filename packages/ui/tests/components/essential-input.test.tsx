@@ -646,7 +646,7 @@ describe('Mentions', () => {
       },
     });
 
-    const textarea = screen.getByRole('textbox');
+    const textarea = screen.getByRole('combobox');
     fireEvent.change(textarea, { target: { value: '@j' } });
 
     const popup = document.querySelector('[data-slot=mentions-popup]');
@@ -654,7 +654,7 @@ describe('Mentions', () => {
     expect(popup!.textContent).toContain('John');
     expect(popup!.textContent).not.toContain('张三');
 
-    fireEvent.mouseDown(within(popup as HTMLElement).getByText('John'));
+    fireEvent.mouseDown(within(popup as HTMLElement).getByRole('option', { name: 'John' }));
     await expectEventState(context, 'text', '@john ');
   });
 
@@ -667,7 +667,7 @@ describe('Mentions', () => {
       },
     });
 
-    const textarea = screen.getByRole('textbox');
+    const textarea = screen.getByRole('combobox');
     fireEvent.change(textarea, { target: { value: 'hi @' } });
     fireEvent.keyDown(textarea, { key: 'Enter' });
     await expectEventState(context, 'text', 'hi @zhangsan ');
@@ -682,7 +682,7 @@ describe('Mentions', () => {
       },
     });
 
-    const textarea = screen.getByRole('textbox');
+    const textarea = screen.getByRole('combobox');
     fireEvent.change(textarea, { target: { value: '#z' } });
     const popup = document.querySelector('[data-slot=mentions-popup]');
     expect(popup).not.toBeNull();

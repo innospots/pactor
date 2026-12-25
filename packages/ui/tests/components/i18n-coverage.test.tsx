@@ -149,12 +149,12 @@ describe('i18n 覆盖：timePicker / colorPicker / cascader / treeSelect / combo
     const node: DslNode = { type: 'Combobox' };
 
     const { container, unmount } = renderDsl(node);
-    fireEvent.click(container.querySelector('button[type="button"]')!);
+    fireEvent.focus(container.querySelector('[data-slot="combobox-input"]')!);
     expect(screen.getByText('无匹配结果')).toBeTruthy();
     unmount();
 
     const { container: enContainer, unmount: unmountEn } = renderDslI18n(node, 'en-US');
-    fireEvent.click(enContainer.querySelector('button[type="button"]')!);
+    fireEvent.focus(enContainer.querySelector('[data-slot="combobox-input"]')!);
     expect(screen.getByText('No results found')).toBeTruthy();
     unmountEn();
   });
